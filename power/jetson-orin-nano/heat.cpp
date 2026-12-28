@@ -53,8 +53,8 @@ struct Load {
     std::vector<Counter> count;
     Load(std::string k, std::string e, std::string w, std::string u, double s, std::size_t threads)
         : key(std::move(k)), engine(std::move(e)), what(std::move(w)), unit(std::move(u)), scale(s), count(threads) {}
-    // Cycles its threads have run, or 0 if they are not counted.
-    ull cycles() const { ull s = 0; for (auto& c : count) { ull v; int fd = c.cycles_fd; if (fd >= 0 && read(fd, &v, sizeof v) == sizeof v) s += v; } return s; }
+    // Cycles its threads have run, or 0 if any of them is not counted.
+    ull cycles() const { ull s = 0; for (auto& c : count) { ull v; int fd = c.cycles_fd; if (fd < 0 || read(fd, &v, sizeof v) != sizeof v) return 0; s += v; } return s; }
     ull total() const { ull s = 0; for (auto& c : count) s += c.v.load(std::memory_order_relaxed); return s; }
 };
 
@@ -69,6 +69,7 @@ static void pin(int cpu) {
 static int open_cycles() {
     perf_event_attr a{}; a.size = sizeof a; a.type = PERF_TYPE_HARDWARE; a.config = PERF_COUNT_HW_CPU_CYCLES;
     a.exclude_kernel = 1; a.exclude_hv = 1;
+    a.pinned = 1;                                      // never time-shared with other events: a full count or none
     return int(syscall(SYS_perf_event_open, &a, 0, -1, -1, 0));
 }
 
@@ -259,7 +260,7 @@ int main(int argc, char** argv) {
         else if (a == "--report") report_path = v;
         else return usage(2);
     }
-    if (seconds < 1 || limit_c <= 0 || mem_mib < 1 || mem_mib > 1024 || gemm_n < 64 || gemm_n > 8192) return usage(2);
+    if (seconds < 1 || !std::isfinite(limit_c) || limit_c <= 0 || mem_mib < 1 || mem_mib > 1024 || gemm_n < 64 || gemm_n > 8192) return usage(2);
     for (int c : fma_cpus) if (std::count(mem_cpus.begin(), mem_cpus.end(), c)) { std::fprintf(stderr, "cpu%d is in both CPU loads\n", c); return 2; }
     bool g_fma = false, g_gemm = false, g_copy = false;
     if (gpu != "none") { std::stringstream ss(gpu); for (std::string t; std::getline(ss, t, ',');) {
@@ -361,7 +362,8 @@ int main(int argc, char** argv) {
         auto tn = steady::now(); double dt = std::chrono::duration<double>(tn - tp).count(); tp = tn;
         std::vector<double> x(loads.size()), e(loads.size());
         for (std::size_t i = 0; i < loads.size(); ++i) { ull c = loads[i]->total(); x[i] = (c - prev[i]) / dt / loads[i]->scale; prev[i] = c; rate[i].add(x[i]);
-            ull y = loads[i]->cycles(); e[i] = (y - prev_cyc[i]) / dt / 1e6 / loads[i]->count.size(); prev_cyc[i] = y; eff[i].add(e[i]); }
+            ull y = loads[i]->cycles(); if (y > prev_cyc[i] && prev_cyc[i]) { e[i] = (y - prev_cyc[i]) / dt / 1e6 / loads[i]->count.size(); eff[i].add(e[i]); }   // else 0: not measured
+            prev_cyc[i] = y; }
         for (int r = 0; r < 3; ++r) if (nw[r]) { w[r] /= nw[r]; rail[r].add(w[r]); }
         peak_in = std::max(peak_in, in_peak);
         double cpu = 0, gpuc = 0, soc = 0, tj = 0, hot = 0; std::string hz;
