@@ -323,9 +323,9 @@ int main(int argc, char** argv) {
         if (auto why = check_temps(); !why.empty()) { reason = why; stop = true; }
     }
     if (!fma_cpus.empty()) { auto& l = add("cpu_fma_tflops", cores(fma_cpus), "NEON FP32 FMA", "TFLOP/s", 1e12, fma_cpus.size());
-        for (std::size_t i = 0; i < fma_cpus.size(); ++i) th.emplace_back([&l, i, c = fma_cpus[i]] { cpu_fma(c, l.count[i]); }); }
+        for (std::size_t i = 0; i < fma_cpus.size() && !stop; ++i) th.emplace_back([&l, i, c = fma_cpus[i]] { cpu_fma(c, l.count[i]); }); }
     if (!mem_cpus.empty()) { auto& l = add("cpu_stream_gbs", cores(mem_cpus), "DRAM streaming copy", "GB/s", 1e9, mem_cpus.size());
-        for (std::size_t i = 0; i < mem_cpus.size(); ++i) th.emplace_back([&l, i, c = mem_cpus[i], mem_mib] { cpu_stream(c, mem_mib << 20, l.count[i]); }); }
+        for (std::size_t i = 0; i < mem_cpus.size() && !stop; ++i) th.emplace_back([&l, i, c = mem_cpus[i], mem_mib] { cpu_stream(c, mem_mib << 20, l.count[i]); }); }
 
     std::printf("heat: power mode %s, clock caps %ld/%ld/%ld MHz (cpu0-3, cpu4-5, GPU); %d s, stop at %.0f C\n", mode.c_str(), cap[0], cap[1], cap[2], seconds, limit_c);
     std::printf("%5s %5s %5s %5s  %5s %5s %4s %5s %2s  %6s %6s %6s %3s %3s ", "t[s]", "cpu C", "gpu C", "soc C", "cpu0", "cpu4", "gpu", "fan", "st", "IN W", "CGC W", "SOC W", "oc", "thr");
