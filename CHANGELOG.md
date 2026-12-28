@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
   TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
   stops at a temperature limit. Results: `docs/power/iq8275.md`.
+- Power virus for the NVIDIA Jetson Orin Nano (`power/jetson-orin-nano/`, #41):
+  NEON FMA and DRAM streaming on the Cortex-A78AE cores and cuBLAS FP16 matrix
+  multiply on the GPU. It also logs the power of each rail, the hardware's
+  over-current events, and the CPU's effective clock, which shows throttling
+  that cpufreq does not report. Results: `docs/power/jetson-orin-nano.md`.
 
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a

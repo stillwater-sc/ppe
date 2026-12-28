@@ -15,6 +15,7 @@ clocks it watches.
 | Directory | Processor | Engines loaded |
 |---|---|---|
 | [`iq8275/`](iq8275/README.md) | Qualcomm IQ-8275 (QCS8275) | 4x Cortex-A78C (FMA), 4x Cortex-A55 (DRAM streaming), Adreno 623 (Vulkan FMA), Hexagon NPU (QNN FP16 MatMul) |
+| [`jetson-orin-nano/`](jetson-orin-nano/README.md) | NVIDIA Jetson Orin Nano (Tegra234) | 6x Cortex-A78AE (FMA and DRAM streaming), Ampere GPU (cuBLAS FP16 matrix multiply on the tensor cores) |
 
 ## What each power virus provides
 

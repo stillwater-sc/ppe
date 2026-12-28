@@ -57,6 +57,7 @@ const FILE_MAP = {
   // -- Power -------------------------------------------------------
   'power/index.md':                   'power/index.md',
   'power/iq8275.md':                  'power/iq8275.md',
+  'power/jetson-orin-nano.md':        'power/jetson-orin-nano.md',
 
   // -- Tracing -----------------------------------------------------
   'tracing/index.md':                 'tracing/index.md',

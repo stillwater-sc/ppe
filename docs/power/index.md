@@ -20,3 +20,4 @@ zones and clocks every second, and stops at a temperature limit.
 | Processor | Board | Engines | Results |
 |---|---|---|---|
 | Qualcomm IQ-8275 (QCS8275) | Arduino Ventuno | 4x Cortex-A78C, 4x Cortex-A55, Adreno 623, Hexagon NPU | [IQ-8275](iq8275.md) |
+| NVIDIA Jetson Orin Nano (Tegra234) | Orin Nano Developer Kit Super | 6x Cortex-A78AE, Ampere GPU | [Jetson Orin Nano](jetson-orin-nano.md) |

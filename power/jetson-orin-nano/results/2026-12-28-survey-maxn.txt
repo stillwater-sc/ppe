@@ -1,0 +1,10 @@
+cpu_fma              IN 10.49 W  CPU_GPU_CV  5.60 W  SOC 1.68 W  oc1/2/3 per s 0/0/0  MHz 1728/1728/306  cpu_fma_tflops 0.164  cpu_fma_eff_mhz 1710.000
+cpu_stream           IN 14.46 W  CPU_GPU_CV  4.00 W  SOC 4.48 W  oc1/2/3 per s 0/0/0  MHz 1728/1728/306  cpu_stream_gbs 49.900  cpu_stream_eff_mhz 1695.000
+gpu_fma              IN 12.44 W  CPU_GPU_CV  7.51 W  SOC 1.67 W  oc1/2/3 per s 0/0/0  MHz 729/729/1020  gpu_fma_tflops 1.995
+gpu_gemm             IN 24.50 W  CPU_GPU_CV 11.24 W  SOC 5.92 W  oc1/2/3 per s 0/132/255  MHz 729/729/1020  gpu_gemm_tflops 7.829
+gpu_copy             IN 17.55 W  CPU_GPU_CV  4.44 W  SOC 5.79 W  oc1/2/3 per s 0/0/0  MHz 729/729/1020  gpu_copy_gbs 93.972
+gpu_gemm+copy        IN 20.02 W  CPU_GPU_CV  6.55 W  SOC 5.96 W  oc1/2/3 per s 0/0/129  MHz 729/729/1020  gpu_gemm_tflops 2.216  gpu_copy_gbs 69.789
+gpu_fma+copy         IN 14.83 W  CPU_GPU_CV  6.88 W  SOC 3.47 W  oc1/2/3 per s 0/0/0  MHz 729/729/1020  gpu_fma_tflops 1.512  gpu_copy_gbs 23.623
+cpu_fma+gemm         IN 26.64 W  CPU_GPU_CV 13.60 W  SOC 5.80 W  oc1/2/3 per s 0/0/13  MHz 1728/1728/1020  gpu_gemm_tflops 7.559  cpu_fma_tflops 0.081  cpu_fma_eff_mhz 847.000
+all_fma              IN 21.13 W  CPU_GPU_CV 12.33 W  SOC 3.68 W  oc1/2/3 per s 0/0/0  MHz 1728/1728/1020  gpu_fma_tflops 1.993  cpu_fma_tflops 0.109  cpu_stream_gbs 26.317  cpu_fma_eff_mhz 1708.000  cpu_stream_eff_mhz 1704.000
+all_gemm             IN 28.08 W  CPU_GPU_CV 13.58 W  SOC 6.55 W  oc1/2/3 per s 0/0/7  MHz 1728/1728/1020  gpu_gemm_tflops 7.559  cpu_fma_tflops 0.054  cpu_stream_gbs 18.516  cpu_fma_eff_mhz 840.000  cpu_stream_eff_mhz 855.000
