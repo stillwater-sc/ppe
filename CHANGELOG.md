@@ -95,6 +95,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The IQ-8275 power virus's Cortex-A78C FMA loop ran at 76% of peak, because GCC
+  spilled its accumulators to the stack. It is now in assembly and runs at 99%:
+  0.142 TFLOP/s on four cores against 0.108, and 0.132 against 0.101 with every
+  engine loaded.
 - Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
   runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
   direct dependency of `docs-site/`.

@@ -5,7 +5,7 @@ Arduino Ventuno board. It loads all four kinds of engine at once:
 
 | Engine | Cores | Load | Reported as |
 |---|---|---|---|
-| Cortex-A78C | cpu0-3 (two frequency policies: cpu0-1, cpu2-3) | NEON FP32 FMA on L1-resident operands, 16 independent accumulators | TFLOP/s |
+| Cortex-A78C | cpu0-3 (two frequency policies: cpu0-1, cpu2-3) | NEON FP32 FMA on L1-resident operands, 2 per cycle | TFLOP/s |
 | Cortex-A55 | cpu4-7 | NEON streaming copy, 2 x 256 MiB per core, from DRAM | GB/s (read + write) |
 | Adreno 623 | GPU | Vulkan compute (`burn.comp`), 8 independent vec4 FMA chains per invocation, FP32 | TFLOP/s |
 | Hexagon NPU | HTP | `npu_burn.py`: a chain of 16 FP16 2048 x 2048 MatMuls through onnxruntime's QNN execution provider | TFLOP/s |
@@ -61,9 +61,10 @@ seconds (sustained) and its best second.
 
 ## Counting
 
-- **A78C:** 32 NEON FMAs (4 lanes, 2 flops each) per inner step, counted per
-  pass of 2048 steps. The accumulators add `p * 0.5` and then `p * -0.5`, so
-  they stay bounded without denormals.
+- **A78C:** 32 NEON FMAs (4 lanes, 2 flops each) per step, counted per pass
+  of 65536 steps. The loop is in assembly, because GCC spills the accumulators
+  to the stack when it is written with intrinsics. The accumulators add
+  `p * 0.5` and then `p * -0.5`, so they stay bounded without denormals.
 - **A55:** bytes read plus bytes written by the copy, counted per 1 MiB. Write
   allocation traffic is not counted.
 - **GPU:** 16 vec4 FMAs per invocation and loop iteration, counted per
