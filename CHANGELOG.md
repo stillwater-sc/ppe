@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cortex-A55 cores (DRAM streaming), Adreno 623 GPU (Vulkan FMA) and Hexagon
   NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
   TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
-  stops at a temperature limit. Results: `docs/power/iq8275.md`.
+  stops at a temperature limit. Results, on an Arduino Ventuno and on
+  Qualcomm's IQ-8275 EVK: `docs/power/iq8275.md`.
 
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
@@ -99,6 +100,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spilled its accumulators to the stack. It is now in assembly and runs at 99%:
   0.142 TFLOP/s on four cores against 0.108, and 0.132 against 0.101 with every
   engine loaded.
+- The IQ-8275 power virus's NPU load could hang when stopped on the IQ-8275 EVK,
+  because the stop signal interrupted a running NPU call. It now stops between
+  calls. `heat_all.sh` no longer returns 1 after a successful run.
 - Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
   runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
   direct dependency of `docs-site/`.

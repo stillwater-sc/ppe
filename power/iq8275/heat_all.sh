@@ -12,7 +12,8 @@ PYTHON=${PYTHON:-$HOME/drone-bench-qnn-venv/bin/python}
 STATS=$(mktemp)
 "$PYTHON" npu_burn.py --stats "$STATS" > npu.log 2>&1 &
 NPU=$!
-trap 'kill $NPU 2>/dev/null; rm -f "$STATS"' EXIT INT TERM
+# The NPU load has normally exited by then: that must not become the exit status.
+trap 'kill $NPU 2>/dev/null || true; rm -f "$STATS"' EXIT INT TERM
 # Wait for the NPU session to load (graph preparation takes a few seconds).
 i=0
 until grep -q "^npu: ready" npu.log; do

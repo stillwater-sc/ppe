@@ -17,9 +17,22 @@ import signal
 import time
 from pathlib import Path
 
-import numpy as np
-import onnxruntime as ort
-import onnxruntime_qnn as oq
+# The stop signals are blocked before the imports below, so that every thread
+# the libraries start inherits the mask, and are polled between calls: on the
+# IQ-8275 EVK a signal that lands inside a call makes the NPU driver fail the
+# call, and the process can then hang while it releases the device. The handler
+# is never meant to run; it replaces "ignore", which a shell sets for SIGINT in
+# background jobs and which would discard the signal instead of leaving it pending.
+STOP_SIGNALS = {signal.SIGTERM, signal.SIGINT}
+signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+for s in STOP_SIGNALS:
+    signal.signal(s, lambda *_: None)
+def stop_requested():
+    return bool(signal.sigpending() & STOP_SIGNALS)
+
+import numpy as np                  # noqa: E402
+import onnxruntime as ort           # noqa: E402
+import onnxruntime_qnn as oq        # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--model", type=Path, default=Path(__file__).with_name("npu_chain_2048_16.onnx"))
@@ -28,13 +41,6 @@ ap.add_argument("--seconds", type=float, default=1e9)
 a = ap.parse_args()
 n, k = map(int, a.model.stem.split("_")[2:4])
 flops_per_call = 2 * n**3 * k
-
-stop = False
-def on_signal(*_):
-    global stop
-    stop = True
-signal.signal(signal.SIGTERM, on_signal)
-signal.signal(signal.SIGINT, on_signal)
 
 ort.register_execution_provider_library("QNNExecutionProvider", oq.get_library_path())
 devices = [d for d in ort.get_ep_devices() if d.ep_name == "QNNExecutionProvider"]
@@ -58,7 +64,7 @@ def write_stats(total):
 write_stats(0)
 t0 = tw = time.perf_counter()
 calls = window = 0
-while not stop and time.perf_counter() - t0 < a.seconds:
+while not stop_requested() and time.perf_counter() - t0 < a.seconds:
     sess.run(None, {"X": x})
     calls += 1
     window += 1

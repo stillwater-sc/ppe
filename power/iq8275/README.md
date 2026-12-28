@@ -1,7 +1,8 @@
 # IQ-8275 power virus
 
-A power virus for the Qualcomm IQ-8275 (QCS8275), written and measured on an
-Arduino Ventuno board. It loads all four kinds of engine at once:
+A power virus for the Qualcomm IQ-8275 (QCS8275), written on an Arduino Ventuno
+board and measured on it and on Qualcomm's IQ-8275 EVK. It loads all four kinds
+of engine at once:
 
 | Engine | Cores | Load | Reported as |
 |---|---|---|---|
@@ -24,11 +25,26 @@ Arduino Ventuno board. It loads all four kinds of engine at once:
 ## Requirements
 
 On the board: `g++`, `glslc`, the Vulkan headers and loader (Mesa Turnip
-works), and Qualcomm's QAIRT runtime in `/usr/lib` (`libQnnHtp.so`). For the
-NPU, a Python with `onnxruntime-qnn` and `numpy` (`PYTHON=`, default
+and Qualcomm's Adreno driver both work), and Qualcomm's QAIRT runtime in
+`/usr/lib` (`libQnnHtp.so`). For the NPU, a Python with `onnxruntime-qnn` and `numpy` (`PYTHON=`, default
 `~/drone-bench-qnn-venv/bin/python`). `make_npu_model.py` needs the `onnx`
 package; if the board lacks it, run it on another machine and copy the model.
 No root access is needed: the thermal zones and clocks are read from sysfs.
+
+### On a board without a compiler
+
+The EVK's Qualcomm Linux image has no compiler and no `pip`. Build on another
+AArch64 board with `./build.sh` and copy this directory over, with `heat`,
+`burn.spv` and the model. Unpack the AArch64 wheels of `onnxruntime`,
+`onnxruntime-qnn` and `numpy`, and of any dependency the import reports missing,
+into `py/`, for the board's Python version. Then:
+
+```bash
+PYTHONPATH=$PWD/py PYTHON=python3 ./heat_all.sh --seconds 600 --csv run.csv --report run.md
+```
+
+The image ends a user's programs at logout (`KillUserProcesses=yes`), so keep
+the SSH connection open for the whole run.
 
 ## Run
 
