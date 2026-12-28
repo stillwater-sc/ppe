@@ -29,6 +29,10 @@ for s in STOP_SIGNALS:
     signal.signal(s, lambda *_: None)
 def stop_requested():
     return bool(signal.sigpending() & STOP_SIGNALS)
+def exit_if_stopped():
+    if stop_requested():
+        print("npu: stopped during start-up", flush=True)
+        raise SystemExit(0)
 
 import numpy as np                  # noqa: E402
 import onnxruntime as ort           # noqa: E402
@@ -42,6 +46,7 @@ a = ap.parse_args()
 n, k = map(int, a.model.stem.split("_")[2:4])
 flops_per_call = 2 * n**3 * k
 
+exit_if_stopped()
 ort.register_execution_provider_library("QNNExecutionProvider", oq.get_library_path())
 devices = [d for d in ort.get_ep_devices() if d.ep_name == "QNNExecutionProvider"]
 os.environ.setdefault("ADSP_LIBRARY_PATH", "/usr/lib")   # the DSP-side libraries
@@ -49,8 +54,10 @@ so = ort.SessionOptions()
 so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
 so.add_provider_for_devices(devices, {"backend_path": "/usr/lib/libQnnHtp.so", "htp_performance_mode": "burst",
                                       "enable_htp_fp16_precision": "1"})
+exit_if_stopped()   # preparing the graph takes seconds
 sess = ort.InferenceSession(str(a.model), so)
 x = np.random.default_rng(2).standard_normal((n, n), dtype=np.float32)
+exit_if_stopped()
 y = sess.run(None, {"X": x})[0]
 print(f"npu: ready, {a.model.name} on HTP, output finite {bool(np.isfinite(y).all())}, max |y| {np.abs(y).max():.2f}",
       flush=True)
