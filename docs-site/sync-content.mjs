@@ -54,6 +54,10 @@ const FILE_MAP = {
   // -- Systems -----------------------------------------------------
   'systems/i7-12700k.md':             'systems/i7-12700k.md',
 
+  // -- Power -------------------------------------------------------
+  'power/index.md':                   'power/index.md',
+  'power/iq8275.md':                  'power/iq8275.md',
+
   // -- Tracing -----------------------------------------------------
   'tracing/index.md':                 'tracing/index.md',
 

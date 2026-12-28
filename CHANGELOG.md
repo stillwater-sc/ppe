@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Power viruses (`power/`), one subdirectory per processor. The first,
+  `power/iq8275/`, loads the Qualcomm IQ-8275's Cortex-A78C cores (NEON FMA),
+  Cortex-A55 cores (DRAM streaming), Adreno 623 GPU (Vulkan FMA) and Hexagon
+  NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
+  TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
+  stops at a temperature limit. Results: `docs/power/iq8275.md`.
+
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
   per-lane span timeline and an occupancy curve, from
