@@ -275,6 +275,22 @@ int main(int argc, char** argv) {
         else if (ty.rfind("cpufreq-", 0) == 0 || ty.rfind("devfreq-", 0) == 0) cool.push_back((e.path() / "cur_state").string());
     }
     if (zones.empty()) { std::fprintf(stderr, "no readable thermal zone: refusing to run\n"); return 1; }
+    // Read every zone. Returns why to stop, or "" to go on: the limit is
+    // reached, or a zone that could be read no longer can (three tries).
+    std::string reason = "duration"; bool failed = false;
+    std::vector<double> temp(zones.size());
+    auto check_temps = [&]() -> std::string {
+        for (std::size_t i = 0; i < zones.size(); ++i) {
+            long t = read_long(zones[i].path);
+            for (int k = 0; k < 2 && t <= 0; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); t = read_long(zones[i].path); }
+            if (t <= 0) { failed = true; return "unreadable sensor: " + zones[i].type; }
+            temp[i] = t / 1000.0;
+        }
+        for (std::size_t i = 0; i < zones.size(); ++i) if (temp[i] >= limit_c) return "limit: " + zones[i].type;
+        return "";
+    };
+    if (auto why = check_temps(); !why.empty()) { std::fprintf(stderr, "not starting, %s\n", why.c_str()); return 1; }
+    const double start_c = *std::max_element(temp.begin(), temp.end());
     const std::string ina = hwmon("ina3221"), tach = hwmon("pwm_tach"), oc = hwmon("soctherm_oc");
     // Over-current events: 1 under-voltage, 2 average and 3 instantaneous VDD_IN power.
     auto oc_event = [&](int i) { return oc.empty() ? 0L : std::max(0L, read_long(oc + "/oc" + std::to_string(i + 1) + "_event_cnt")); };
@@ -301,7 +317,10 @@ int main(int argc, char** argv) {
     if (g_fma)  { auto& l = add("gpu_fma_tflops", "GPU", "CUDA FP32 FMA", "TFLOP/s", 1e12, 1); th.emplace_back([&l] { gpu_fma(l.count[0]); }); }
     if (g_gemm) { auto& l = add("gpu_gemm_tflops", "GPU tensor cores", "cuBLAS FP16 gemm", "TFLOP/s", 1e12, 1); th.emplace_back([&l, gemm_n] { gpu_gemm(gemm_n, l.count[0]); }); }
     if (g_copy) { auto& l = add("gpu_copy_gbs", "GPU", "DRAM copy", "GB/s", 1e9, 1); th.emplace_back([&l, mem_mib] { gpu_copy(mem_mib << 20, l.count[0]); }); }
-    while (gpu_ready < ngpu && !stop) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    while (gpu_ready < ngpu && !stop) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (auto why = check_temps(); !why.empty()) { reason = why; stop = true; }
+    }
     if (!fma_cpus.empty()) { auto& l = add("cpu_fma_tflops", cores(fma_cpus), "NEON FP32 FMA", "TFLOP/s", 1e12, fma_cpus.size());
         for (std::size_t i = 0; i < fma_cpus.size(); ++i) th.emplace_back([&l, i, c = fma_cpus[i]] { cpu_fma(c, l.count[i]); }); }
     if (!mem_cpus.empty()) { auto& l = add("cpu_stream_gbs", cores(mem_cpus), "DRAM streaming copy", "GB/s", 1e9, mem_cpus.size());
@@ -322,30 +341,32 @@ int main(int argc, char** argv) {
 
     std::vector<Stat> rate(loads.size()), eff(loads.size()); std::vector<ull> prev_cyc; for (auto& l : loads) prev_cyc.push_back(l->cycles());
     std::vector<ull> prev; for (auto& l : loads) prev.push_back(l->total());
-    Stat rail[3]; double peak_in = 0, peak_c = 0, start_c = 0; std::string peak_zone, reason = "duration";
-    for (auto& z : zones) start_c = std::max(start_c, read_long(z.path) / 1000.0);
+    Stat rail[3]; double peak_in = 0, peak_c = start_c; std::string peak_zone = "start"; std::size_t n = 0;
+    if (stop && reason == "duration") reason = "interrupted";
     long below[3] = {}, cooled = 0; long oc0[3], oce[3] = {}; for (int i = 0; i < 3; ++i) oc0[i] = oc_event(i);
     auto t0 = steady::now(), tp = t0;
     for (int s = 1; !stop; ++s) {
         // Power is sampled five times a second, everything else once.
-        double w[3] = {}, in_peak = 0; int nw = 0;
+        double w[3] = {}, in_peak = 0; int nw[3] = {};   // 0 W in the CSV means not measured
         for (int q = 1; q <= 5 && !stop; ++q) {
             std::this_thread::sleep_until(t0 + std::chrono::seconds(s - 1) + std::chrono::milliseconds(200 * q));
             if (ina.empty()) continue;
             for (int r = 0; r < 3; ++r) { std::string i = std::to_string(r + 1);
-                double x = read_long(ina + "/in" + i + "_input") * 1e-3 * read_long(ina + "/curr" + i + "_input") * 1e-3;
-                w[r] += x; if (r == 0) in_peak = std::max(in_peak, x); }
-            ++nw;
+                long mv = read_long(ina + "/in" + i + "_input"), ma = read_long(ina + "/curr" + i + "_input");
+                if (mv < 0 || ma < 0) continue;
+                double x = mv * 1e-3 * ma * 1e-3;
+                w[r] += x; ++nw[r]; if (r == 0) in_peak = std::max(in_peak, x); }
         }
         if (stop) { reason = "interrupted"; break; }
         auto tn = steady::now(); double dt = std::chrono::duration<double>(tn - tp).count(); tp = tn;
         std::vector<double> x(loads.size()), e(loads.size());
         for (std::size_t i = 0; i < loads.size(); ++i) { ull c = loads[i]->total(); x[i] = (c - prev[i]) / dt / loads[i]->scale; prev[i] = c; rate[i].add(x[i]);
             ull y = loads[i]->cycles(); e[i] = (y - prev_cyc[i]) / dt / 1e6 / loads[i]->count.size(); prev_cyc[i] = y; eff[i].add(e[i]); }
-        for (int r = 0; r < 3; ++r) { if (nw) w[r] /= nw; rail[r].add(w[r]); }
+        for (int r = 0; r < 3; ++r) if (nw[r]) { w[r] /= nw[r]; rail[r].add(w[r]); }
         peak_in = std::max(peak_in, in_peak);
         double cpu = 0, gpuc = 0, soc = 0, tj = 0, hot = 0; std::string hz;
-        for (auto& z : zones) { double c = read_long(z.path) / 1000.0;
+        const std::string why = check_temps();
+        for (std::size_t i = 0; i < zones.size(); ++i) { const Zone& z = zones[i]; double c = temp[i];
             if (z.type == "cpu-thermal") cpu = c; else if (z.type == "gpu-thermal") gpuc = c; else if (z.type == "tj-thermal") tj = c;
             else if (z.type.rfind("soc", 0) == 0) soc = std::max(soc, c);
             if (c > hot) { hot = c; hz = z.type; } }
@@ -363,13 +384,15 @@ int main(int argc, char** argv) {
             for (std::size_t i = 0; i < loads.size(); ++i) if (loads[i]->key.rfind("cpu_", 0) == 0) std::fprintf(csv, ",%.0f", e[i]);
             std::fprintf(csv, "\n"); std::fflush(csv);
         }
-        if (hot >= limit_c) { reason = "limit: " + hz; stop = true; }
-        if (s >= seconds) stop = true;
+        ++n;
+        if (csv && std::ferror(csv)) { std::fprintf(stderr, "cannot write %s\n", csv_path.c_str()); reason = "CSV write error"; failed = true; stop = true; }
+        if (!why.empty()) { reason = why; stop = true; }
+        else if (s >= seconds) stop = true;
     }
     for (auto& t : th) t.join();
-    if (csv) std::fclose(csv);
+    if (csv && std::fclose(csv) != 0) { std::perror(csv_path.c_str()); failed = true; }
 
-    std::ostringstream r; char line[320]; const std::size_t n = rail[0].all.size();
+    std::ostringstream r; char line[320];
     auto row = [&](const std::string& a, const std::string& b, const char* u, const Stat& st, double best) {
         std::snprintf(line, sizeof line, "| %s | %s | %s | %.3f | %.3f | %.3f |\n", a.c_str(), b.c_str(), u, st.mean(), st.last(60), best); r << line; };
     r << "| Engine | Load | Unit | Mean | Sustained (last 60 s) | Best second |\n|---|---|---|---:|---:|---:|\n";
@@ -384,5 +407,6 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < loads.size(); ++i) if (eff[i].best > 0) {
         std::snprintf(line, sizeof line, "Effective clock, %s: mean %.0f MHz, last 60 s %.0f MHz\n", loads[i]->engine.c_str(), eff[i].mean(), eff[i].last(60)); r << line; }
     std::printf("\n%s", r.str().c_str());
-    if (!report_path.empty()) { std::ofstream o(report_path); o << r.str(); if (!o) { std::perror(report_path.c_str()); return 1; } }
+    if (!report_path.empty()) { std::ofstream o(report_path); o << r.str(); o.flush(); if (!o) { std::perror(report_path.c_str()); return 1; } }
+    return failed ? 1 : 0;
 }

@@ -5,6 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 T=${SECONDS_EACH:-7}
+[ "$T" -ge 3 ] || { echo "SECONDS_EACH must be at least 3" >&2; exit 2; }
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 run() {
   local name=$1; shift
