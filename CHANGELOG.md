@@ -95,6 +95,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
+  runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
+  direct dependency of `docs-site/`.
+
 - `memory_hierarchy` took its pointer-chase slot spacing from a hardcoded
   64-byte cache line; it now uses `detect_cpu().cache_line_bytes`, with
   `--line-bytes` to override and a fallback that announces itself. An
