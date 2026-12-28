@@ -7,9 +7,14 @@ cd "$(dirname "$0")"
 T=${SECONDS_EACH:-7}
 [ "$T" -ge 3 ] || { echo "SECONDS_EACH must be at least 3" >&2; exit 2; }
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
+# heat handles Ctrl-C itself and exits 0, so without this the next load would start.
+trap 'echo "survey: interrupted" >&2; exit 130' INT
 run() {
   local name=$1; shift
   ./heat --seconds "$T" --csv "$OUT/$name.csv" "$@" > "$OUT/$name.log" 2>&1 || { cat "$OUT/$name.log" >&2; exit 1; }
+  # heat also exits 0 when it stops at its temperature limit, possibly at once.
+  local rows=$(($(wc -l < "$OUT/$name.csv") - 1))
+  [ "$rows" -ge 3 ] || { cat "$OUT/$name.log" >&2; echo "survey: $name stopped after $rows s, too short to measure" >&2; exit 1; }
   python3 - "$name" "$OUT/$name.csv" <<'PY'
 import csv, sys
 from statistics import median

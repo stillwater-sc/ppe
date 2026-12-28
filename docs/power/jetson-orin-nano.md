@@ -20,9 +20,11 @@ cd power/jetson-orin-nano
 ./survey.sh
 ```
 
-**This part is limited by power, not temperature.** The full load reaches the
-module's power limit within two seconds, at 55 C, and the hardware then holds
-the clocks down for the rest of the run.
+**This part is not limited by temperature, and the evidence points to power.**
+Within two seconds of the full load, at 55 C, the CPU's effective clock falls to
+about half its cap, and it stays there for the rest of the run (**measured**).
+The hardware's over-current counters rise throughout. That the power limit is
+what holds the clock down is an inference from the two together.
 
 ## Throughput of each engine under the combined load
 
@@ -88,15 +90,24 @@ CPU streaming.
 
 - **The reported clocks hide the throttling.** cpufreq and devfreq showed every
   clock at its cap for the whole of both runs. The effective clock, cycles the
-  CPU loads really ran per second, was about half of that.
-- **Which limit it is:** NVIDIA's
+  CPU loads really ran per second, was about half of that. Time off the CPU
+  would lower this figure too, but explains little of it: in a separate 25 s run
+  in 25 W mode, each load thread was on its core at least 89% of the time, while
+  the effective clock was 56% of the cap.
+- **The clock falls only when the power is high.** In a 3-second-per-load survey
+  in 25 W mode, the same CPU loads beside the lighter GPU load (`fma`) drew
+  17.9 W, caused no over-current events and kept an effective 1327 MHz. Beside
+  the matrix multiply they drew 24.5 W, with over-current events throughout, and
+  fell to 753 MHz.
+- **Which limit it probably is:** NVIDIA's
   [guide](https://docs.nvidia.com/jetson/archives/r36.4.4/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html)
   gives this module, flashed as Super, a `VDD_IN` limit of 25 W, average and
   instantaneous, enforced by throttling the CPU and GPU clocks at a level of 50%
   (**claimed**). The 25 W run sat just under that limit, with the CPU at 49% of
-  its clock. The under-voltage event never fired, so the supply is not the cause.
-- **MAXN_SUPER goes past 25 W but is still throttled**, to 48% of the CPU clock.
-  The guide lists no separate limit for it.
+  its clock, which fits. The under-voltage event never fired, so nothing points
+  to the supply.
+- **MAXN_SUPER goes past 25 W, but its CPU clock still falls**, to 48% of the
+  cap. The guide lists no limit for this mode, so which one applies is not known.
 - **Event counts are not throttling time.** The counters count how often a
   limit is crossed, not how long the clocks stay reduced. Compare modes by the
   effective clock, not by the counts.

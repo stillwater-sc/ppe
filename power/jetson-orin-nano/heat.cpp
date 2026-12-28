@@ -403,7 +403,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 3; ++i) row(names[i], "power", "W", rail[i], rail[i].best); }
     std::snprintf(line, sizeof line, "\n%zu s, stopped by %s; power mode %s; start %.1f C, peak %.1f C (%s); peak VDD_IN sample %.2f W\n",
                   n, reason.c_str(), mode.c_str(), start_c, peak_c, peak_zone.c_str(), peak_in); r << line;
-    r << "Seconds below 98% of the clock cap:";
+    r << "Seconds the reported clock was below 98% of the cap:";
     for (int i = 0; i < 3; ++i) r << (i ? ", " : " ") << clk_name[i] << " " << below[i] << " (cap " << cap[i] << " MHz)";
     r << "; seconds with thermal cooling active: " << cooled << "\nOver-current events: " << oce[0] << " under-voltage, " << oce[1] << " average power, " << oce[2] << " instantaneous power\n";
     for (std::size_t i = 0; i < loads.size(); ++i) if (eff[i].best > 0) {
