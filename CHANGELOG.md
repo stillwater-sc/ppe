@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
   TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
   stops at a temperature limit. Results: `docs/power/iq8275.md`.
+  `power/iq8275/lm-sensors.conf` labels the board's thermal zones, power
+  monitor and fan for lm-sensors.
 
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
