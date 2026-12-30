@@ -89,12 +89,52 @@ The CPU zones `cpu_0_*` are cpu0-3 (Cortex-A78C) and `cpu_1_*` are cpu4-7
 no hwmon device, so lm-sensors cannot show them; their temperatures are in
 `/sys/class/thermal/thermal_zone{10,11,13,15,18,19}/temp`.
 
-A sensor GUI installed as a snap, such as Sensor Monitor (`sensors-unity`),
-needs its `hardware-observe` interface connected before it can read any of
-these: `sudo snap connect sensors-unity:hardware-observe`.
-
 On the board this was written on, the fan read 0 RPM from 2026-12-29, even at
 cooling state 10, where it had read 2118 RPM at state 5 on 2026-12-27. Check
 `fan1_input` before a long run.
+
+### In the sensor apps
+
+`/etc/sensors.d` labels only the `sensors` command and other programs outside a
+snap. A snap's `/etc` is its base snap's, not the board's, so a sensor GUI
+installed as a snap never sees it. Run these steps as the desktop's own user,
+which on the Ventuno is `arduino`, not the account you ssh in with.
+
+**Sensor Monitor (`sensors-unity`).** It needs its `hardware-observe` interface,
+which the store does not connect:
+
+```bash
+sudo snap connect sensors-unity:hardware-observe
+```
+
+It reads one libsensors file, `$XDG_CONFIG_HOME/sensors3.conf`, which its
+launcher sets to the snap's per-revision data directory
+(`~/snap/sensors-unity/<revision>/.config`), and no `sensors.d`. So give it the
+stock file with the labels appended:
+
+1. Start Sensor Monitor once, so snapd creates `~/snap/sensors-unity/<revision>`
+   and the `current` symlink to it, and quit it.
+2. Check that `current` is a symlink (`ls -l ~/snap/sensors-unity` shows
+   `current -> <revision>`). If an earlier `mkdir -p` made it a plain
+   directory, the app reads another one: `rm -r ~/snap/sensors-unity/current`
+   and start the app once more.
+3. Write the file into the revision directory:
+
+   ```bash
+   d=~/snap/sensors-unity/$(readlink ~/snap/sensors-unity/current)/.config
+   mkdir -p "$d"
+   cat /etc/sensors3.conf lm-sensors.conf > "$d/sensors3.conf"
+   ```
+
+4. Quit the app completely and start it again: it reads the file once, at
+   start.
+
+With the file in place, libsensors inside the snap returned the labels for
+all 50 of the board's readings (tested 2026-12-29).
+
+**Hardware Sensors Indicator (`indicator-sensors`).** It bundles its own
+libsensors, which sees the snap's `/etc`, so `/etc/sensors.d` does not label
+it. It shows "No sensors enabled for monitoring" until sensors are enabled in
+its Preferences.
 
 Results: [`docs/power/iq8275.md`](../../docs/power/iq8275.md).
