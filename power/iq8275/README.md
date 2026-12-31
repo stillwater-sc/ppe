@@ -114,7 +114,7 @@ no hwmon device, so lm-sensors cannot show them; their temperatures are in
 On the board this was written on, the fan stopped for a time: it read 0 RPM
 during the 2026-12-28 run and still did on 2026-12-29, even at cooling state 10.
 It has worked since the board was reflashed on 2026-12-30, at about 5000 RPM at
-state 10 and 2300 to 2540 RPM at state 4 under full load. It is off when the
+state 10 and 2300 to 2560 RPM at state 4 under full load. It is off when the
 board is cool, so check `fan1_input` once a load has warmed it.
 
 ### In the sensor apps
