@@ -1,0 +1,159 @@
+# AMD Ryzen 7 8845HS
+
+A GEEKOM A8 mini PC with a Ryzen 7 8845HS (Zen 4): eight identical cores with AVX-512,
+and 2 x 16 GB of DDR5-5600. Every figure was produced by the tools in this
+repository on 2026-12-31 and is labelled **measured** or **claimed**.
+
+The machine runs Windows 11 Pro. Hardware counters are not available there, so
+the processor and memory figures come from **Ubuntu 24.04 under WSL2** (GCC 13.3,
+`-O3 -march=native`), and the storage figures from a native Windows build. The
+Windows power plan was Balanced. The sister machine is the
+[Ryzen 9 8945HS](./ryzen-9-8945hs.md).
+
+Reproduce in WSL with:
+
+```bash
+cmake --preset release && cmake --build --preset release
+taskset -c 4 ./build-release/tools/tool_topology --ascii --measure
+taskset -c 4 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
+taskset -c 0,2,4,6,8,10,12,14 ./build-release/applications/app_layer_bandwidth --threads 8 --no-storage
+taskset -c 4 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
+taskset -c 4 ./build-release/applications/app_roofline
+```
+
+## Topology
+
+```
+AMD Ryzen 7 8845HS w/ Radeon 780M Graphics
+  1 package(s), 8 physical cores, 16 logical processors, 1 NUMA domain(s)
+  cache line 64 bytes, topology via sysfs
+
++-- 8 x cluster
+|      1 core(s), 2 thread(s)
+|      L1d 32 KiB     (private)
+|      L1i 32 KiB
+|      L2  1 MiB      (private)
+|
+\-- L3  16 MiB (shared by 8 cores)
+```
+
+The native Windows build reports the same cores and caches.
+
+## Clock and issue width
+
+| | |
+|---|---|
+| sustained clock (perf_event) | **4.62-4.70 GHz**, measured |
+| Windows registry clock | 3.793 GHz, claimed |
+| FMA/cycle, 512-bit vectors | **1.00**, measured |
+| FMA/cycle, 256-bit vectors | **2.00**, measured |
+
+One run of seven read 4.14 GHz, the first roofline run after the topology sweep. The
+other six are in the range above.
+
+**AVX-512 does not raise the FMA peak on this part.** One 512-bit FMA per cycle
+does the same arithmetic as two 256-bit ones. A model that pairs the 256-bit unit
+count with the 512-bit width reports twice the real peak.
+
+## Memory hierarchy, measured
+
+One pinned core. Latency is a dependent pointer chase, over two sweeps.
+
+| level | working set | latency |
+|---|---|---:|
+| L1d | 6-24 KiB | 1.06-1.10 ns |
+| L2 | 48-256 KiB | 3.2-3.3 ns |
+| L3 | 3-8 MiB | 11.4-12.8 ns |
+| DRAM | 64-256 MiB | 102-128 ns |
+
+The rise from L2 to L3 is gradual, so the sweep's step detector finds no step at
+1 MiB. Latency starts to climb at 12 MiB, before the L3's 16 MiB is full.
+
+### Bandwidth
+
+One pinned core, median of three runs. Bytes per cycle use the measured clock. The
+tool's own column is higher, because under WSL2 it falls back to the claimed one.
+
+| layer | read GB/s | read B/cycle | write GB/s | copy GB/s |
+|---|---:|---:|---:|---:|
+| L1d (16 KiB) | 106.7 | 23.0 | 72.8 | 265.9 |
+| L2 (512 KiB) | 98.3 | 21.2 | 61-69 | 123.4 |
+| L3 (8 MiB) | 95.6 | 20.6 | 58.2 | 69.3 |
+| DRAM (64 MiB) | 31.7 | 6.8 | 17.9 | 27.9 |
+
+L2 write did not settle: its samples spread by 12-23% within each run, so the table gives the
+range. Write and copy count the bytes the program moved (STREAM convention).
+
+Read bandwidth with eight threads, one per core, over three runs:
+
+| layer | 8 cores, GB/s | one core, GB/s |
+|---|---:|---:|
+| L1d | 338-594 | 106.7 |
+| L2 | 356-423 | 98.3 |
+| L3 | 402-417 | 95.6 |
+| DRAM | 43.0-43.5 | 31.7 |
+
+**DRAM is the shared limit:** eight cores read only about 1.4x as fast as one.
+The cache rows vary too much between runs to be more than a rough guide.
+
+DRAM write is 17.9 GB/s here against 10.1 on the Ryzen 9 machine, and L3 write 58
+against 46. Both differences repeat in every run. The cause is not known.
+
+## Roofline, one pinned core
+
+```
+clock       : 4.641 GHz (perf_event) -- MEASURED sustained clock
+fma units   : 1 (MEASURED: 1.000 FMA/cycle)
+bandwidth   : 32.89 GB/s (MEASURED)
+
+type         peak GOP/s    ridge (op/byte)
+fp64               74.3               2.26
+fp32              148.5               4.52
+int32             148.5               4.52
+```
+
+## Storage, native Windows
+
+Kingston OM8PGP4 1 TB, NVMe, cache bypassed (`NO_BUFFERING`), median of three runs:
+
+| block | sequential GB/s | random latency |
+|---|---:|---:|
+| 4 KiB | 0.150 | 81 us |
+| 64 KiB | 0.937 | 174 us |
+| 1 MiB | 2.27 | 461 us |
+| 4 MiB | 3.14 | 1353 us |
+
+**Queue depth is not characterized.** Aggregate random reads stay at 0.05 GB/s from
+depth 1 to 16, and that is a limit of the tool: on Windows its readers share one
+synchronous file handle, so Windows serves them one at a time.
+
+Inside WSL2 the file sits on a virtual disk, which adds overhead: 4 KiB random
+latency was 132 us and 4 MiB sequential reads reached 2.27 GB/s. Depth 16 reached
+0.35 GB/s there, so the drive does scale.
+
+## Network, loopback in WSL2
+
+One run. This is the WSL2 kernel's network stack, not a network adapter.
+
+| message | round trip | stream GB/s |
+|---|---:|---:|
+| 64 B | 60.7 us | 0.013 |
+| 4 KiB | 59.9 us | 0.547 |
+| 256 KiB | 116.8 us | 3.845 |
+
+Eight connections at 64 KiB messages reached 11.6 GB/s, 6.0x one connection.
+
+## Accelerators
+
+Windows lists a Radeon 780M GPU and an NPU. **PPE detects neither**, natively or
+in WSL2. `tool_topology` prints "no GPU on this machine" here, which is wrong.
+
+## Environment caveats
+
+- **WSL2 is a virtual machine.** The Windows host sets the clock and shares the
+  cores, which adds variance. Native Linux could give other figures.
+- **WSL2 is limited to 20 GB** of the 32 GB, and ran kernel 6.18.58.1.
+- **The machine also serves as a CI runner.** No job was running at the end of the
+  measurements. Check for one before repeating them.
+- The figures are a property of this machine and configuration, not of the part
+  number.

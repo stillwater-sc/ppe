@@ -53,6 +53,8 @@ const FILE_MAP = {
 
   // -- Systems -----------------------------------------------------
   'systems/i7-12700k.md':             'systems/i7-12700k.md',
+  'systems/ryzen-7-8845hs.md':        'systems/ryzen-7-8845hs.md',
+  'systems/ryzen-9-8945hs.md':        'systems/ryzen-9-8945hs.md',
 
   // -- Power -------------------------------------------------------
   'power/index.md':                   'power/index.md',

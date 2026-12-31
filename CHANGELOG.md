@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   over-current events, and the CPU's effective clock, which shows throttling
   that cpufreq does not report. Results: `docs/power/jetson-orin-nano.md`.
 
+- Characterization pages for two Zen 4 machines, the AMD Ryzen 7 8845HS and
+  Ryzen 9 8945HS: `docs/systems/ryzen-7-8845hs.md` and
+  `docs/systems/ryzen-9-8945hs.md`.
 - Machine profile export (#7): `tool_topology --profile-json PATH` measures each
   kind of core and writes its clock, FMA units, vector width and caches as a
   versioned JSON file for other programs to read
