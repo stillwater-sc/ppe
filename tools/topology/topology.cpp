@@ -13,6 +13,7 @@
 #include <ppe/detect/clock.hpp>
 #include <ppe/detect/isa.hpp>
 #include <ppe/detect/topology.hpp>
+#include <ppe/report/machine_profile.hpp>
 #include <ppe/report/topology_report.hpp>
 #include <ppe/platform.hpp>
 #include <ppe/provenance.hpp>
@@ -20,6 +21,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 namespace {
@@ -37,6 +39,8 @@ void print_help() {
         "      --ascii      draw the cluster topology as an ASCII tree\n"
         "      --html PATH  write a self-contained HTML topology report\n"
         "      --topo-json  emit the full cluster topology as JSON\n"
+        "      --profile-json PATH  measure each kind of core and write a machine\n"
+        "                   profile for other programs to read\n"
         "      --measure    measure latency and bandwidth per cluster (slow)\n"
         "      --devices    also report GPUs and KPUs\n"
         "      --kpu-config PATH  a kpu-sim system configuration to read\n"
@@ -146,6 +150,43 @@ void print_text(const ppe::provenance& p) {
         "on. Run under taskset to see the hierarchy of a specific core type.\n");
 }
 
+/// Write the machine profile, and say on the terminal what it contains: a figure
+/// that fell back to a claim should be noticed now, not in a consumer's output.
+int write_profile(const char* path) {
+    const ppe::report::machine_profile p = ppe::report::build_machine_profile();
+    const std::string text = ppe::report::to_json(p);
+    std::FILE* f = std::fopen(path, "w");
+    if (f == nullptr) {
+        std::fprintf(stderr, "error: cannot write %s\n", path);
+        return 1;
+    }
+    const bool written = std::fwrite(text.data(), 1, text.size(), f) == text.size();
+    if (std::fclose(f) != 0 || !written) {
+        std::fprintf(stderr, "error: writing %s failed\n", path);
+        return 1;
+    }
+
+    if (p.cores.empty()) std::printf("no core topology detected; the profile has no cores\n");
+    for (const ppe::report::core_profile& k : p.cores) {
+        std::printf("%s%u cores, %zu CPUs", k.shape.role.empty() ? "" : (k.shape.role + ": ").c_str(),
+                    k.physical_cores, k.cpu_ids.size());
+        if (k.measured_on_cpu >= 0) std::printf(" (measured on cpu %d)", k.measured_on_cpu);
+        std::printf("\n");
+        const auto line = [](const char* label, const ppe::report::profiled_value& v) {
+            if (v.known()) {
+                std::printf("  %-10s %.4g (%s)\n", label, v.value, v.status.c_str());
+            } else {
+                std::printf("  %-10s not detected\n", label);
+            }
+            if (!v.note.empty()) std::printf("  %-10s %s\n", "", v.note.c_str());
+        };
+        line("clock GHz", k.clock_ghz);
+        line("FMA units", k.fma_units);
+    }
+    std::printf("wrote %s\n", path);
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -163,6 +204,15 @@ int main(int argc, char** argv) {
     if (ppe::has_flag(argc, argv, "--topo-json")) {
         std::fputs(ppe::report::to_json(ppe::detect_topology()).c_str(), stdout);
         return 0;
+    }
+
+    if (ppe::has_flag(argc, argv, "--profile-json")) {
+        const char* path = ppe::flag_value(argc, argv, "--profile-json");
+        if (path == nullptr) {
+            std::fprintf(stderr, "error: --profile-json needs a file name\n");
+            return 1;
+        }
+        return write_profile(path);
     }
 
     const bool measure = ppe::has_flag(argc, argv, "--measure");

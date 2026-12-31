@@ -192,6 +192,58 @@ and a second counter for retired instructions so the probe **detects its own
 invalidation** — if retired instructions do not cover the FMAs requested, it
 refuses to report rather than dividing by a premise that no longer holds.
 
+**A stored count needs a stricter rule than a printed one.** A disturbed
+run has read 1.36 FMA/cycle on a core that issues 2, and rounding that to nearest
+gives a confident 1. `measure_fma_units_best()` keeps the best of five
+runs, since interference only lowers the ratio, and refuses a ratio that is more
+than 10% away from a whole number. The machine profile and `roofline` use it.
+
+### The machine profile, for other programs
+
+```bash
+tool_topology --profile-json machine.json
+```
+
+This writes the figures a peak model needs, one entry per kind of core: clock,
+FMA units, vector width and caches (`include/ppe/report/machine_profile.hpp`,
+#7). It is a file, not a library, so that a consumer such as `mtl5/ppe` needs no
+dependency on this repository.
+
+```json
+{
+  "schema": "ppe.machine_profile",
+  "schema_version": 1,
+  "name": "12th Gen Intel(R) Core(TM) i7-12700K",
+  "cores": [
+    {
+      "cpu_ids": [16, 17, 18, 19],
+      "measured_on_cpu": 16,
+      "clock_ghz": {"value": 3.79288, "status": "measured", "source": "perf_event", "note": ""},
+      "fma_units": {"value": 1, "status": "measured", "source": "perf_event", "note": ""},
+      "isa": {"name": "x86-64 AVX2+FMA", "vector_bits": 256, "fma": true},
+      "l2_bytes": 2097152
+    }
+  ]
+}
+```
+
+(Shortened: one of two entries, and not every field.)
+
+Rules for a consumer:
+
+- **Check `schema` and `schema_version`**, and refuse a version it does not know.
+- **Find the entry by CPU.** `cpu_ids` lists every CPU of that kind. The figures
+  come from one of them, `measured_on_cpu`; turbo limits can differ slightly
+  between cores of a kind.
+- **Read `status` before `value`.** It is `measured`, `claimed` (by the OS) or
+  `not_detected`. An unknown figure is `null`, never 0 or a default, and `note`
+  says why. A consumer that falls back to a default should say that it did.
+
+Where a kind of core cannot be pinned, and the machine has more than one kind,
+its clock and FMA units are `not_detected`: an unpinned figure could describe
+the other kind. The FMA probe is x86-64 only, so on AArch64 the unit count is
+always `not_detected`.
+
 ### Counters are bound to a PMU, threads are not
 
 A counter is bound to a PMU when it is opened, but an unpinned thread can

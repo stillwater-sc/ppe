@@ -147,7 +147,13 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
 
     // Warm up: the first pass pays for frequency ramp and page faults, and on a
     // part with an AVX offset the core may still be transitioning.
-    volatile double warm = fma_kernel(iters / 10 + 1, 1.0);
+    //
+    // The seed is read from a volatile so that the compiler cannot treat it as a
+    // constant. GCC 15 did: it folded the operands into literals and reloaded
+    // them from memory in every iteration, and the loop then read 1.82 on a core
+    // that issues 2.
+    volatile double seed = 1.0;
+    volatile double warm = fma_kernel(iters / 10 + 1, seed);
     (void)warm;
 
     // Count retired instructions alongside cycles, so the probe can tell
@@ -159,7 +165,7 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
 
     c.start();
     if (insn.ok()) insn.start();
-    volatile double sink = fma_kernel(iters, 1.0);
+    volatile double sink = fma_kernel(iters, seed);
     m.cycles = c.stop();
     if (insn.ok()) m.instructions_retired = insn.stop();
     (void)sink;
@@ -184,6 +190,16 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
                  " instructions retired; the measurement would be meaningless";
         return m;
     }
+    // Far more means the loop is not the one intended either: built without
+    // optimization, every intrinsic is a call and its operands live on the
+    // stack. That read 0.02 FMA/cycle, which is a property of the build.
+    if (m.instructions_retired > m.fma_instructions * 2) {
+        m.note = "the FMA loop retired " + std::to_string(m.instructions_retired) +
+                 " instructions for " + std::to_string(m.fma_instructions) +
+                 " FMAs; this build is not optimized, so it cannot measure the "
+                 "issue width";
+        return m;
+    }
     m.fmas_per_cycle = static_cast<double>(m.fma_instructions) /
                        static_cast<double>(m.cycles);
     m.units = m.fmas_per_cycle;
@@ -192,6 +208,48 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
     m.ok = true;
     return m;
 #endif
+}
+
+/// The unit count a measured FMA/cycle ratio stands for, or 0 when it does not
+/// stand for one.
+///
+/// The probe's loop saturates the units, so a clean run lands just below a whole
+/// number (1.9997 on Golden Cove, 0.9998 on Gracemont). A run that was disturbed
+/// lands anywhere below that, and rounding it to nearest turns 1.36 on a two-unit
+/// core into a confident 1. Anything more than 10% away is therefore refused.
+inline int fma_units_from_ratio(double fmas_per_cycle) {
+    const int nearest = static_cast<int>(fmas_per_cycle + 0.5);
+    if (nearest < 1) return 0;
+    const double off = fmas_per_cycle - nearest;
+    return (off < 0 ? -off : off) <= 0.1 * nearest ? nearest : 0;
+}
+
+/// Measure the unit count from the best of `runs` runs, for a figure that will be
+/// stored and used later rather than printed beside its own ratio.
+///
+/// Interference (an SMT sibling, an interrupt) can only lower FMAs per cycle, so
+/// the largest ratio is the least disturbed one. ok=false when even that is not
+/// close to a whole number.
+inline fma_measurement measure_fma_units_best(int runs = 5) {
+    fma_measurement best;
+    for (int i = 0; i < runs; ++i) {
+        const fma_measurement m = measure_fma_units();
+        if (!m.ok) {
+            if (!best.ok) best = m;
+            continue;
+        }
+        if (!best.ok || m.fmas_per_cycle > best.fmas_per_cycle) best = m;
+    }
+    if (!best.ok) return best;
+
+    best.rounded = fma_units_from_ratio(best.fmas_per_cycle);
+    if (best.rounded == 0) {
+        best.ok = false;
+        best.note = "measured " + std::to_string(best.fmas_per_cycle) +
+                    " FMA/cycle, which is not close to a whole number of units; "
+                    "the core was probably shared while measuring";
+    }
+    return best;
 }
 
 }  // namespace ppe::probe
