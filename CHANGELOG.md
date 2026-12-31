@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Qualcomm's IQ-8275 EVK: `docs/power/iq8275.md`.
   `power/iq8275/lm-sensors.conf` labels the board's thermal zones, power
   monitor and fan for lm-sensors.
+- Power virus for the NVIDIA Jetson Orin Nano (`power/jetson-orin-nano/`, #41):
+  NEON FMA and DRAM streaming on the Cortex-A78AE cores and cuBLAS FP16 matrix
+  multiply on the GPU. It also logs the power of each rail, the hardware's
+  over-current events, and the CPU's effective clock, which shows throttling
+  that cpufreq does not report. Results: `docs/power/jetson-orin-nano.md`.
 
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
