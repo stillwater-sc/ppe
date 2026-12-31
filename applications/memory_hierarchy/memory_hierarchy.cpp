@@ -467,6 +467,10 @@ void report_profile(const ppe::probe::profile_result& p) {
                     static_cast<unsigned long long>(p.samples_collected -
                                                     p.samples_reaching_main));
     }
+    if (p.samples_at_depth_limit > 0) {
+        std::printf("  %llu samples have a stack as deep as the kernel records, probably cut.\n",
+                    static_cast<unsigned long long>(p.samples_at_depth_limit));
+    }
     std::printf("  Kernel time is not sampled.\n");
 }
 

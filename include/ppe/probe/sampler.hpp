@@ -73,6 +73,7 @@
 #  include <dlfcn.h>
 #  include <fcntl.h>
 #  include <sys/mman.h>
+#  include <unistd.h>
 #endif
 
 namespace ppe::probe {
@@ -116,7 +117,7 @@ struct profile_result {
     /// Samples whose stack reaches main(). The rest stop short, so their callers
     /// are missing -- or were taken on a thread main() did not call into.
     std::uint64_t samples_reaching_main = 0;
-    /// Samples whose stack was cut at the depth limit.
+    /// Samples whose stack is as deep as the kernel records, so probably cut.
     std::uint64_t samples_at_depth_limit = 0;
 
     /// True when the thread crossed core types while sampling. The event stays
@@ -202,8 +203,13 @@ inline int own_return_slot(const unsigned char* code, std::size_t size, std::siz
     constexpr unsigned char endbr64[4] = {0xF3, 0x0F, 0x1E, 0xFA};
     const std::size_t first =
         size >= 4 && std::memcmp(code, endbr64, sizeof(endbr64)) == 0 ? 4 : 0;
+    // The move counts only after a push, so that its bytes inside some other
+    // instruction's operand do not pass for a frame. This is not a decoder: a
+    // false match costs one caller and never invents one.
+    bool pushed = false;
     for (std::size_t i = first; i + 3 <= size && i + 3 <= at; ++i) {
-        const bool frame_set = code[i] == 0x48 &&  // mov %rsp,%rbp, both encodings
+        pushed = pushed || code[i] == 0x55;  // push %rbp
+        const bool frame_set = pushed && code[i] == 0x48 &&  // mov %rsp,%rbp, both encodings
                                ((code[i + 1] == 0x89 && code[i + 2] == 0xE5) ||
                                 (code[i + 1] == 0x8B && code[i + 2] == 0xEC));
         if (frame_set) return -1;
@@ -371,6 +377,7 @@ private:
     std::string note_;
     bool counts_lost_ = false;       ///< the kernel reports the event's lost samples
     std::uint64_t lost_base_ = 0;
+    std::size_t max_depth_ = 0;      ///< most frames the kernel records per sample
     profile_result pending_;         ///< counts drained and not yet collected
     std::map<std::vector<std::uint64_t>, std::uint64_t> raw_stacks_;  ///< leaf first
 
@@ -524,6 +531,12 @@ private:
     /// PERF_FORMAT_LOST, Linux 6.0. Spelled out for older headers.
     static constexpr std::uint64_t kFormatLost = 1u << 4;
 
+    static unsigned system_max_depth() {
+        std::ifstream in("/proc/sys/kernel/perf_event_max_stack");
+        unsigned n = 0;
+        return in >> n && n > 0 ? n : 127;  // 127 is the kernel's default
+    }
+
     std::uint64_t lost_count() const {
         std::uint64_t v[2] = {0, 0};  // value, lost
         if (!counts_lost_ || ::read(fd_, v, sizeof(v)) != sizeof(v)) return 0;
@@ -567,6 +580,7 @@ private:
                 }
                 std::vector<std::uint64_t> stack =
                     detail::stack_from_chain(fixed[0], chain);
+                const std::size_t frames = stack.size();
                 if constexpr (kStackWords > 0) {
                     // After the frames: u64 size, char data[size], u64 used
                     const std::uint64_t at = sizeof(fixed) + chain.size() * 8;
@@ -585,6 +599,8 @@ private:
                         }
                     }
                 }
+                // `frames` is from before a recovered caller was added.
+                if (frames >= max_depth_) ++pending_.samples_at_depth_limit;
                 ++raw_stacks_[stack];
                 ++pending_.samples_collected;
             } else if (hdr.type == PERF_RECORD_LOST && body_bytes >= 16) {
@@ -661,6 +677,7 @@ private:
                     fd_ = static_cast<int>(
                         ::syscall(__NR_perf_event_open, &attr, 0, -1, -1, 0));
                     counts_lost_ = fd_ >= 0 && format != 0;
+                    max_depth_ = depth != 0 ? depth : system_max_depth();
                 }
             }
         }
@@ -729,7 +746,6 @@ private:
             std::reverse(frames.begin(), frames.end());
             stacks[frames] += n;
             if (reaches_main) r.samples_reaching_main += n;
-            if (!reaches_main && ips.size() + 1 >= kMaxStack) r.samples_at_depth_limit += n;
         }
 
         for (auto& [name, site] : sites) r.sites.push_back(std::move(site));

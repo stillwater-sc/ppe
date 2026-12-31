@@ -140,9 +140,9 @@ AArch64, keep the frame.
 The report says how many samples have a stack that never reaches `main()`. Four
 things it cannot flag:
 
-- **Library code without frame pointers loses its direct caller.** A sample in
-  libm's `sqrt` shows the function above the one that called it. The rest of the
-  stack is right.
+- **Library code without frame pointers loses callers.** A sample in libm's `sqrt`
+  shows the function above the one that called it. If the library uses the frame
+  pointer's register for something else, the stack can end there.
 - **An inlined function has no frame.** Its time belongs to the function it was
   inlined into.
 - **Kernel frames are absent.** Time in the kernel is not sampled at all.

@@ -106,6 +106,10 @@ void check_formats() {
                 own_return_slot(framed, sizeof(framed), 5) == 1);
     expect_true("with a frame there is nothing to recover",
                 own_return_slot(framed, sizeof(framed), 8) == -1);
+    // mov $0xe58948,%eax; ret -- the frame setup's bytes, as an operand
+    const unsigned char operand[] = {0xB8, 0x48, 0x89, 0xE5, 0x00, 0xC3};
+    expect_true("an operand that looks like a frame setup is not one",
+                own_return_slot(operand, sizeof(operand), 5) == 0);
     expect_true("a function without a frame has it on top throughout",
                 own_return_slot(leaf, sizeof(leaf), 5) == 0);
 
@@ -157,11 +161,23 @@ void check_stacks() {
     expect_true("nearly every stack reaches main()",
                 static_cast<double>(p.samples_reaching_main) > 0.9 * n);
     expect_true("the profiler's own work is not in the profile",
-                total_for(p, "drain") == 0);
+                // Not zero: the pause is a call inside drain(), so a sample can
+                // land just before or after it.
+                static_cast<double>(total_for(p, "drain")) < 0.02 * n);
+    expect_true("no stack here is cut for depth", p.samples_at_depth_limit == 0);
     std::uint64_t in_stacks = 0;
     for (const auto& st : p.stacks) in_stacks += st.samples;
     expect_true("the stacks add up to the samples", in_stacks == p.samples_collected);
     expect_true("collect() starts over", s.collect().samples_collected == 0);
+
+    s.start();
+    for (int r = 0; r < 20; ++r) acc += recurses(3.0 + r, 1000000, 200);
+    s.stop();
+    const ppe::probe::profile_result deep = s.collect();
+    expect_true("a stack deeper than the limit is counted as cut",
+                deep.samples_collected > 10 &&
+                    deep.samples_at_depth_limit * 10 > deep.samples_collected * 9 &&
+                    deep.samples_reaching_main * 10 < deep.samples_collected);
 
     // Called through a pointer, the caller cannot be verified. It may be missing,
     // but nobody else may be named in its place.
