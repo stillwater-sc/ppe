@@ -324,6 +324,13 @@ public:
         return call_target(ret) == start ? ret : 0;
     }
 
+    /// Where the function containing `ip` begins, or 0 when that is not known.
+    std::uint64_t function_start(std::uint64_t ip) {
+        at(ip);
+        const auto it = starts_.find(ip);
+        return it != starts_.end() ? it->second : 0;
+    }
+
     const profile_site& at(std::uint64_t ip) {
         const auto known = sites_.find(ip);
         if (known != sites_.end()) return known->second;
@@ -356,6 +363,9 @@ public:
             if (::dladdr(reinterpret_cast<void*>(ip), &info) != 0 &&
                 info.dli_sname != nullptr) {
                 s.symbol = info.dli_sname;
+                if (info.dli_saddr != nullptr) {
+                    starts_[ip] = reinterpret_cast<std::uint64_t>(info.dli_saddr);
+                }
             }
         }
         s.symbol = demangled(s.symbol);
@@ -363,12 +373,6 @@ public:
     }
 
 private:
-    std::uint64_t function_start(std::uint64_t ip) {
-        at(ip);
-        const auto it = starts_.find(ip);
-        return it != starts_.end() ? it->second : 0;
-    }
-
     /// Copy code, returning how many bytes could be read. Through the kernel
     /// and not a pointer: another thread may unload the library meanwhile, and
     /// that must be a short read rather than a crash.

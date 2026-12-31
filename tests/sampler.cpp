@@ -19,6 +19,7 @@
 #include <string>
 
 #if defined(__linux__)
+#  include <dlfcn.h>
 #  include <sched.h>
 #endif
 
@@ -154,6 +155,22 @@ void check_formats() {
     const std::uint64_t other[2] = {ret + 1, ret};
     expect_true("an address that does not follow a call to it is refused",
                 names.missing_caller({fn, 0x1234}, other, 2) == 0);
+#endif
+
+#if defined(__linux__)
+    // The vDSO has no file to read symbols from, so its names come from dladdr.
+    if (void* vdso = ::dlopen("linux-vdso.so.1", RTLD_LAZY | RTLD_NOLOAD); vdso != nullptr) {
+        void* f = ::dlsym(vdso, "__vdso_clock_gettime");
+        if (f == nullptr) f = ::dlsym(vdso, "__kernel_clock_gettime");  // AArch64
+        const auto start = reinterpret_cast<std::uint64_t>(f);
+        ppe::probe::detail::resolver from_dladdr;
+        from_dladdr.refresh_maps();
+        if (f != nullptr) {
+            expect_true("a function named by dladdr keeps its start",
+                        from_dladdr.function_start(start + 4) == start);
+        }
+        ::dlclose(vdso);
+    }
 #endif
 
     ppe::probe::profile_result p;
