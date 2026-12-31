@@ -27,8 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Machine profile export (#7): `tool_topology --profile-json PATH` measures each
   kind of core and writes its clock, FMA units, vector width and caches as a
   versioned JSON file for other programs to read
-  (`include/ppe/report/machine_profile.hpp`). Each figure says whether it was
-  measured, claimed or not detected.
+  (`include/ppe/report/machine_profile.hpp`). The clock and the unit
+  count say whether they were measured, claimed or not detected.
 
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
@@ -119,6 +119,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `roofline` could take a disturbed FMA reading, such as 1.36 per cycle on a core
   that issues 2, and round it to the wrong unit count. It now keeps the best of
   five runs and refuses a ratio that is not close to a whole number.
+- Without counters and `cpufreq`, and always on Windows, the claimed clock was
+  processor 0's whichever core asked. It is now the current core's.
 - The FMA probe read 1.82 per cycle instead of 2.00 when built with GCC 15, which
   folded the loop's operands into constants and reloaded them on every pass. An
   unoptimized build now reports that it cannot measure, instead of 0.02.

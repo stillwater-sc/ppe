@@ -43,10 +43,11 @@
 #include <ppe/probe/counters.hpp>
 
 #include <cstddef>
+#include <cstdlib>
+#include <istream>
 #include <string>
 
 #if defined(__linux__)
-#  include <cstdlib>
 #  include <fstream>
 #  include <sched.h>
 #elif defined(__APPLE__)
@@ -82,6 +83,24 @@ struct clock_reading {
 
 namespace detect {
 
+/// The "cpu MHz" of one processor in the text of /proc/cpuinfo, 0 when it has
+/// none. Not the first one in the file: that is processor 0's, whichever core
+/// asks.
+inline double cpuinfo_mhz(std::istream& in, int cpu) {
+    std::string line;
+    int processor = -1;
+    while (std::getline(in, line)) {
+        const std::size_t colon = line.find(':');
+        if (colon == std::string::npos) continue;
+        if (line.compare(0, 9, "processor") == 0) {
+            processor = std::atoi(line.c_str() + colon + 1);
+        } else if (processor == cpu && line.compare(0, 7, "cpu MHz") == 0) {
+            return std::atof(line.c_str() + colon + 1);
+        }
+    }
+    return 0.0;
+}
+
 #if defined(__linux__)
 
 inline clock_claim clock_linux() {
@@ -114,19 +133,10 @@ inline clock_claim clock_linux() {
     // moment of the read. Better than nothing, worse than cpufreq, and labelled
     // as instantaneous so a reader knows not to trust it as a ceiling.
     std::ifstream in("/proc/cpuinfo");
-    std::string line;
-    while (std::getline(in, line)) {
-        if (line.compare(0, 7, "cpu MHz") == 0) {
-            const std::size_t colon = line.find(':');
-            if (colon == std::string::npos) continue;
-            const double mhz = std::atof(line.c_str() + colon + 1);
-            if (mhz > 0.0) {
-                c.ghz = mhz / 1e3;
-                c.source = "proc";
-                c.is_max = false;
-                return c;
-            }
-        }
+    if (const double mhz = cpuinfo_mhz(in, cpu >= 0 ? cpu : 0); mhz > 0.0) {
+        c.ghz = mhz / 1e3;
+        c.source = "proc";
+        c.is_max = false;
     }
     return c;
 }
@@ -158,9 +168,14 @@ inline clock_claim clock_apple() {
 inline clock_claim clock_windows() {
     clock_claim c;
     HKEY key{};
-    if (::RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-                        "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", 0,
-                        KEY_READ, &key) != ERROR_SUCCESS) {
+    // The current processor's own key, for the same reason as on Linux: on a
+    // hybrid part processor 0 is not every core. The number is within the
+    // thread's processor group, so this is right for group 0 only, which is also
+    // all that pin_current_thread() supports.
+    const std::string path = "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\" +
+                             std::to_string(::GetCurrentProcessorNumber());
+    if (::RegOpenKeyExA(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_READ, &key) !=
+        ERROR_SUCCESS) {
         return c;
     }
     DWORD mhz = 0;

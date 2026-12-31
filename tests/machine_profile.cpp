@@ -10,6 +10,7 @@
 #include <ppe/report/machine_profile.hpp>
 
 #include <cstdio>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -59,6 +60,21 @@ int main(int argc, char** argv) {
     expect_true("1.6 is refused rather than rounded up", fma_units_from_ratio(1.6) == 0);
     expect_true("0.3 is refused", fma_units_from_ratio(0.3) == 0);
     expect_true("0 is refused", fma_units_from_ratio(0.0) == 0);
+
+    std::printf("\nThe fallback clock is the asking core's:\n");
+    {
+        const std::string text =
+            "processor\t: 0\ncpu MHz\t\t: 4900.000\n\n"
+            "processor\t: 16\ncpu MHz\t\t: 3800.000\n\nprocessor\t: 17\n";
+        const auto mhz = [&](int cpu) {
+            std::istringstream in(text);
+            return ppe::detect::cpuinfo_mhz(in, cpu);
+        };
+        expect_true("processor 0", mhz(0) == 4900.0);
+        expect_true("processor 16 is not given processor 0's", mhz(16) == 3800.0);
+        expect_true("a processor without one has none", mhz(17) == 0.0);
+        expect_true("nor has one that is not listed", mhz(5) == 0.0);
+    }
 
     std::printf("\nA hybrid machine, written by hand:\n");
     ppe::report::machine_profile m;
