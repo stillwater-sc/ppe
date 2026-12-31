@@ -36,11 +36,14 @@ No root access is needed: the thermal zones and clocks are read from sysfs.
 
 The EVK's Qualcomm Linux image has no compiler and no `pip`. Build on another
 AArch64 board with `./build.sh` and copy this directory over, with `heat`,
-`burn.spv` and the model. Unpack the AArch64 wheels of `onnxruntime` and
-`onnxruntime-qnn`, and of any dependency the import reports missing, into `py/`,
-for the board's Python version. The pair tested on the EVK (Python 3.14) is
-`onnxruntime` 1.31.1 with `onnxruntime-qnn` 2.5.0; older `onnxruntime` releases
-lack the plugin provider calls that `npu_burn.py` uses. Then:
+`burn.spv` and the model. The build board's glibc and libstdc++ must be no newer
+than the target's, or `heat` may not start there; `objdump -T heat` lists the
+`GLIBC_` and `GLIBCXX_` versions it needs. Unpack the AArch64 wheels of
+`onnxruntime` and `onnxruntime-qnn`, and of any dependency the import reports
+missing, into `py/`, for the board's Python version. The pair tested on the EVK
+(Python 3.14) is `onnxruntime` 1.31.1 with `onnxruntime-qnn` 2.5.0; older
+`onnxruntime` releases lack the plugin provider calls that `npu_burn.py` uses.
+Then:
 
 ```bash
 PYTHONPATH=$PWD/py PYTHON=python3 ./heat_all.sh --seconds 600 --csv run.csv --report run.md
