@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Power viruses (`power/`), one subdirectory per processor. The first,
+  `power/iq8275/`, loads the Qualcomm IQ-8275's Cortex-A78C cores (NEON FMA),
+  Cortex-A55 cores (DRAM streaming), Adreno 623 GPU (Vulkan FMA) and Hexagon
+  NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
+  TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
+  stops at a temperature limit. Results: `docs/power/iq8275.md`.
+  `power/iq8275/lm-sensors.conf` labels the board's thermal zones, power
+  monitor and fan for lm-sensors.
+
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
   per-lane span timeline and an occupancy curve, from
@@ -87,6 +96,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   enabled. Wired into `memory_hierarchy --trace PATH`.
 
 ### Fixed
+
+- Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
+  runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
+  direct dependency of `docs-site/`.
 
 - `memory_hierarchy` took its pointer-chase slot spacing from a hardcoded
   64-byte cache line; it now uses `detect_cpu().cache_line_bytes`, with

@@ -54,6 +54,10 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'systems' } }],
         },
         {
+          label: 'Power',
+          items: [{ autogenerate: { directory: 'power' } }],
+        },
+        {
           label: 'Tracing',
           items: [{ autogenerate: { directory: 'tracing' } }],
         },
