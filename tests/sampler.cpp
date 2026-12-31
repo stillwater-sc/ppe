@@ -155,7 +155,18 @@ void check_stacks() {
     expect_true("a caller has total time and almost no self time",
                 caller != nullptr && caller->samples * 10 < caller->total);
     bool within = true;
-    for (const auto& site : p.sites) within = within && site.total <= p.samples_collected;
+    for (const auto& site : p.sites) {
+        std::uint64_t on_stack = 0;
+        for (const auto& st : p.stacks) {
+            for (const std::string& f : st.frames) {
+                if (f == site.name()) {
+                    on_stack += st.samples;
+                    break;
+                }
+            }
+        }
+        within = within && site.total == on_stack;
+    }
     expect_true("a recursive function counts once per stack",
                 within && total_for(p, "recurses") > 0);
     expect_true("nearly every stack reaches main()",

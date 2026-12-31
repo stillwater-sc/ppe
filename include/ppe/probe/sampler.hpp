@@ -78,7 +78,9 @@
 
 namespace ppe::probe {
 
-/// One resolved sample location.
+/// One resolved sample location. Sites are told apart by name, as in the folded
+/// format, so two functions with the same full name (each in its own file's
+/// anonymous namespace, say) share one.
 struct profile_site {
     std::string symbol;      ///< demangled function name, or "" when unresolved
     std::string module;      ///< the mapped file the address fell in
