@@ -19,4 +19,4 @@ zones and clocks every second, and stops at a temperature limit.
 
 | Processor | Board | Engines | Results |
 |---|---|---|---|
-| Qualcomm IQ-8275 (QCS8275) | Arduino Ventuno | 4x Cortex-A78C, 4x Cortex-A55, Adreno 623, Hexagon NPU | [IQ-8275](iq8275.md) |
+| Qualcomm IQ-8275 (QCS8275) | Arduino Ventuno, Qualcomm IQ-8275 EVK | 4x Cortex-A78C, 4x Cortex-A55, Adreno 623, Hexagon NPU | [IQ-8275](iq8275.md) |

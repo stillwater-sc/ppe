@@ -1,11 +1,12 @@
 # IQ-8275 power virus
 
-A power virus for the Qualcomm IQ-8275 (QCS8275), written and measured on an
-Arduino Ventuno board. It loads all four kinds of engine at once:
+A power virus for the Qualcomm IQ-8275 (QCS8275), written on an Arduino Ventuno
+board and measured on it and on Qualcomm's IQ-8275 EVK. It loads all four kinds
+of engine at once:
 
 | Engine | Cores | Load | Reported as |
 |---|---|---|---|
-| Cortex-A78C | cpu0-3 (two frequency policies: cpu0-1, cpu2-3) | NEON FP32 FMA on L1-resident operands, 16 independent accumulators | TFLOP/s |
+| Cortex-A78C | cpu0-3 (two frequency policies: cpu0-1, cpu2-3) | NEON FP32 FMA on L1-resident operands, 2 per cycle | TFLOP/s |
 | Cortex-A55 | cpu4-7 | NEON streaming copy, 2 x 256 MiB per core, from DRAM | GB/s (read + write) |
 | Adreno 623 | GPU | Vulkan compute (`burn.comp`), 8 independent vec4 FMA chains per invocation, FP32 | TFLOP/s |
 | Hexagon NPU | HTP | `npu_burn.py`: a chain of 16 FP16 2048 x 2048 MatMuls through onnxruntime's QNN execution provider | TFLOP/s |
@@ -25,11 +26,31 @@ Arduino Ventuno board. It loads all four kinds of engine at once:
 ## Requirements
 
 On the board: `g++`, `glslc`, the Vulkan headers and loader (Mesa Turnip
-works), and Qualcomm's QAIRT runtime in `/usr/lib` (`libQnnHtp.so`). For the
-NPU, a Python with `onnxruntime-qnn` and `numpy` (`PYTHON=`, default
+and Qualcomm's Adreno driver both work), and Qualcomm's QAIRT runtime in
+`/usr/lib` (`libQnnHtp.so`). For the NPU, a Python with `onnxruntime-qnn` and `numpy` (`PYTHON=`, default
 `~/drone-bench-qnn-venv/bin/python`). `make_npu_model.py` needs the `onnx`
 package; if the board lacks it, run it on another machine and copy the model.
 No root access is needed: the thermal zones and clocks are read from sysfs.
+
+### On a board without a compiler
+
+The EVK's Qualcomm Linux image has no compiler and no `pip`. Build on another
+AArch64 board with `./build.sh` and copy this directory over, with `heat`,
+`burn.spv` and the model. The build board's glibc and libstdc++ must be no newer
+than the target's, or `heat` may not start there; `objdump -T heat` lists the
+`GLIBC_` and `GLIBCXX_` versions it needs. Unpack the AArch64 wheels of
+`onnxruntime` and `onnxruntime-qnn`, and of any dependency the import reports
+missing, into `py/`, for the board's Python version. The pair tested on the EVK
+(Python 3.14) is `onnxruntime` 1.31.1 with `onnxruntime-qnn` 2.5.0; older
+`onnxruntime` releases lack the plugin provider calls that `npu_burn.py` uses.
+Then:
+
+```bash
+PYTHONPATH=$PWD/py PYTHON=python3 ./heat_all.sh --seconds 600 --csv run.csv --report run.md
+```
+
+The image ends a user's programs at logout (`KillUserProcesses=yes`), so keep
+the SSH connection open for the whole run.
 
 ## Run
 
@@ -62,9 +83,10 @@ seconds (sustained) and its best second.
 
 ## Counting
 
-- **A78C:** 32 NEON FMAs (4 lanes, 2 flops each) per inner step, counted per
-  pass of 2048 steps. The accumulators add `p * 0.5` and then `p * -0.5`, so
-  they stay bounded without denormals.
+- **A78C:** 32 NEON FMAs (4 lanes, 2 flops each) per step, counted per pass
+  of 65536 steps. The loop is in assembly, because GCC spills the accumulators
+  to the stack when it is written with intrinsics. The accumulators add
+  `p * 0.5` and then `p * -0.5`, so they stay bounded without denormals.
 - **A55:** bytes read plus bytes written by the copy, counted per 1 MiB. Write
   allocation traffic is not counted.
 - **GPU:** 16 vec4 FMAs per invocation and loop iteration, counted per

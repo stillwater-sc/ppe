@@ -4,7 +4,7 @@
 // program reads through --npu-stats.
 //
 // Engines and what each one runs:
-//   A78C  NEON FMA with L1 operands, 16 independent accumulators   (TFLOP/s)
+//   A78C  NEON FMA with L1 operands, 2 per cycle                   (TFLOP/s)
 //   A55   NEON streaming copy of 2 x 256 MiB per core, from DRAM    (GB/s, read + write)
 //   GPU   Vulkan compute, 8 vec4 FMA chains per invocation, FP32    (TFLOP/s)
 //   NPU   npu_burn.py: chained FP16 MatMuls on QNN HTP              (TFLOP/s)
@@ -48,31 +48,45 @@ static void pin(int cpu) {
 }
 
 // --- A78C: FMA with L1 operands --------------------------------------------
+// 32 FMAs and 32 loads per step, which the A78C runs at its peak of 2 FMAs
+// per cycle. In assembly because GCC spills the accumulators to the stack
+// inside the loop when it is written with intrinsics.
+// v0-15 += p * 0.5, then += q * -0.5 with q equal to p: each accumulator comes
+// back to where it started, so no overflow or denormals however long it runs.
 static void fma_burn(int cpu) {
     pin(cpu);
-    alignas(64) static thread_local float buf[2048];   // 8 KiB, stays in L1
-    for (int i = 0; i < 2048; ++i) buf[i] = 0.5f + i * 1e-6f;
-    // a += p*m, then a += p*(-m): each accumulator stays where it started (up
-    // to rounding), so no overflow or denormals however long it runs. The
-    // accumulator is the FMA's destination, so no moves and no spills.
-    const float32x4_t m = vdupq_n_f32(0.5f), nm = vdupq_n_f32(-0.5f);
-    float32x4_t a[16];
-    for (int i = 0; i < 16; ++i) a[i] = vdupq_n_f32(0.1f * i);
-    constexpr int reps = 2048;
-    constexpr unsigned long long flops_per_pass = reps * 32ull * 4 * 2;
+    alignas(64) float buf[128];                        // 512 bytes, stays in L1
+    for (int i = 0; i < 128; ++i) buf[i] = 0.5f + (i % 64) * 1e-3f;
+    constexpr long steps = 65536;
+    constexpr unsigned long long flops_per_pass = steps * 32ull * 4 * 2;
     while (!stop.load(std::memory_order_relaxed)) {
-        for (int rep = 0; rep < reps; ++rep) {
-            const float* p = buf + ((rep * 64) & 2047);
-#pragma GCC unroll 16
-            for (int k = 0; k < 16; ++k) a[k] = vfmaq_f32(a[k], vld1q_f32(p + 4 * k), m);
-#pragma GCC unroll 16
-            for (int k = 0; k < 16; ++k) a[k] = vfmaq_f32(a[k], vld1q_f32(p + 4 * k), nm);
-        }
+        long n = steps;
+        asm volatile(
+            "fmov v30.4s, #0.5; fmov v31.4s, #-0.5;"
+            "movi v0.4s, #0; movi v1.4s, #0; movi v2.4s, #0; movi v3.4s, #0;"
+            "movi v4.4s, #0; movi v5.4s, #0; movi v6.4s, #0; movi v7.4s, #0;"
+            "movi v8.4s, #0; movi v9.4s, #0; movi v10.4s, #0; movi v11.4s, #0;"
+            "movi v12.4s, #0; movi v13.4s, #0; movi v14.4s, #0; movi v15.4s, #0;"
+            "1:"
+            "ldp q16, q17, [%[p], #0]; ldp q18, q19, [%[p], #32]; ldp q20, q21, [%[p], #64]; ldp q22, q23, [%[p], #96];"
+            "fmla v0.4s, v16.4s, v30.4s; fmla v1.4s, v17.4s, v30.4s; fmla v2.4s, v18.4s, v30.4s; fmla v3.4s, v19.4s, v30.4s;"
+            "fmla v4.4s, v20.4s, v30.4s; fmla v5.4s, v21.4s, v30.4s; fmla v6.4s, v22.4s, v30.4s; fmla v7.4s, v23.4s, v30.4s;"
+            "ldp q16, q17, [%[p], #128]; ldp q18, q19, [%[p], #160]; ldp q20, q21, [%[p], #192]; ldp q22, q23, [%[p], #224];"
+            "fmla v8.4s, v16.4s, v30.4s; fmla v9.4s, v17.4s, v30.4s; fmla v10.4s, v18.4s, v30.4s; fmla v11.4s, v19.4s, v30.4s;"
+            "fmla v12.4s, v20.4s, v30.4s; fmla v13.4s, v21.4s, v30.4s; fmla v14.4s, v22.4s, v30.4s; fmla v15.4s, v23.4s, v30.4s;"
+            "ldp q16, q17, [%[p], #256]; ldp q18, q19, [%[p], #288]; ldp q20, q21, [%[p], #320]; ldp q22, q23, [%[p], #352];"
+            "fmla v0.4s, v16.4s, v31.4s; fmla v1.4s, v17.4s, v31.4s; fmla v2.4s, v18.4s, v31.4s; fmla v3.4s, v19.4s, v31.4s;"
+            "fmla v4.4s, v20.4s, v31.4s; fmla v5.4s, v21.4s, v31.4s; fmla v6.4s, v22.4s, v31.4s; fmla v7.4s, v23.4s, v31.4s;"
+            "ldp q16, q17, [%[p], #384]; ldp q18, q19, [%[p], #416]; ldp q20, q21, [%[p], #448]; ldp q22, q23, [%[p], #480];"
+            "fmla v8.4s, v16.4s, v31.4s; fmla v9.4s, v17.4s, v31.4s; fmla v10.4s, v18.4s, v31.4s; fmla v11.4s, v19.4s, v31.4s;"
+            "fmla v12.4s, v20.4s, v31.4s; fmla v13.4s, v21.4s, v31.4s; fmla v14.4s, v22.4s, v31.4s; fmla v15.4s, v23.4s, v31.4s;"
+            "subs %[n], %[n], #1; b.ne 1b"
+            : [n] "+r"(n) : [p] "r"(buf)
+            : "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9",
+              "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19",
+              "v20", "v21", "v22", "v23", "v30", "v31", "cc", "memory");
         fma_flops[cpu].v.fetch_add(flops_per_pass, std::memory_order_relaxed);
     }
-    float32x4_t s0 = a[0];
-    for (int i = 1; i < 16; ++i) s0 = vaddq_f32(s0, a[i]);
-    buf[0] = vgetq_lane_f32(s0, 0);
 }
 
 // --- A55: DRAM streaming copy ------------------------------------------------
