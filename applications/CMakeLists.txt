@@ -16,3 +16,6 @@ foreach(source ${PPE_APPLICATION_SRC})
     get_filename_component(stem ${source} NAME_WE)
     ppe_add_smoke_test(app_${stem})
 endforeach()
+
+# Offers --profile, which reports call stacks.
+ppe_enable_call_stacks(app_memory_hierarchy)

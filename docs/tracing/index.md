@@ -92,7 +92,7 @@ first run. The fix keys the cache on a never-reused instance id.
 
 `include/ppe/probe/sampler.hpp`. The counter backend answers *how many cycles*;
 this answers *where they went*. `perf_event` delivers a sample every N cycles
-carrying the instruction pointer, and the profile is the histogram.
+carrying the instruction pointer and the call stack that led to it.
 
 Spans answer questions about code someone suspected; sampling answers questions
 about code nobody thought to mark, and sees leaf functions, library calls and the
@@ -100,13 +100,56 @@ compiler's own choices.
 
 ```
 $ app_memory_hierarchy --min-kib 8 --max-mib 4 --no-threads --profile
-Profile: 207 samples, 100% symbolized
- samples   share  site
-     200   96.6%  ppe::time_median<ppe::probe::chase_latency_ns::{lambda()}>
-       3    1.4%  ppe::probe::chase_latency_ns
+Profile: 203 samples, 98% symbolized
+   self   total  site
+  96.6%   97.0%  ppe::probe::chase_latency_ns(unsigned long, unsigned long, unsigned long)
+   2.0%    2.0%  /usr/lib/x86_64-linux-gnu/libc.so.6+0x198713
+   0.5%  100.0%  main
+   0.5%    0.5%  ppe::probe::detail::build_cycle(unsigned long, unsigned long)
+
+Call stacks, most sampled first:
+  96.6%
+         _start
+           __libc_start_main
+             /usr/lib/x86_64-linux-gnu/libc.so.6+0x2a600
+               main
+                 ppe::probe::chase_latency_ns(unsigned long, unsigned long, unsigned long)
 ```
 
-### Four ways it goes wrong
+**Self** is the share of samples taken while a function was running. **Total** is
+the share with it anywhere on the stack. A leaf that several callers share can take
+nearly all the self time, and only the stacks say which caller it was working for.
+
+`--profile-folded PATH` writes the stacks as `outer;inner;leaf count` lines, which
+[speedscope](https://www.speedscope.app) and `flamegraph.pl` read directly.
+
+### Where a stack can stop short
+
+The kernel follows frame pointers, and optimized builds leave them out. A profiled
+target therefore calls `ppe_enable_call_stacks(target)` in CMake, which keeps them
+and turns off tail calls. `app_memory_hierarchy` does. DWARF unwinding would need
+no flags, but it copies kilobytes of stack per sample and needs an unwinder.
+
+**GCC on x86 gives a leaf function no frame even with those flags**
+([GCC bug 97902](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=97902)), so the walk
+skips the leaf's direct caller: the one frame a shared leaf is profiled to find.
+The sampler recovers it from the top of the stack, and accepts the address only if
+the instruction before it calls the function that was running. Clang, and GCC on
+AArch64, keep the frame.
+
+The report says how many samples have a stack that never reaches `main()`. Four
+things it cannot flag:
+
+- **Library code without frame pointers loses callers.** A sample in libm's `sqrt`
+  shows the function above the one that called it. If the library uses the frame
+  pointer's register for something else, the stack can end there.
+- **An inlined function has no frame.** Its time belongs to the function it was
+  inlined into.
+- **Kernel frames are absent.** Time in the kernel is not sampled at all.
+- **GCC merges functions whose code is identical**, and the samples carry one of
+  the two names.
+
+### Four more ways it goes wrong
 
 **The ring buffer wraps.** Records straddle the end; reading the buffer as a
 flat array yields a record whose second half is the buffer's start — a plausible
@@ -114,7 +157,12 @@ instruction pointer from nowhere. Every read is masked and reassembled.
 
 **Lost records are silent.** When the buffer fills the kernel drops samples and
 reports the count in `PERF_RECORD_LOST`. A profile ignoring those has invisible
-holes weighted toward whatever was hottest — the region being read.
+holes weighted toward whatever was hottest — the region being read. That record is
+written only once a later sample fits, so a buffer that fills and stays full
+reports nothing. Linux 6.0 and later keep an exact count, which is used; on older
+kernels a full buffer is reported as an unknown loss. Samples with stacks fill the
+buffer much faster than addresses did, so `memory_hierarchy` empties it after every
+working set.
 
 **dladdr is not symbolization.** It resolves only *dynamic* symbols. The first
 version symbolized **0%** of a normal executable and fell back to merging
@@ -135,3 +183,6 @@ rather than broken. `collect()` now detects the crossing and says so.
 `tests/sampler.cpp` runs two functions with a 4:1 work ratio and asserts the
 profile recovers it — a far stronger check than "samples were collected", and the
 check the first version would have failed.
+
+For stacks it runs two callers of one shared leaf, again 4:1, and asserts that the
+profile tells the callers apart. A flat profile cannot pass that.

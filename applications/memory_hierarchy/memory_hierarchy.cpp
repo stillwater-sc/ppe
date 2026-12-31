@@ -48,6 +48,8 @@
 
 #include <atomic>
 #include <cstdio>
+#include <fstream>
+#include <memory>
 #include <cstdlib>
 #include <numeric>
 #include <random>
@@ -94,6 +96,8 @@ void print_help() {
         "      --line-bytes N override the cache line size (default: detected)\n"
         "      --trace PATH   write a Chrome Trace Event JSON of the sweep\n"
         "      --profile      sample the sweep and report where the time went\n"
+        "      --profile-folded P  write the sampled call stacks, for speedscope or\n"
+        "                     flamegraph.pl (implies --profile)\n"
         "      --schedule P   write a schedule and occupancy HTML page\n"
         "      --csv PATH     write results as CSV, with provenance comments\n"
         "      --json         emit the provenance record as JSON and exit\n"
@@ -419,6 +423,69 @@ bool write_csv(const char* path, const ppe::provenance& prov, const std::vector<
     return true;
 }
 
+void report_profile(const ppe::probe::profile_result& p) {
+    const auto percent = [&p](std::uint64_t n) {
+        return p.samples_collected > 0 ? 100.0 * static_cast<double>(n) /
+                                             static_cast<double>(p.samples_collected)
+                                       : 0.0;
+    };
+    std::printf("\nProfile: %llu samples",
+                static_cast<unsigned long long>(p.samples_collected));
+    if (p.samples_lost > 0) {
+        // Never silent: a profile with invisible holes is weighted toward
+        // whatever was hottest, which is the part being read.
+        std::printf(", %llu LOST (buffer full; the profile has holes)",
+                    static_cast<unsigned long long>(p.samples_lost));
+    }
+    std::printf(", %.0f%% symbolized\n", p.symbolized_fraction * 100.0);
+    if (p.loss_unknown) {
+        std::printf("  The buffer was nearly full. More samples may have been lost.\n");
+    }
+    if (p.migrated_across_pmus) std::printf("  %s\n", p.migration_note.c_str());
+
+    std::printf("%7s %7s  %s\n", "self", "total", "site");
+    std::size_t shown = 0;
+    for (const ppe::probe::profile_site& site : p.sites) {
+        if (shown++ >= 8) break;  // callers with no self time come last
+        std::printf("%6.1f%% %6.1f%%  %s\n", percent(site.samples), percent(site.total),
+                    site.name().c_str());
+    }
+
+    std::printf("\nCall stacks, most sampled first:\n");
+    shown = 0;
+    for (const ppe::probe::profile_stack& stack : p.stacks) {
+        if (shown++ >= 3) break;
+        std::printf("%6.1f%%\n", percent(stack.samples));
+        for (std::size_t i = 0; i < stack.frames.size(); ++i) {
+            std::printf("         %*s%s\n", static_cast<int>(2 * i), "",
+                        stack.frames[i].c_str());
+        }
+    }
+    if (p.samples_reaching_main < p.samples_collected) {
+        std::printf("  %llu samples have a stack that stops before main(), so callers are\n"
+                    "  missing from it.\n",
+                    static_cast<unsigned long long>(p.samples_collected -
+                                                    p.samples_reaching_main));
+    }
+    if (p.samples_at_depth_limit > 0) {
+        std::printf("  %llu samples have a stack as deep as the kernel records, probably cut.\n",
+                    static_cast<unsigned long long>(p.samples_at_depth_limit));
+    }
+    std::printf("  Kernel time is not sampled.\n");
+}
+
+bool write_folded(const char* path, const ppe::probe::profile_result& p) {
+    std::ofstream out(path);
+    out << ppe::probe::folded_stacks(p);
+    out.close();
+    if (!out) {
+        std::fprintf(stderr, "error: cannot write %s\n", path);
+        return false;
+    }
+    std::printf("wrote %s\n", path);
+    return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -498,13 +565,20 @@ int main(int argc, char** argv) {
     // Sampling profiler over the sweep. Off by default: it costs a perf_event
     // ring buffer and a symbolization pass, and a measurement run should not pay
     // for instrumentation nobody asked for.
-    const bool profiling = ppe::has_flag(argc, argv, "--profile");
-    ppe::probe::sampler prof(2000);
-    if (profiling) {
-        if (prof.ok()) {
-            prof.start();
+    const char* folded_path = parse_str(argc, argv, "--profile-folded");
+    std::unique_ptr<ppe::probe::sampler> prof;
+    if (folded_path != nullptr || ppe::has_flag(argc, argv, "--profile")) {
+        prof = std::make_unique<ppe::probe::sampler>(2000);
+        if (prof->ok()) {
+            prof->start();
         } else {
-            std::printf("profile: unavailable -- %s\n\n", prof.note().c_str());
+            std::printf("profile: unavailable -- %s\n\n", prof->note().c_str());
+            if (folded_path != nullptr) {
+                // A file was asked for. Running on would look like it was written.
+                std::fprintf(stderr, "error: no profile to write to %s\n", folded_path);
+                return 1;
+            }
+            prof.reset();
         }
     }
 
@@ -521,31 +595,14 @@ int main(int argc, char** argv) {
 
         std::printf("%-14s %14.2f %14.2f\n", human_size(s).c_str(), lat, bw);
         std::fflush(stdout);
+        if (prof) prof->drain();  // between probes, so no measurement pays for it
     }
 
-    if (profiling && prof.ok()) {
-        prof.stop();
-        const ppe::probe::profile_result p = prof.collect();
-        std::printf("\nProfile: %llu samples", (unsigned long long)p.samples_collected);
-        if (p.samples_lost > 0) {
-            // Never silent: a profile with invisible holes is weighted toward
-            // whatever was hottest, which is the part being read.
-            std::printf(", %llu LOST (buffer full; the profile has holes)",
-                        (unsigned long long)p.samples_lost);
-        }
-        std::printf(", %.0f%% symbolized\n", p.symbolized_fraction * 100.0);
-        std::printf("%8s  %6s  %s\n", "samples", "share", "site");
-        std::size_t shown = 0;
-        for (const ppe::probe::profile_site& site : p.sites) {
-            if (shown++ >= 8) break;
-            const double share = p.samples_collected > 0
-                                     ? 100.0 * site.samples / p.samples_collected
-                                     : 0.0;
-            std::printf("%8llu  %5.1f%%  %s\n", (unsigned long long)site.samples, share,
-                        site.symbol.empty()
-                            ? (site.module + "+0x" + std::to_string(site.offset)).c_str()
-                            : site.symbol.c_str());
-        }
+    if (prof) {
+        prof->stop();
+        const ppe::probe::profile_result p = prof->collect();
+        report_profile(p);
+        if (folded_path != nullptr && !write_folded(folded_path, p)) return 1;
     }
 
     const std::vector<knee> knees = find_knees(rows);

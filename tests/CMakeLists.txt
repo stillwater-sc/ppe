@@ -17,3 +17,5 @@
 file(GLOB PPE_TEST_SRC CONFIGURE_DEPENDS "*.cpp")
 
 compile_all("true" "test" "Tests" "PPE::ppe" ${PPE_TEST_SRC})
+
+ppe_enable_call_stacks(test_sampler)

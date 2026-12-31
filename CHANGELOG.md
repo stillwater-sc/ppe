@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   over-current events, and the CPU's effective clock, which shows throttling
   that cpufreq does not report. Results: `docs/power/jetson-orin-nano.md`.
 
+- Call stacks in the sampling profiler (#8). Each function has self and total
+  samples, and `app_memory_hierarchy --profile-folded PATH` writes the stacks for
+  speedscope or `flamegraph.pl`. The report says how many stacks stop before
+  `main()`. `ppe_enable_call_stacks()` in CMake keeps a target's frame pointers.
 - Characterization pages for two Zen 4 machines, the AMD Ryzen 7 8845HS and
   Ryzen 9 8945HS: `docs/systems/ryzen-7-8845hs.md` and
   `docs/systems/ryzen-9-8945hs.md`.
@@ -119,6 +123,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The sampling profiler reported no loss when its buffer filled and stayed full,
+  which any sweep of more than a few seconds could cause. It now reports the loss,
+  and `memory_hierarchy` empties the buffer between working sets.
 - `roofline` could take a disturbed FMA reading, such as 1.36 per cycle on a core
   that issues 2, and round it to the wrong unit count. It now keeps the best of
   five runs and refuses a ratio that is not close to a whole number.
