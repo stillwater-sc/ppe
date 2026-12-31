@@ -101,6 +101,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inside the trace. Measured overhead 0.2 ns per span disabled, 32.3 ns
   enabled. Wired into `memory_hierarchy --trace PATH`.
 
+### Changed
+
+- `docs/power/iq8275.md` now has 30-minute results from the Arduino Ventuno with
+  its fan working (#46): 61.4 C peak, against 106.6 C with the fan stopped, at
+  the same throughput within 1%. The board was reflashed in between (#44, #45).
+- Docs site: Starlight 0.41.7 to 0.42.10 (#40). Astro stays at 7.4.10.
+
 ### Fixed
 
 - The IQ-8275 power virus's Cortex-A78C FMA loop ran at 76% of peak, because GCC
