@@ -68,12 +68,16 @@ struct machine_profile {
 };
 
 /// Merge clusters of the same shape into kinds of core, measuring nothing.
+///
+/// A cluster whose caches could not be read has no shape to compare: two such
+/// clusters look the same whatever they are, so each stays on its own.
 inline std::vector<core_profile> group_cores(const platform_topology& t) {
     std::vector<core_profile> out;
     for (const core_cluster& c : t.clusters) {
         core_profile* kind = nullptr;
+        const bool has_shape = c.l1d_bytes != 0 || c.l2_bytes != 0;
         for (core_profile& k : out) {
-            if (k.shape.same_shape_as(c)) { kind = &k; break; }
+            if (has_shape && k.shape.same_shape_as(c)) { kind = &k; break; }
         }
         if (kind == nullptr) {
             out.emplace_back();

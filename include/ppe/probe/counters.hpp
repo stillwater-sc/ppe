@@ -97,23 +97,36 @@ public:
     void start() {
 #if defined(__linux__)
         if (fd_ < 0) return;
+        partial_ = false;
         ::ioctl(fd_, PERF_EVENT_IOC_RESET, 0);
+        // RESET clears the count but not the times, so remember where they were.
+        base_ = reading{};
+        (void)read_counter(base_);
         ::ioctl(fd_, PERF_EVENT_IOC_ENABLE, 0);
 #endif
     }
 
-    /// Stop counting and return the cycles observed since start().
+    /// True when the last stop() found that the counter had been multiplexed: it
+    /// shared the hardware with other events and counted for part of the time.
+    bool partial() const { return partial_; }
+
+    /// Stop counting and return the cycles observed since start(). 0 when there
+    /// is no count, including when it is partial().
     std::uint64_t stop() {
 #if defined(__linux__)
         if (fd_ < 0) return 0;
         ::ioctl(fd_, PERF_EVENT_IOC_DISABLE, 0);
-        std::uint64_t count = 0;
-        const ssize_t n = ::read(fd_, &count, sizeof(count));
-        // A short read means the counter was multiplexed away or the group
-        // changed shape; reporting 0 is right, since a partial count is not a
-        // count and scaling it needs TOTAL_TIME_ENABLED/RUNNING this does not
-        // request.
-        return n == static_cast<ssize_t>(sizeof(count)) ? count : 0;
+        reading r;
+        if (!read_counter(r)) return 0;
+        // With more events than counters the kernel takes turns, and the count
+        // then covers only the time this event had one. It looks like any other
+        // number and is too small. It could be scaled up, but that is an estimate
+        // and callers here compare counts exactly, so it is refused instead.
+        if (r.running - base_.running < r.enabled - base_.enabled) {
+            partial_ = true;
+            return 0;
+        }
+        return r.count;
 #else
         return 0;
 #endif
@@ -125,8 +138,21 @@ private:
     int paranoid_ = -99;
     std::string note_;
     std::string pmu_ = "generic";
+    bool partial_ = false;
+
+    /// What read() returns, in the layout read_format asks for.
+    struct reading {
+        std::uint64_t count = 0;
+        std::uint64_t enabled = 0;   ///< ns the event was enabled
+        std::uint64_t running = 0;   ///< ns it was on a hardware counter
+    };
+    reading base_;
 
 #if defined(__linux__)
+    bool read_counter(reading& r) const {
+        return ::read(fd_, &r, sizeof(r)) == static_cast<ssize_t>(sizeof(r));
+    }
+
 public:
     /// The PMU covering `cpu`, on a hybrid part. Returns -1 when the machine is
     /// not hybrid, in which case PERF_TYPE_HARDWARE is correct.
@@ -208,6 +234,8 @@ private:
         if (hybrid >= 0) {
             attr.config |= static_cast<std::uint64_t>(hybrid) << 32;
         }
+        attr.read_format =
+            PERF_FORMAT_TOTAL_TIME_ENABLED | PERF_FORMAT_TOTAL_TIME_RUNNING;
         attr.disabled = 1;
         // exclude_kernel is what makes this work at paranoid=2, the common
         // default: a user-space-only measurement needs no extra privilege. It
@@ -336,7 +364,10 @@ inline double measure_clock_ghz(double seconds = 0.2, std::string* why = nullptr
         // Distinct from "denied": the counter opened and counted nothing, which
         // on a hybrid part means it was bound to the wrong PMU. Saying so beats
         // reporting the same message as a permissions failure.
-        if (why != nullptr) {
+        if (why != nullptr && c.partial()) {
+            *why = "the counter was shared with other perf events and ran only part "
+                   "of the time";
+        } else if (why != nullptr) {
             *why = "counter opened on PMU '" + c.pmu() +
                    "' but counted zero cycles -- likely bound to the wrong PMU for "
                    "this core";

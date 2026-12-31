@@ -246,9 +246,27 @@ the other kind.
 **Write the profile on a quiet machine.** An SMT sibling that is busy with FMAs
 takes half of the units, and a two-unit core then reads a clean 1. The tool
 measures up to four CPUs of each kind and keeps the largest count, so a few busy
-cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only
-and counts 256-bit FMAs, so the unit count is always `not_detected` on AArch64,
-and on AVX-512 parts, where a 512-bit FMA can take both 256-bit units.
+cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only,
+so the unit count is always `not_detected` on AArch64.
+
+**The unit count belongs to the vector width beside it.** The probe counts FMAs
+at the core's full width, `vector_bits`. The count can differ at a narrower one:
+Zen 4 issues two 256-bit FMAs per cycle but runs a 512-bit one as two halves, so
+its entry says 1 unit of 512 bits.
+
+Measured with it (Linux; the Ryzens under WSL2, whose clocks the Windows host
+controls):
+
+| Processor | Cores | Clock | FMA units | Vector width | fp64 peak, one core |
+|---|---|---:|---:|---:|---:|
+| Intel i7-12700K, P-core | 8 | 4.88 GHz | 2 | 256 | 78 GOP/s |
+| Intel i7-12700K, E-core | 4 | 3.79 GHz | 1 | 256 | 30 GOP/s |
+| AMD Ryzen 7 8845HS (Zen 4) | 8 | 4.70 GHz | 1 | 512 | 75 GOP/s |
+| AMD Ryzen 9 8945HS (Zen 4) | 8 | 5.14 GHz | 1 | 512 | 82 GOP/s |
+
+At 256 bits the Ryzens read 2.00 FMA/cycle, and at 512 bits 1.00. On Windows the
+clock is the one in the registry (3.79 and 3.99 GHz, claimed) and the unit count
+is not detected.
 
 ### Counters are bound to a PMU, threads are not
 

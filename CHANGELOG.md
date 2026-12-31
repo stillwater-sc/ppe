@@ -119,6 +119,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `roofline` could take a disturbed FMA reading, such as 1.36 per cycle on a core
   that issues 2, and round it to the wrong unit count. It now keeps the best of
   five runs and refuses a ratio that is not close to a whole number.
+- A hardware counter that shared the core's counters with other events returned a
+  count for part of the run as if it covered all of it. It is now refused.
 - Without counters and `cpufreq`, and always on Windows, the claimed clock was
   processor 0's whichever core asked. It is now the current core's.
 - The FMA probe read 1.82 per cycle instead of 2.00 when built with GCC 15, which

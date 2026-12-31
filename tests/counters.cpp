@@ -1,10 +1,10 @@
 // test_counters -- assertions about the hardware-counter backend.
 //
-// The SUCCESS path cannot be tested here: this development machine reports
-// perf_event_paranoid=4, which denies unprivileged counters outright, and no
-// test may change a kernel setting to make itself pass. So what is asserted is
-// everything that must hold on a machine that REFUSES -- which is the common
-// case, and the one where a silent zero would be worst.
+// Many machines deny unprivileged counters (perf_event_paranoid above 2), and no
+// test may change a kernel setting to make itself pass. So most of what is
+// asserted must hold on a machine that REFUSES -- which is the common case, and
+// the one where a silent zero would be worst. The multiplexing check needs real
+// counters and is skipped without them.
 //
 // The API is also asserted to exist unconditionally. Burying it behind
 // #if defined(__linux__) would make this file compile on Linux alone, which is
@@ -12,10 +12,18 @@
 // four CI jobs.
 
 #include <ppe/cli.hpp>
+#include <ppe/detect/affinity.hpp>
 #include <ppe/detect/clock.hpp>
 #include <ppe/probe/counters.hpp>
 
+#include <cstdint>
 #include <cstdio>
+#include <memory>
+#include <vector>
+
+#if defined(__linux__)
+#  include <sched.h>
+#endif
 
 namespace {
 
@@ -58,8 +66,35 @@ int main(int argc, char** argv) {
             expect_true("a refused counter reports zero cycles, not garbage",
                         cycles == 0);
         } else {
-            expect_true("an open counter counts something", cycles > 0);
+            expect_true("an open counter counts something", cycles > 0 || c.partial());
         }
+    }
+
+    if (sup.available) {
+        // Far more events than any core has counters, so the kernel has to take
+        // turns. A count that covers part of the run must not come back as if it
+        // covered all of it.
+#if defined(__linux__)
+        ppe::pin_current_thread(::sched_getcpu());
+#endif
+        std::vector<std::unique_ptr<ppe::probe::cycle_counter>> many;
+        for (int i = 0; i < 32; ++i) {
+            many.push_back(std::make_unique<ppe::probe::cycle_counter>(
+                1 /* PERF_COUNT_HW_INSTRUCTIONS */));
+        }
+        for (auto& c : many) c->start();
+        volatile std::uint64_t sink = 1;
+        for (int i = 0; i < 100000000; ++i) sink = sink * 3 + 1;
+        int refused = 0;
+        bool short_count = false;
+        for (auto& c : many) {
+            const std::uint64_t n = c->stop();
+            if (c->partial()) ++refused;
+            if (n != 0 && n < 100000000ull) short_count = true;
+            if (c->partial() && n != 0) short_count = true;
+        }
+        std::printf("  32 events at once: %d refused as partial\n", refused);
+        expect_true("no partial count is returned as a count", !short_count);
     }
 
     std::string why;

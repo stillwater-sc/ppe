@@ -61,12 +61,9 @@ int main(int argc, char** argv) {
     expect_true("0.3 is refused", fma_units_from_ratio(0.3) == 0);
     expect_true("0 is refused", fma_units_from_ratio(0.0) == 0);
 
-    ppe::isa_capabilities wide;
-    wide.vector_bits = 256;
-    expect_true("a 256-bit count fits 256-bit vectors",
-                ppe::probe::fma_count_fits_width(wide));
-    wide.vector_bits = 512;
-    expect_true("but not 512-bit ones", !ppe::probe::fma_count_fits_width(wide));
+    expect_true("a width without a probe is refused with a reason",
+                !ppe::probe::measure_fma_units(1000, 1024).ok &&
+                    !ppe::probe::measure_fma_units(1000, 1024).note.empty());
 
     std::printf("\nThe fallback clock is the asking core's:\n");
     {
@@ -91,6 +88,13 @@ int main(int argc, char** argv) {
                            cluster(4, 4, 2u << 20, 27, "efficiency")};
     m.cores = ppe::report::group_cores(m.topology);
     expect_true("two kinds of core", m.cores.size() == 2);
+    {
+        ppe::platform_topology blind;
+        blind.clusters = {cluster(0, 1, 0, 0, ""), cluster(1, 1, 0, 0, "")};
+        for (ppe::core_cluster& c : blind.clusters) c.l1d_bytes = 0;
+        expect_true("clusters with unreadable caches are not merged",
+                    ppe::report::group_cores(blind).size() == 2);
+    }
     if (m.cores.size() == 2) {
         m.cores[0].clock_ghz = {4.95, "measured", "perf_event", ""};
         m.cores[0].fma_units = {2, "measured", "perf_event", ""};
