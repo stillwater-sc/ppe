@@ -112,8 +112,8 @@ struct profile_result {
     std::uint64_t samples_lost = 0;      ///< dropped by the kernel, buffer full
     std::uint64_t records_seen = 0;
 
-    /// The buffer was found full on a kernel that cannot say how many samples
-    /// that cost. samples_lost is then a lower bound.
+    /// The buffer was found nearly full on a kernel that cannot say how many samples
+    /// that cost, if any. samples_lost is then a lower bound.
     bool loss_unknown = false;
 
     /// Samples whose stack reaches main(). The rest stop short, so their callers
@@ -270,6 +270,143 @@ inline const mapping* find_mapping(const std::vector<mapping>& maps, std::uint64
     return nullptr;
 }
 
+#if defined(__linux__)
+/// Names addresses, reading each module's symbol table once: parsing an ELF
+/// per sample would dominate the collection this is meant to report on.
+class resolver {
+public:
+    resolver() = default;
+    resolver(const resolver&) = delete;
+    resolver& operator=(const resolver&) = delete;
+    ~resolver() {
+        if (memory_ >= 0) ::close(memory_);
+    }
+
+    /// Call before each batch of addresses. Libraries come and go, and an
+    /// address can then belong to another one.
+    void refresh_maps() {
+        std::vector<mapping> now = read_self_maps();
+        if (now == maps_) return;
+        maps_ = std::move(now);
+        tables_.clear();
+        sites_.clear();
+        starts_.clear();
+        slots_.clear();
+        targets_.clear();
+    }
+
+    /// The return address the frame-pointer walk skipped, or 0.
+    ///
+    /// Until a function has pushed its frame, and always in a GCC leaf, the
+    /// walk starts at the CALLER's frame and yields the caller's caller. The
+    /// missing address is in the one stack slot own_return_slot() names. It is
+    /// accepted only when the instruction before it is a direct call to the
+    /// start of the function being sampled. Calls through a pointer or into
+    /// another library cannot be checked this way and are left alone.
+    std::uint64_t missing_caller(const std::vector<std::uint64_t>& stack,
+                                 const std::uint64_t* words, std::size_t count) {
+        const std::uint64_t ip = stack[0];
+        const std::uint64_t start = function_start(ip);
+        if (start == 0) return 0;
+        auto it = slots_.find(ip);
+        if (it == slots_.end()) {
+            unsigned char code[64];
+            const std::size_t n = read_code(start, code, sizeof(code));
+            it = slots_.emplace(ip, n == 0 ? -1
+                                           : own_return_slot(
+                                                 code, n, static_cast<std::size_t>(
+                                                              ip - start))).first;
+        }
+        if (it->second < 0 || static_cast<std::size_t>(it->second) >= count) return 0;
+        const std::uint64_t ret = words[it->second];
+        // Not compared with stack[1]: a recursive call repeats one return
+        // address, and the one in this slot is missing all the same.
+        return call_target(ret) == start ? ret : 0;
+    }
+
+    const profile_site& at(std::uint64_t ip) {
+        const auto known = sites_.find(ip);
+        if (known != sites_.end()) return known->second;
+
+        profile_site s;
+        if (const mapping* m = find_mapping(maps_, ip); m != nullptr) {
+            s.module = m->path;
+            s.offset = ip - m->begin + m->file_offset;
+            if (!m->path.empty() && m->path[0] == '/') {
+                auto it = tables_.find(m->path);
+                if (it == tables_.end()) {
+                    it = tables_.emplace(m->path,
+                                         read_elf_symbols(m->path)).first;
+                }
+                if (it->second.ok) {
+                    const std::uint64_t vaddr =
+                        it->second.to_file_vaddr(ip, m->begin, m->file_offset);
+                    if (const elf_symbol* sym = it->second.find(vaddr);
+                        sym != nullptr) {
+                        s.symbol = sym->name;
+                        starts_[ip] = ip - (vaddr - sym->value);
+                    }
+                }
+            }
+        }
+        // dladdr as a fallback: it sees dynamic symbols the ELF read may
+        // have missed for a module whose file is no longer on disk.
+        if (s.symbol.empty()) {
+            Dl_info info;
+            if (::dladdr(reinterpret_cast<void*>(ip), &info) != 0 &&
+                info.dli_sname != nullptr) {
+                s.symbol = info.dli_sname;
+            }
+        }
+        s.symbol = demangled(s.symbol);
+        return sites_.emplace(ip, std::move(s)).first->second;
+    }
+
+private:
+    std::uint64_t function_start(std::uint64_t ip) {
+        at(ip);
+        const auto it = starts_.find(ip);
+        return it != starts_.end() ? it->second : 0;
+    }
+
+    /// Copy code, returning how many bytes could be read. Through the kernel
+    /// and not a pointer: another thread may unload the library meanwhile, and
+    /// that must be a short read rather than a crash.
+    std::size_t read_code(std::uint64_t address, void* out, std::size_t bytes) {
+        if (memory_ < 0) memory_ = ::open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+        if (memory_ < 0) return 0;
+        const ssize_t n = ::pread(memory_, out, bytes, static_cast<off_t>(address));
+        return n > 0 ? static_cast<std::size_t>(n) : 0;
+    }
+
+    /// Where the 5-byte direct call that ends at `ret` goes, or 0.
+    std::uint64_t call_target(std::uint64_t ret) {
+        const auto known = targets_.find(ret);
+        if (known != targets_.end()) return known->second;
+        const mapping* m = find_mapping(maps_, ret);
+        if (m == nullptr || ret - m->begin < 5) return 0;
+        unsigned char code[5];
+        std::uint64_t target = 0;
+        if (read_code(ret - 5, code, sizeof(code)) == sizeof(code) && code[0] == 0xE8) {
+            std::int32_t distance = 0;
+            std::memcpy(&distance, code + 1, sizeof(distance));
+            target = ret + static_cast<std::uint64_t>(
+                               static_cast<std::int64_t>(distance));
+        }
+        targets_.emplace(ret, target);
+        return target;
+    }
+
+    int memory_ = -1;
+    std::vector<mapping> maps_;
+    std::map<std::string, elf_symbol_table> tables_;
+    std::map<std::uint64_t, profile_site> sites_;
+    std::map<std::uint64_t, std::uint64_t> starts_;   ///< ip -> its function
+    std::map<std::uint64_t, int> slots_;              ///< ip -> own_return_slot()
+    std::map<std::uint64_t, std::uint64_t> targets_;  ///< return address -> callee
+};
+#endif
+
 }  // namespace detail
 
 /// Samples the instruction pointer and call stack of the calling thread.
@@ -389,141 +526,7 @@ private:
     std::map<std::vector<std::uint64_t>, std::uint64_t> raw_stacks_;  ///< leaf first
 
 #if defined(__linux__)
-    /// Names addresses, reading each module's symbol table once: parsing an ELF
-    /// per sample would dominate the collection this is meant to report on.
-    class resolver {
-    public:
-        resolver() = default;
-        resolver(const resolver&) = delete;
-        resolver& operator=(const resolver&) = delete;
-        ~resolver() {
-            if (memory_ >= 0) ::close(memory_);
-        }
-
-        /// Call before each batch of addresses. Libraries come and go, and an
-        /// address can then belong to another one.
-        void refresh_maps() {
-            std::vector<detail::mapping> now = detail::read_self_maps();
-            if (now == maps_) return;
-            maps_ = std::move(now);
-            tables_.clear();
-            sites_.clear();
-            starts_.clear();
-            slots_.clear();
-            targets_.clear();
-        }
-
-        /// The return address the frame-pointer walk skipped, or 0.
-        ///
-        /// Until a function has pushed its frame, and always in a GCC leaf, the
-        /// walk starts at the CALLER's frame and yields the caller's caller. The
-        /// missing address is in the one stack slot own_return_slot() names. It is
-        /// accepted only when the instruction before it is a direct call to the
-        /// start of the function being sampled. Calls through a pointer or into
-        /// another library cannot be checked this way and are left alone.
-        std::uint64_t missing_caller(const std::vector<std::uint64_t>& stack,
-                                     const std::uint64_t* words, std::size_t count) {
-            const std::uint64_t ip = stack[0];
-            const std::uint64_t start = function_start(ip);
-            if (start == 0) return 0;
-            auto it = slots_.find(ip);
-            if (it == slots_.end()) {
-                unsigned char code[64];
-                const std::size_t n = read_code(start, code, sizeof(code));
-                it = slots_.emplace(ip, n == 0 ? -1
-                                               : detail::own_return_slot(
-                                                     code, n, static_cast<std::size_t>(
-                                                                  ip - start))).first;
-            }
-            if (it->second < 0 || static_cast<std::size_t>(it->second) >= count) return 0;
-            const std::uint64_t ret = words[it->second];
-            if (stack.size() > 1 && stack[1] == ret) return 0;  // not skipped
-            return call_target(ret) == start ? ret : 0;
-        }
-
-        const profile_site& at(std::uint64_t ip) {
-            const auto known = sites_.find(ip);
-            if (known != sites_.end()) return known->second;
-
-            profile_site s;
-            if (const detail::mapping* m = detail::find_mapping(maps_, ip); m != nullptr) {
-                s.module = m->path;
-                s.offset = ip - m->begin + m->file_offset;
-                if (!m->path.empty() && m->path[0] == '/') {
-                    auto it = tables_.find(m->path);
-                    if (it == tables_.end()) {
-                        it = tables_.emplace(m->path,
-                                             detail::read_elf_symbols(m->path)).first;
-                    }
-                    if (it->second.ok) {
-                        const std::uint64_t vaddr =
-                            it->second.to_file_vaddr(ip, m->begin, m->file_offset);
-                        if (const elf_symbol* sym = it->second.find(vaddr);
-                            sym != nullptr) {
-                            s.symbol = sym->name;
-                            starts_[ip] = ip - (vaddr - sym->value);
-                        }
-                    }
-                }
-            }
-            // dladdr as a fallback: it sees dynamic symbols the ELF read may
-            // have missed for a module whose file is no longer on disk.
-            if (s.symbol.empty()) {
-                Dl_info info;
-                if (::dladdr(reinterpret_cast<void*>(ip), &info) != 0 &&
-                    info.dli_sname != nullptr) {
-                    s.symbol = info.dli_sname;
-                }
-            }
-            s.symbol = detail::demangled(s.symbol);
-            return sites_.emplace(ip, std::move(s)).first->second;
-        }
-
-    private:
-        std::uint64_t function_start(std::uint64_t ip) {
-            at(ip);
-            const auto it = starts_.find(ip);
-            return it != starts_.end() ? it->second : 0;
-        }
-
-        /// Copy code, returning how many bytes could be read. Through the kernel
-        /// and not a pointer: another thread may unload the library meanwhile, and
-        /// that must be a short read rather than a crash.
-        std::size_t read_code(std::uint64_t address, void* out, std::size_t bytes) {
-            if (memory_ < 0) memory_ = ::open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
-            if (memory_ < 0) return 0;
-            const ssize_t n = ::pread(memory_, out, bytes, static_cast<off_t>(address));
-            return n > 0 ? static_cast<std::size_t>(n) : 0;
-        }
-
-        /// Where the 5-byte direct call that ends at `ret` goes, or 0.
-        std::uint64_t call_target(std::uint64_t ret) {
-            const auto known = targets_.find(ret);
-            if (known != targets_.end()) return known->second;
-            const detail::mapping* m = detail::find_mapping(maps_, ret);
-            if (m == nullptr || ret - m->begin < 5) return 0;
-            unsigned char code[5];
-            std::uint64_t target = 0;
-            if (read_code(ret - 5, code, sizeof(code)) == sizeof(code) && code[0] == 0xE8) {
-                std::int32_t distance = 0;
-                std::memcpy(&distance, code + 1, sizeof(distance));
-                target = ret + static_cast<std::uint64_t>(
-                                   static_cast<std::int64_t>(distance));
-            }
-            targets_.emplace(ret, target);
-            return target;
-        }
-
-        int memory_ = -1;
-        std::vector<detail::mapping> maps_;
-        std::map<std::string, elf_symbol_table> tables_;
-        std::map<std::uint64_t, profile_site> sites_;
-        std::map<std::uint64_t, std::uint64_t> starts_;   ///< ip -> its function
-        std::map<std::uint64_t, int> slots_;              ///< ip -> own_return_slot()
-        std::map<std::uint64_t, std::uint64_t> targets_;  ///< return address -> callee
-    };
-
-    resolver names_;
+    detail::resolver names_;
 
     static constexpr unsigned kMaxStack = 64;
 #if defined(__x86_64__)

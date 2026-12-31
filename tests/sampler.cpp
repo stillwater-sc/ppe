@@ -31,6 +31,32 @@
 #  define PPE_TEST_NOINLINE __attribute__((noinline))
 #endif
 
+#if defined(__linux__) && defined(__x86_64__)
+// A function that calls itself from one place. Never run: the test needs its
+// address and the return address of that call.
+extern "C" {
+__attribute__((visibility("hidden"))) extern const char ppe_test_recursive[];
+__attribute__((visibility("hidden"))) extern const char ppe_test_recursive_ret[];
+}
+__asm__(R"(
+    .pushsection .text
+    .globl ppe_test_recursive
+    .hidden ppe_test_recursive
+    .type ppe_test_recursive, @function
+ppe_test_recursive:
+    push %rbp
+    mov %rsp, %rbp
+    call ppe_test_recursive
+    .globl ppe_test_recursive_ret
+    .hidden ppe_test_recursive_ret
+ppe_test_recursive_ret:
+    pop %rbp
+    ret
+    .size ppe_test_recursive, . - ppe_test_recursive
+    .popsection
+)");
+#endif
+
 namespace {
 
 int failures = 0;
@@ -112,6 +138,23 @@ void check_formats() {
                 own_return_slot(operand, sizeof(operand), 5) == 0);
     expect_true("a function without a frame has it on top throughout",
                 own_return_slot(leaf, sizeof(leaf), 5) == 0);
+
+#if defined(__linux__) && defined(__x86_64__)
+    const auto fn = reinterpret_cast<std::uint64_t>(ppe_test_recursive);
+    const auto ret = reinterpret_cast<std::uint64_t>(ppe_test_recursive_ret);
+    ppe::probe::detail::resolver names;
+    names.refresh_maps();
+    const std::uint64_t top[2] = {ret, 0};
+    expect_true("a skipped caller is recovered at function entry",
+                names.missing_caller({fn, 0x1234}, top, 2) == ret);
+    expect_true("also when recursion repeats its return address",
+                names.missing_caller({fn, ret, ret}, top, 2) == ret);
+    expect_true("nothing is added once the frame is set up",
+                names.missing_caller({fn + 4, ret, ret}, top, 2) == 0);
+    const std::uint64_t other[2] = {ret + 1, ret};
+    expect_true("an address that does not follow a call to it is refused",
+                names.missing_caller({fn, 0x1234}, other, 2) == 0);
+#endif
 
     ppe::probe::profile_result p;
     p.stacks = {{{"main", "a;b", "leaf"}, 7}, {{"main"}, 1}};

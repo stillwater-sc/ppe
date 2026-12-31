@@ -439,14 +439,14 @@ void report_profile(const ppe::probe::profile_result& p) {
     }
     std::printf(", %.0f%% symbolized\n", p.symbolized_fraction * 100.0);
     if (p.loss_unknown) {
-        std::printf("  The buffer filled up. More samples were lost than this kernel reports.\n");
+        std::printf("  The buffer was nearly full. More samples may have been lost.\n");
     }
     if (p.migrated_across_pmus) std::printf("  %s\n", p.migration_note.c_str());
 
     std::printf("%7s %7s  %s\n", "self", "total", "site");
     std::size_t shown = 0;
     for (const ppe::probe::profile_site& site : p.sites) {
-        if (shown++ >= 8 || site.samples == 0) break;
+        if (shown++ >= 8) break;  // callers with no self time come last
         std::printf("%6.1f%% %6.1f%%  %s\n", percent(site.samples), percent(site.total),
                     site.name().c_str());
     }
