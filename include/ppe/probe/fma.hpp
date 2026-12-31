@@ -31,6 +31,7 @@
 // every part this runs on.
 #pragma once
 
+#include <ppe/detect/isa.hpp>
 #include <ppe/probe/counters.hpp>
 
 #include <cstdint>
@@ -139,6 +140,15 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
              "other ISAs keep the assumed unit count";
     return m;
 #else
+    // The kernel is compiled for AVX2 and FMA whatever the build's baseline, so
+    // the CPU has to be asked before it runs: without them it is an illegal
+    // instruction.
+    const isa_capabilities isa = detect_isa();
+    if (!isa.avx2 || !isa.fma) {
+        m.note = "the FMA probe needs AVX2 and FMA, and this CPU offers " + isa.name;
+        return m;
+    }
+
     cycle_counter c;
     if (!c.ok()) {
         m.note = "needs hardware counters to count cycles: " + c.note();

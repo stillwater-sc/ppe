@@ -232,16 +232,21 @@ dependency on this repository.
 Rules for a consumer:
 
 - **Check `schema` and `schema_version`**, and refuse a version it does not know.
-- **Find the entry by CPU.** `cpu_ids` lists every CPU of that kind. The figures
-  come from one of them, `measured_on_cpu`; turbo limits can differ slightly
-  between cores of a kind.
+- **Find the entry by CPU.** `cpu_ids` lists every CPU of that kind. The clock and
+  the ISA come from one of them, `measured_on_cpu`; turbo limits can differ
+  slightly between cores of a kind.
 - **Read `status` before `value`.** It is `measured`, `claimed` (by the OS) or
   `not_detected`. An unknown figure is `null`, never 0 or a default, and `note`
   says why. A consumer that falls back to a default should say that it did.
 
 Where a kind of core cannot be pinned, and the machine has more than one kind,
-its clock and FMA units are `not_detected`: an unpinned figure could describe
-the other kind. The FMA probe is x86-64 only, so on AArch64 the unit count is
+its clock, FMA units and ISA are not detected: an unpinned figure could describe
+the other kind.
+
+**Write the profile on a quiet machine.** An SMT sibling that is busy with FMAs
+takes half of the units, and a two-unit core then reads a clean 1. The tool
+measures up to four CPUs of each kind and keeps the largest count, so a few busy
+cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only, so on AArch64 the unit count is
 always `not_detected`.
 
 ### Counters are bound to a PMU, threads are not

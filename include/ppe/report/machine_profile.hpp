@@ -14,7 +14,8 @@
 //
 // ONE ENTRY PER KIND OF CORE. Clusters of the same shape are merged, with every
 // CPU they cover listed, so a consumer can look up the CPU it is running on. The
-// figures come from one CPU of the kind, and the entry names it.
+// clock and ISA come from one CPU of the kind, and the entry names it. The FMA
+// unit count is the best over a few of them, see measure_core().
 #pragma once
 
 #include <ppe/detect/affinity.hpp>
@@ -92,8 +93,6 @@ namespace detail {
 /// Fill in the figures of one kind of core. Runs on a thread of its own, since
 /// it pins the thread it runs on.
 inline void measure_core(core_profile& k, bool only_kind) {
-    k.isa = detect_isa();
-
     std::string why = "no cpu ids recorded for this kind of core";
     for (const int cpu : k.cpu_ids) {
         const pin_result pr = pin_current_thread(cpu);
@@ -108,6 +107,9 @@ inline void measure_core(core_profile& k, bool only_kind) {
         return;
     }
 
+    // After pinning: CPUID describes the core it runs on.
+    k.isa = detect_isa();
+
     const clock_reading clk = best_clock();
     if (clk.ghz > 0.0) {
         k.clock_ghz.value = clk.ghz;
@@ -116,7 +118,19 @@ inline void measure_core(core_profile& k, bool only_kind) {
     }
     k.clock_ghz.note = clk.note;
 
-    const probe::fma_measurement fma = probe::measure_fma_units_best();
+    // An SMT sibling busy with FMAs takes half of the units for as long as it
+    // runs. Two units then read as a clean 1.0 in every run, which nothing in the
+    // number gives away. All cores of a kind have the same units, so measure on a
+    // few and keep the largest count. Only a machine that is busy on all of them
+    // can still mislead this.
+    probe::fma_measurement fma = probe::measure_fma_units_best();
+    const std::size_t step = k.cpu_ids.size() > 4 ? k.cpu_ids.size() / 4 : 1;
+    for (std::size_t i = 0; k.measured_on_cpu >= 0 && i < k.cpu_ids.size(); i += step) {
+        const int cpu = k.cpu_ids[i];
+        if (cpu == k.measured_on_cpu || !pin_current_thread(cpu).ok) continue;
+        const probe::fma_measurement m = probe::measure_fma_units_best();
+        if (m.ok && (!fma.ok || m.rounded > fma.rounded)) fma = m;
+    }
     if (fma.ok) {
         k.fma_units.value = fma.rounded;
         k.fma_units.status = "measured";
@@ -202,7 +216,8 @@ inline std::string to_json(const machine_profile& p) {
         j += "      \"fma_units\": " + json_value(k.fma_units) + ",\n";
         j += "      \"isa\": {\"name\": " + json_string(k.isa.name) +
              ", \"vector_bits\": " + json_count(k.isa.vector_bits) +
-             ", \"fma\": " + (has_fma ? "true" : "false") + "},\n";
+             ", \"fma\": " +
+             (k.isa.vector_bits == 0 ? "null" : has_fma ? "true" : "false") + "},\n";
         j += "      \"l1d_bytes\": " + json_count(k.shape.l1d_bytes) + ",\n";
         j += "      \"l1i_bytes\": " + json_count(k.shape.l1i_bytes) + ",\n";
         j += "      \"l2_bytes\": " + json_count(k.shape.l2_bytes) + ",\n";

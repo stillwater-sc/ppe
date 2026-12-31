@@ -76,7 +76,6 @@ int main(int argc, char** argv) {
         m.cores[0].isa.fma = true;
         m.cores[1].fma_units.note = "counters denied";
         m.cores[1].clock_ghz.note = "counters denied";
-        m.cores[1].isa.neon = true;
 
         const auto r = ppe::json::parse(ppe::report::to_json(m));
         expect_true("the file parses", r.ok);
@@ -106,8 +105,15 @@ int main(int argc, char** argv) {
             expect_true("an unpinned kind names no CPU", e["measured_on_cpu"].is_null());
             expect_true("an undetected vector width is null",
                         e["isa"]["vector_bits"].is_null());
-            expect_true("AArch64 has FMA without an x86 flag", e["isa"]["fma"].boolean());
+            expect_true("and then FMA is unknown, not false", e["isa"]["fma"].is_null());
         }
+
+        m.cores[1].isa.neon = true;
+        m.cores[1].isa.vector_bits = 128;
+        const auto a = ppe::json::parse(ppe::report::to_json(m));
+        const auto& arm = a.root["cores"].items();
+        expect_true("AArch64 has FMA without an x86 flag",
+                    arm.size() == 2 && arm[1]["isa"]["fma"].boolean());
     }
 
     std::printf("\nThis machine:\n");
