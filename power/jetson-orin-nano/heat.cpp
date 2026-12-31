@@ -279,13 +279,14 @@ int main(int argc, char** argv) {
     // Read every zone. Returns why to stop, or "" to go on: the limit is
     // reached, or a zone that could be read no longer can (three tries).
     std::string reason = "duration"; bool failed = false;
-    std::vector<double> temp(zones.size());
+    std::vector<double> temp(zones.size()); double peak_c = 0; std::string peak_zone;   // the peak covers GPU start-up too
     auto check_temps = [&]() -> std::string {
         for (std::size_t i = 0; i < zones.size(); ++i) {
             long t = read_long(zones[i].path);
             for (int k = 0; k < 2 && t <= 0; ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); t = read_long(zones[i].path); }
             if (t <= 0) { failed = true; return "unreadable sensor: " + zones[i].type; }
             temp[i] = t / 1000.0;
+            if (temp[i] > peak_c) { peak_c = temp[i]; peak_zone = zones[i].type; }
         }
         for (std::size_t i = 0; i < zones.size(); ++i) if (temp[i] >= limit_c) return "limit: " + zones[i].type;
         return "";
@@ -342,8 +343,7 @@ int main(int argc, char** argv) {
 
     std::vector<Stat> rate(loads.size()), eff(loads.size()); std::vector<ull> prev_cyc; for (auto& l : loads) prev_cyc.push_back(l->cycles());
     std::vector<ull> prev; for (auto& l : loads) prev.push_back(l->total());
-    Stat rail[3]; double peak_in = 0, peak_c = start_c; std::string peak_zone = "start"; std::size_t n = 0;
-    if (stop && reason == "duration") reason = "interrupted";
+    Stat rail[3]; double peak_in = 0; std::size_t n = 0;
     long below[3] = {}, cooled = 0; long oc0[3], oce[3] = {}; for (int i = 0; i < 3; ++i) oc0[i] = oc_event(i);
     auto t0 = steady::now(), tp = t0;
     for (int s = 1; !stop; ++s) {
@@ -358,7 +358,7 @@ int main(int argc, char** argv) {
                 double x = mv * 1e-3 * ma * 1e-3;
                 w[r] += x; ++nw[r]; if (r == 0) in_peak = std::max(in_peak, x); }
         }
-        if (stop) { reason = "interrupted"; break; }
+        if (stop) break;
         auto tn = steady::now(); double dt = std::chrono::duration<double>(tn - tp).count(); tp = tn;
         std::vector<double> x(loads.size()), e(loads.size());
         for (std::size_t i = 0; i < loads.size(); ++i) { ull c = loads[i]->total(); x[i] = (c - prev[i]) / dt / loads[i]->scale; prev[i] = c; rate[i].add(x[i]);
@@ -366,13 +366,11 @@ int main(int argc, char** argv) {
             prev_cyc[i] = y; }
         for (int r = 0; r < 3; ++r) if (nw[r]) { w[r] /= nw[r]; rail[r].add(w[r]); }
         peak_in = std::max(peak_in, in_peak);
-        double cpu = 0, gpuc = 0, soc = 0, tj = 0, hot = 0; std::string hz;
+        double cpu = 0, gpuc = 0, soc = 0, tj = 0;
         const std::string why = check_temps();
         for (std::size_t i = 0; i < zones.size(); ++i) { const Zone& z = zones[i]; double c = temp[i];
             if (z.type == "cpu-thermal") cpu = c; else if (z.type == "gpu-thermal") gpuc = c; else if (z.type == "tj-thermal") tj = c;
-            else if (z.type.rfind("soc", 0) == 0) soc = std::max(soc, c);
-            if (c > hot) { hot = c; hz = z.type; } }
-        if (hot > peak_c) { peak_c = hot; peak_zone = hz; }
+            else if (z.type.rfind("soc", 0) == 0) soc = std::max(soc, c); }
         long clk[3]; for (int i = 0; i < 3; ++i) { clk[i] = read_long(clk_path[i]) / clk_div[i]; if (clk[i] < cap[i] * 0.98) ++below[i]; }
         long rpm = tach.empty() ? -1 : read_long(tach + "/rpm"), fst = fan_state.empty() ? -1 : read_long(fan_state);
         for (int i = 0; i < 3; ++i) oce[i] = oc_event(i) - oc0[i];
@@ -391,6 +389,7 @@ int main(int argc, char** argv) {
         if (!why.empty()) { reason = why; stop = true; }
         else if (s >= seconds) stop = true;
     }
+    if (reason == "duration" && n < std::size_t(seconds)) reason = "interrupted";   // a signal, at any point of a pass
     for (auto& t : th) t.join();
     if (csv && std::fclose(csv) != 0) { std::perror(csv_path.c_str()); failed = true; }
 
