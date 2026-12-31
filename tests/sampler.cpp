@@ -53,6 +53,118 @@ PPE_TEST_NOINLINE double busy_cold(double x, int n) {
     return s;
 }
 
+// Two callers of one shared leaf, 4:1. A flat profile shows only the leaf, and so
+// does a frame-pointer walk of GCC's x86 code, which gives the leaf no frame. Its
+// arithmetic differs from busy_cold's on purpose: GCC folds functions with
+// identical code into one, and the samples then carry the other one's name. It
+// calls nothing: libm has no frame pointers, so a sample inside sqrt() would lose
+// its direct caller, which is this function.
+PPE_TEST_NOINLINE double shared_leaf(double x, int n) {
+    double s = 0;
+    for (int i = 0; i < n; ++i) s += x / (x + i);
+    return s;
+}
+PPE_TEST_NOINLINE double calls_often(double x, int n) { return shared_leaf(x, n * 4) + 1.0; }
+PPE_TEST_NOINLINE double calls_rarely(double x, int n) { return shared_leaf(x, n) + 2.0; }
+
+// Counted once per stack, however often it appears on it.
+PPE_TEST_NOINLINE double recurses(double x, int n, int depth) {
+    return depth == 0 ? shared_leaf(x, n) : recurses(x, n, depth - 1) + 1.0;
+}
+
+const ppe::probe::profile_site* site_for(const ppe::probe::profile_result& p,
+                                         const char* needle) {
+    for (const auto& site : p.sites) {
+        if (site.symbol.find(needle) != std::string::npos) return &site;
+    }
+    return nullptr;
+}
+
+std::uint64_t total_for(const ppe::probe::profile_result& p, const char* needle) {
+    const ppe::probe::profile_site* s = site_for(p, needle);
+    return s != nullptr ? s->total : 0;
+}
+
+/// Parsing and formatting, which need no counters and so run everywhere.
+void check_formats() {
+    std::printf("Stack parsing and export:\n");
+    const auto marker = static_cast<std::uint64_t>(-512);  // PERF_CONTEXT_USER
+    const std::vector<std::uint64_t> want{0x99, 0x20, 0x30};
+    expect_true("markers are dropped and the precise ip is the leaf",
+                ppe::probe::detail::stack_from_chain(0x99, {marker, 0x10, 0x20, 0x30}) ==
+                    want);
+    expect_true("an empty chain still has its leaf",
+                ppe::probe::detail::stack_from_chain(0x99, {}).size() == 1);
+
+    ppe::probe::profile_result p;
+    p.stacks = {{{"main", "a;b", "leaf"}, 7}, {{"main"}, 1}};
+    expect_true("folded output is one 'a;b;c count' line per stack",
+                ppe::probe::folded_stacks(p) == "main;a:b;leaf 7\nmain 1\n");
+}
+
+#if defined(__linux__)
+void check_stacks() {
+    std::printf("\nCall stacks:\n");
+    ppe::probe::sampler s(4000);
+    s.start();
+    volatile double acc = 0;
+    for (int r = 0; r < 20; ++r) {
+        // A new argument each time. These functions have no side effects, and the
+        // compiler computes a repeated call once.
+        acc += calls_often(1.0 + r, 1000000);
+        acc += calls_rarely(1.0 + r, 1000000);
+        acc += recurses(1.0 + r, 1000000, 5);
+        s.drain();
+    }
+    s.stop();
+    (void)acc;
+    const ppe::probe::profile_result p = s.collect();
+
+    const double n = static_cast<double>(p.samples_collected);
+    const auto often = static_cast<double>(total_for(p, "calls_often"));
+    const auto rarely = static_cast<double>(total_for(p, "calls_rarely"));
+    // Summed: GCC makes one named clone of the leaf per caller.
+    std::uint64_t leaf = 0;
+    for (const auto& site : p.sites) {
+        if (site.symbol.find("shared_leaf") != std::string::npos) leaf += site.samples;
+    }
+    std::printf("  samples=%.0f calls_often=%.0f calls_rarely=%.0f to main=%llu\n", n, often,
+                rarely, static_cast<unsigned long long>(p.samples_reaching_main));
+    expect_true("nearly all self time is in the shared leaf",
+                static_cast<double>(leaf) > 0.9 * n);
+    expect_true("its two callers are told apart, 4:1 (2.5 to 6)",
+                rarely > 0 && often / rarely > 2.5 && often / rarely < 6.0);
+    const ppe::probe::profile_site* caller = site_for(p, "calls_often");
+    expect_true("a caller has total time and almost no self time",
+                caller != nullptr && caller->samples * 10 < caller->total);
+    bool within = true;
+    for (const auto& site : p.sites) within = within && site.total <= p.samples_collected;
+    expect_true("a recursive function counts once per stack",
+                within && total_for(p, "recurses") > 0);
+    expect_true("nearly every stack reaches main()",
+                static_cast<double>(p.samples_reaching_main) > 0.9 * n);
+    expect_true("the profiler's own work is not in the profile",
+                total_for(p, "drain") == 0);
+    std::uint64_t in_stacks = 0;
+    for (const auto& st : p.stacks) in_stacks += st.samples;
+    expect_true("the stacks add up to the samples", in_stacks == p.samples_collected);
+    expect_true("collect() starts over", s.collect().samples_collected == 0);
+
+    // A one-page buffer holds a few dozen stacks and is never drained here, so it
+    // fills and stays full. The kernel writes no record of that loss.
+    ppe::probe::sampler tiny(4000, 1);
+    tiny.start();
+    for (int r = 0; r < 20; ++r) acc += calls_often(1.0 + r, 1000000);
+    tiny.stop();
+    const ppe::probe::profile_result full = tiny.collect();
+    std::printf("  one-page buffer: kept=%llu lost=%llu unknown=%d\n",
+                static_cast<unsigned long long>(full.samples_collected),
+                static_cast<unsigned long long>(full.samples_lost), full.loss_unknown);
+    expect_true("a buffer that filled up is reported",
+                full.samples_lost > 0 || full.loss_unknown);
+}
+#endif
+
 std::uint64_t samples_for(const ppe::probe::profile_result& p, const char* needle) {
     std::uint64_t n = 0;
     for (const auto& site : p.sites) {
@@ -68,6 +180,9 @@ int main(int argc, char** argv) {
         std::printf("test_sampler -- verify the sampling profiler recovers a known ratio\n");
         return 0;
     }
+
+    check_formats();
+    std::printf("\n");
 
     // PIN FIRST. A perf event is bound to the PMU of the CPU it was opened on,
     // and an unpinned thread on a hybrid part can migrate to a core the other
@@ -134,6 +249,10 @@ int main(int argc, char** argv) {
         expect_true("the 4:1 work ratio is recovered (2.5 to 6)",
                     ratio > 2.5 && ratio < 6.0);
     }
+
+#if defined(__linux__)
+    check_stacks();
+#endif
 
     // Lost samples are not a failure, but they must be visible: a profile with
     // invisible holes is weighted toward whatever was hottest.

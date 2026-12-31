@@ -40,6 +40,34 @@ macro(compile_all testing prefix folder link_libs)
 endmacro()
 
 ####
+# Keep the frame pointers the sampling profiler follows to build call stacks
+# (ppe/probe/sampler.hpp). Optimized builds leave them out, and a stack then stops
+# early without saying so.
+#
+# Tail calls are off as well: a function that ends in one is gone from the stack
+# while the function it called runs.
+#
+# GCC on x86 leaves the frame out of leaf functions whatever the flags say (GCC bug
+# 97902). The profiler makes up for that itself.
+#
+# Per target, not for the whole build: a program that is not profiled should be
+# compiled the way it ships.
+include(CheckCXXCompilerFlag)
+function(ppe_enable_call_stacks target)
+    if(MSVC)
+        return()   # the profiler is Linux-only
+    endif()
+    foreach(flag -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer
+                 -fno-optimize-sibling-calls)
+        string(MAKE_C_IDENTIFIER "PPE_HAS${flag}" has_flag)
+        check_cxx_compiler_flag(${flag} ${has_flag})
+        if(${has_flag})
+            target_compile_options(${target} PRIVATE ${flag})
+        endif()
+    endforeach()
+endfunction()
+
+####
 # Register a smoke test that runs an existing target with --help.
 #
 # Applications, benchmarks and tools are executables, not test binaries: running
