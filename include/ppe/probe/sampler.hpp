@@ -226,6 +226,7 @@ struct mapping {
     std::uint64_t end = 0;
     std::uint64_t file_offset = 0;
     std::string path;
+    std::string file_id;  ///< device and inode: a rebuilt library keeps its path
 
     bool operator==(const mapping&) const = default;
 };
@@ -239,15 +240,19 @@ inline std::vector<mapping> read_self_maps() {
         // "7f0a1c000000-7f0a1c021000 r-xp 00001000 08:02 1234 /usr/lib/libc.so.6"
         mapping m;
         char perms[8] = {};
+        char device[24] = {};
+        char inode[24] = {};
         char path[1024] = {};
         const int n = std::sscanf(line.c_str(),
-                                  "%lx-%lx %7s %lx %*s %*s %1023[^\n]",
-                                  &m.begin, &m.end, perms, &m.file_offset, path);
+                                  "%lx-%lx %7s %lx %23s %23s %1023[^\n]",
+                                  &m.begin, &m.end, perms, &m.file_offset, device, inode,
+                                  path);
         if (n < 4) continue;
         // Executable mappings only: a sample's instruction pointer cannot be in
         // a data mapping, and including them would let an address match the
         // wrong region.
         if (std::strchr(perms, 'x') == nullptr) continue;
+        m.file_id = std::string(device) + ' ' + inode;
         m.path = path;
         // Trim the leading spaces sscanf leaves before the path.
         const std::size_t first = m.path.find_first_not_of(' ');
@@ -336,8 +341,8 @@ public:
         pending_ = profile_result{};
         raw_stacks_.clear();
 
-        if (counts_lost_) {
-            const std::uint64_t lost = lost_count();
+        // Without it, what the buffer's own records said stands.
+        if (std::uint64_t lost = 0; read_lost_count(lost)) {
             r.samples_lost = lost - lost_base_;
             lost_base_ = lost;
             r.loss_unknown = false;
@@ -539,10 +544,12 @@ private:
         return in >> n && n > 0 ? n : 127;  // 127 is the kernel's default
     }
 
-    std::uint64_t lost_count() const {
+    /// The event's lost samples since it was opened. False when it cannot say.
+    bool read_lost_count(std::uint64_t& lost) const {
         std::uint64_t v[2] = {0, 0};  // value, lost
-        if (!counts_lost_ || ::read(fd_, v, sizeof(v)) != sizeof(v)) return 0;
-        return v[1];
+        if (!counts_lost_ || ::read(fd_, v, sizeof(v)) != sizeof(v)) return false;
+        lost = v[1];
+        return true;
     }
 
     void drain_ring() {
