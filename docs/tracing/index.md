@@ -133,7 +133,7 @@ no flags, but it copies kilobytes of stack per sample and needs an unwinder.
 **GCC on x86 gives a leaf function no frame even with those flags**
 ([GCC bug 97902](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=97902)), so the walk
 skips the leaf's direct caller: the one frame a shared leaf is profiled to find.
-The sampler recovers it from the top of the stack, and accepts an address only if
+The sampler recovers it from the top of the stack, and accepts the address only if
 the instruction before it calls the function that was running. Clang, and GCC on
 AArch64, keep the frame.
 

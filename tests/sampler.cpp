@@ -96,6 +96,19 @@ void check_formats() {
     expect_true("an empty chain still has its leaf",
                 ppe::probe::detail::stack_from_chain(0x99, {}).size() == 1);
 
+    // endbr64; push %rbp; mov %rsp,%rbp; nop
+    const unsigned char framed[] = {0xF3, 0x0F, 0x1E, 0xFA, 0x55, 0x48, 0x89, 0xE5, 0x90};
+    const unsigned char leaf[] = {0x90, 0x90, 0x90, 0x90, 0x90};
+    using ppe::probe::detail::own_return_slot;
+    expect_true("before the push, the return address is on top",
+                own_return_slot(framed, sizeof(framed), 4) == 0);
+    expect_true("after the push it is one below",
+                own_return_slot(framed, sizeof(framed), 5) == 1);
+    expect_true("with a frame there is nothing to recover",
+                own_return_slot(framed, sizeof(framed), 8) == -1);
+    expect_true("a function without a frame has it on top throughout",
+                own_return_slot(leaf, sizeof(leaf), 5) == 0);
+
     ppe::probe::profile_result p;
     p.stacks = {{{"main", "a;b", "leaf"}, 7}, {{"main"}, 1}};
     expect_true("folded output is one 'a;b;c count' line per stack",
@@ -150,11 +163,28 @@ void check_stacks() {
     expect_true("the stacks add up to the samples", in_stacks == p.samples_collected);
     expect_true("collect() starts over", s.collect().samples_collected == 0);
 
+    // Called through a pointer, the caller cannot be verified. It may be missing,
+    // but nobody else may be named in its place.
+    double (*volatile by_pointer)(double, int) = calls_often;
+    double (*volatile leaf_pointer)(double, int) = shared_leaf;
+    s.start();
+    for (int r = 0; r < 20; ++r) {
+        acc += by_pointer(2.0 + r, 1000);
+        acc += leaf_pointer(2.0 + r, 4000000);
+    }
+    s.stop();
+    const ppe::probe::profile_result q = s.collect();
+    expect_true("a call through a pointer is not given another caller",
+                q.samples_collected > 50 &&
+                    total_for(q, "calls_") * 10 < q.samples_collected);
+
     // A one-page buffer holds a few dozen stacks and is never drained here, so it
     // fills and stays full. The kernel writes no record of that loss.
     ppe::probe::sampler tiny(4000, 1);
     tiny.start();
     for (int r = 0; r < 20; ++r) acc += calls_often(1.0 + r, 1000000);
+    tiny.stop();
+    tiny.start();  // a restart keeps what is pending, and so must keep its losses
     tiny.stop();
     const ppe::probe::profile_result full = tiny.collect();
     std::printf("  one-page buffer: kept=%llu lost=%llu unknown=%d\n",

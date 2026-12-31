@@ -71,6 +71,7 @@
 #if defined(__linux__)
 #  include <cxxabi.h>
 #  include <dlfcn.h>
+#  include <fcntl.h>
 #  include <sys/mman.h>
 #endif
 
@@ -192,13 +193,33 @@ inline std::vector<std::uint64_t> stack_from_chain(std::uint64_t ip,
     return out;
 }
 
+/// Which word from the top of the stack holds the return address of an x86-64
+/// function that has not set up its frame yet, or never does: 0 or 1. -1 when it
+/// has one, because the frame-pointer walk is then right.
+///
+/// `code` is the function from its first byte and `at` the offset reached.
+inline int own_return_slot(const unsigned char* code, std::size_t size, std::size_t at) {
+    constexpr unsigned char endbr64[4] = {0xF3, 0x0F, 0x1E, 0xFA};
+    const std::size_t first =
+        size >= 4 && std::memcmp(code, endbr64, sizeof(endbr64)) == 0 ? 4 : 0;
+    for (std::size_t i = first; i + 3 <= size && i + 3 <= at; ++i) {
+        const bool frame_set = code[i] == 0x48 &&  // mov %rsp,%rbp, both encodings
+                               ((code[i + 1] == 0x89 && code[i + 2] == 0xE5) ||
+                                (code[i + 1] == 0x8B && code[i + 2] == 0xEC));
+        if (frame_set) return -1;
+    }
+    const bool only_pushed = first < size && code[first] == 0x55 && at == first + 1;
+    return only_pushed ? 1 : 0;
+}
+
 /// One line of /proc/self/maps: an address range and the file behind it.
 struct mapping {
     std::uint64_t begin = 0;
     std::uint64_t end = 0;
     std::uint64_t file_offset = 0;
     std::string path;
-    bool readable = false;
+
+    bool operator==(const mapping&) const = default;
 };
 
 inline std::vector<mapping> read_self_maps() {
@@ -219,7 +240,6 @@ inline std::vector<mapping> read_self_maps() {
         // a data mapping, and including them would let an address match the
         // wrong region.
         if (std::strchr(perms, 'x') == nullptr) continue;
-        m.readable = perms[0] == 'r';
         m.path = path;
         // Trim the leading spaces sscanf leaves before the path.
         const std::size_t first = m.path.find_first_not_of(' ');
@@ -264,7 +284,6 @@ public:
         if (fd_ < 0) return;
         start_cpu_ = ::sched_getcpu();
         ::ioctl(fd_, PERF_EVENT_IOC_RESET, 0);
-        lost_base_ = lost_count();  // RESET does not clear it
         running_ = true;
         ::ioctl(fd_, PERF_EVENT_IOC_ENABLE, 0);
 #endif
@@ -360,27 +379,52 @@ private:
     /// per sample would dominate the collection this is meant to report on.
     class resolver {
     public:
-        /// Libraries come and go, and missing_caller() reads their code.
-        void refresh_maps() { maps_ = detail::read_self_maps(); }
+        resolver() = default;
+        resolver(const resolver&) = delete;
+        resolver& operator=(const resolver&) = delete;
+        ~resolver() {
+            if (memory_ >= 0) ::close(memory_);
+        }
+
+        /// Call before each batch of addresses. Libraries come and go, and an
+        /// address can then belong to another one.
+        void refresh_maps() {
+            std::vector<detail::mapping> now = detail::read_self_maps();
+            if (now == maps_) return;
+            maps_ = std::move(now);
+            tables_.clear();
+            sites_.clear();
+            starts_.clear();
+            slots_.clear();
+            targets_.clear();
+        }
 
         /// The return address the frame-pointer walk skipped, or 0.
         ///
         /// Until a function has pushed its frame, and always in a GCC leaf, the
         /// walk starts at the CALLER's frame and yields the caller's caller. The
-        /// address that is missing is then near the top of the stack. A word
-        /// there is accepted only when the instruction before it is a direct call
-        /// to the start of the function being sampled, so an old value or plain
-        /// data cannot pass for a caller. Calls through a pointer or into another
-        /// library cannot be checked this way and are left alone.
+        /// missing address is in the one stack slot own_return_slot() names. It is
+        /// accepted only when the instruction before it is a direct call to the
+        /// start of the function being sampled. Calls through a pointer or into
+        /// another library cannot be checked this way and are left alone.
         std::uint64_t missing_caller(const std::vector<std::uint64_t>& stack,
                                      const std::uint64_t* words, std::size_t count) {
-            const std::uint64_t start = function_start(stack[0]);
+            const std::uint64_t ip = stack[0];
+            const std::uint64_t start = function_start(ip);
             if (start == 0) return 0;
-            if (stack.size() > 1 && call_target(stack[1]) == start) return 0;
-            for (std::size_t i = 0; i < count; ++i) {
-                if (call_target(words[i]) == start) return words[i];
+            auto it = slots_.find(ip);
+            if (it == slots_.end()) {
+                unsigned char code[64];
+                const std::size_t n = read_code(start, code, sizeof(code));
+                it = slots_.emplace(ip, n == 0 ? -1
+                                               : detail::own_return_slot(
+                                                     code, n, static_cast<std::size_t>(
+                                                                  ip - start))).first;
             }
-            return 0;
+            if (it->second < 0 || static_cast<std::size_t>(it->second) >= count) return 0;
+            const std::uint64_t ret = words[it->second];
+            if (stack.size() > 1 && stack[1] == ret) return 0;  // not skipped
+            return call_target(ret) == start ? ret : 0;
         }
 
         const profile_site& at(std::uint64_t ip) {
@@ -428,29 +472,48 @@ private:
             return it != starts_.end() ? it->second : 0;
         }
 
-        /// Where the 5-byte direct call that ends at `ret` goes, or 0.
-        std::uint64_t call_target(std::uint64_t ret) const {
-            const detail::mapping* m = detail::find_mapping(maps_, ret);
-            if (m == nullptr || !m->readable || ret - m->begin < 5) return 0;
-            unsigned char code[5];
-            std::memcpy(code, reinterpret_cast<const void*>(ret - 5), sizeof(code));
-            if (code[0] != 0xE8) return 0;
-            std::int32_t distance = 0;
-            std::memcpy(&distance, code + 1, sizeof(distance));
-            return ret + static_cast<std::uint64_t>(static_cast<std::int64_t>(distance));
+        /// Copy code, returning how many bytes could be read. Through the kernel
+        /// and not a pointer: another thread may unload the library meanwhile, and
+        /// that must be a short read rather than a crash.
+        std::size_t read_code(std::uint64_t address, void* out, std::size_t bytes) {
+            if (memory_ < 0) memory_ = ::open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+            if (memory_ < 0) return 0;
+            const ssize_t n = ::pread(memory_, out, bytes, static_cast<off_t>(address));
+            return n > 0 ? static_cast<std::size_t>(n) : 0;
         }
 
+        /// Where the 5-byte direct call that ends at `ret` goes, or 0.
+        std::uint64_t call_target(std::uint64_t ret) {
+            const auto known = targets_.find(ret);
+            if (known != targets_.end()) return known->second;
+            const detail::mapping* m = detail::find_mapping(maps_, ret);
+            if (m == nullptr || ret - m->begin < 5) return 0;
+            unsigned char code[5];
+            std::uint64_t target = 0;
+            if (read_code(ret - 5, code, sizeof(code)) == sizeof(code) && code[0] == 0xE8) {
+                std::int32_t distance = 0;
+                std::memcpy(&distance, code + 1, sizeof(distance));
+                target = ret + static_cast<std::uint64_t>(
+                                   static_cast<std::int64_t>(distance));
+            }
+            targets_.emplace(ret, target);
+            return target;
+        }
+
+        int memory_ = -1;
         std::vector<detail::mapping> maps_;
         std::map<std::string, elf_symbol_table> tables_;
         std::map<std::uint64_t, profile_site> sites_;
-        std::map<std::uint64_t, std::uint64_t> starts_;  ///< ip -> its function
+        std::map<std::uint64_t, std::uint64_t> starts_;   ///< ip -> its function
+        std::map<std::uint64_t, int> slots_;              ///< ip -> own_return_slot()
+        std::map<std::uint64_t, std::uint64_t> targets_;  ///< return address -> callee
     };
 
     resolver names_;
 
     static constexpr unsigned kMaxStack = 64;
 #if defined(__x86_64__)
-    static constexpr std::size_t kStackWords = 8;  ///< copied from the stack's top
+    static constexpr std::size_t kStackWords = 2;  ///< copied from the stack's top
 #else
     static constexpr std::size_t kStackWords = 0;
 #endif
@@ -507,12 +570,17 @@ private:
                 if constexpr (kStackWords > 0) {
                     // After the frames: u64 size, char data[size], u64 used
                     const std::uint64_t at = sizeof(fixed) + chain.size() * 8;
-                    std::uint64_t words[1 + kStackWords] = {};
+                    std::uint64_t words[2 + kStackWords] = {};
                     if (body_bytes >= at + sizeof(words)) {
                         copy_from_ring(data, data_size_, body + at, words, sizeof(words));
+                        // Fewer bytes are used than reserved when the kernel could
+                        // not copy them all. The rest is not stack.
                         if (words[0] == kStackWords * 8) {
+                            const std::size_t used = static_cast<std::size_t>(
+                                std::min<std::uint64_t>(words[1 + kStackWords] / 8,
+                                                        kStackWords));
                             const std::uint64_t caller =
-                                names_.missing_caller(stack, words + 1, kStackWords);
+                                names_.missing_caller(stack, words + 1, used);
                             if (caller != 0) stack.insert(stack.begin() + 1, caller);
                         }
                     }

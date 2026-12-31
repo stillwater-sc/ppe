@@ -569,6 +569,11 @@ int main(int argc, char** argv) {
             prof->start();
         } else {
             std::printf("profile: unavailable -- %s\n\n", prof->note().c_str());
+            if (folded_path != nullptr) {
+                // A file was asked for. Running on would look like it was written.
+                std::fprintf(stderr, "error: no profile to write to %s\n", folded_path);
+                return 1;
+            }
             prof.reset();
         }
     }
