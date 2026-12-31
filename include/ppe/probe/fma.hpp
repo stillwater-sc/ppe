@@ -31,6 +31,7 @@
 // every part this runs on.
 #pragma once
 
+#include <ppe/detect/isa.hpp>
 #include <ppe/probe/counters.hpp>
 
 #include <cstdint>
@@ -122,6 +123,51 @@ __attribute__((target("avx2,fma"))) inline double fma_kernel(std::uint64_t iters
     return out[0] + out[1] + out[2] + out[3];
 }
 
+/// The same loop on 512-bit vectors. AVX-512 parts need their own count: Zen 4
+/// runs a 512-bit FMA as two 256-bit halves, and some Intel parts join two
+/// 256-bit units into one, so two units at 256 bits can be one at 512.
+__attribute__((target("avx512f"))) inline double fma_kernel_512(std::uint64_t iters,
+                                                                double seed) {
+    const __m512d a = _mm512_set1_pd(seed);
+    const __m512d b = _mm512_set1_pd(1.0000001);
+    __m512d c0 = _mm512_set1_pd(seed + 1.0);
+    __m512d c1 = _mm512_set1_pd(seed + 2.0);
+    __m512d c2 = _mm512_set1_pd(seed + 3.0);
+    __m512d c3 = _mm512_set1_pd(seed + 4.0);
+    __m512d c4 = _mm512_set1_pd(seed + 5.0);
+    __m512d c5 = _mm512_set1_pd(seed + 6.0);
+    __m512d c6 = _mm512_set1_pd(seed + 7.0);
+    __m512d c7 = _mm512_set1_pd(seed + 8.0);
+    __m512d c8 = _mm512_set1_pd(seed + 9.0);
+    __m512d c9 = _mm512_set1_pd(seed + 10.0);
+    __m512d c10 = _mm512_set1_pd(seed + 11.0);
+    __m512d c11 = _mm512_set1_pd(seed + 12.0);
+
+    for (std::uint64_t i = 0; i < iters; ++i) {
+        c0 = _mm512_fmadd_pd(a, b, c0);
+        c1 = _mm512_fmadd_pd(a, b, c1);
+        c2 = _mm512_fmadd_pd(a, b, c2);
+        c3 = _mm512_fmadd_pd(a, b, c3);
+        c4 = _mm512_fmadd_pd(a, b, c4);
+        c5 = _mm512_fmadd_pd(a, b, c5);
+        c6 = _mm512_fmadd_pd(a, b, c6);
+        c7 = _mm512_fmadd_pd(a, b, c7);
+        c8 = _mm512_fmadd_pd(a, b, c8);
+        c9 = _mm512_fmadd_pd(a, b, c9);
+        c10 = _mm512_fmadd_pd(a, b, c10);
+        c11 = _mm512_fmadd_pd(a, b, c11);
+    }
+
+    const __m512d s = _mm512_add_pd(
+        _mm512_add_pd(_mm512_add_pd(c0, c1), _mm512_add_pd(c2, c3)),
+        _mm512_add_pd(_mm512_add_pd(c4, c5), _mm512_add_pd(c6, c7)));
+    const __m512d t = _mm512_add_pd(
+        _mm512_add_pd(_mm512_add_pd(c8, c9), _mm512_add_pd(c10, c11)), s);
+    alignas(64) double out[8];
+    _mm512_store_pd(out, t);
+    return out[0] + out[1] + out[2] + out[3] + out[4] + out[5] + out[6] + out[7];
+}
+
 inline constexpr std::uint64_t kChains = 12;
 
 #endif  // PPE_FMA_PROBE_X86
@@ -131,14 +177,35 @@ inline constexpr std::uint64_t kChains = 12;
 /// Returns ok=false with a reason when the ISA has no FMA path here, or when
 /// hardware counters are unavailable -- this needs a cycle count, and there is
 /// no honest substitute.
-inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
+///
+/// `vector_bits` is the width of the FMAs to count, 256 or 512. A peak model
+/// multiplies the count by a vector width, and the two must be the same width.
+inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000,
+                                         unsigned vector_bits = 256) {
     fma_measurement m;
 
 #if !PPE_FMA_PROBE_X86
+    (void)iters;
+    (void)vector_bits;
     m.note = "the FMA probe is implemented for x86-64 with GCC or Clang only; "
              "other ISAs keep the assumed unit count";
     return m;
 #else
+    // The kernel is compiled for AVX2 and FMA whatever the build's baseline, so
+    // the CPU has to be asked before it runs: without them it is an illegal
+    // instruction.
+    const isa_capabilities isa = detect_isa();
+    if (!isa.avx2 || !isa.fma) {
+        m.note = "the FMA probe needs AVX2 and FMA, and this CPU offers " + isa.name;
+        return m;
+    }
+    if (vector_bits != 256 && !(vector_bits == 512 && isa.avx512f)) {
+        m.note = "no FMA probe for " + std::to_string(vector_bits) +
+                 "-bit vectors on this CPU";
+        return m;
+    }
+    const auto kernel = vector_bits == 512 ? fma_kernel_512 : fma_kernel;
+
     cycle_counter c;
     if (!c.ok()) {
         m.note = "needs hardware counters to count cycles: " + c.note();
@@ -147,7 +214,13 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
 
     // Warm up: the first pass pays for frequency ramp and page faults, and on a
     // part with an AVX offset the core may still be transitioning.
-    volatile double warm = fma_kernel(iters / 10 + 1, 1.0);
+    //
+    // The seed is read from a volatile so that the compiler cannot treat it as a
+    // constant. GCC 15 did: it folded the operands into literals and reloaded
+    // them from memory in every iteration, and the loop then read 1.82 on a core
+    // that issues 2.
+    volatile double seed = 1.0;
+    volatile double warm = kernel(iters / 10 + 1, seed);
     (void)warm;
 
     // Count retired instructions alongside cycles, so the probe can tell
@@ -159,11 +232,17 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
 
     c.start();
     if (insn.ok()) insn.start();
-    volatile double sink = fma_kernel(iters, 1.0);
+    volatile double sink = kernel(iters, seed);
     m.cycles = c.stop();
     if (insn.ok()) m.instructions_retired = insn.stop();
     (void)sink;
 
+    if (c.partial() || insn.partial()) {
+        m.cycles = 0;
+        m.note = "the counters ran only part of the time (shared with other perf events, "
+                 "or the thread changed core type), so FMA/cycle would be wrong";
+        return m;
+    }
     if (m.cycles == 0) {
         m.note = "counter opened on PMU '" + c.pmu() + "' but counted zero cycles";
         return m;
@@ -184,6 +263,16 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
                  " instructions retired; the measurement would be meaningless";
         return m;
     }
+    // Far more means the loop is not the one intended either: built without
+    // optimization, every intrinsic is a call and its operands live on the
+    // stack. That read 0.02 FMA/cycle, which is a property of the build.
+    if (m.instructions_retired > m.fma_instructions * 2) {
+        m.note = "the FMA loop retired " + std::to_string(m.instructions_retired) +
+                 " instructions for " + std::to_string(m.fma_instructions) +
+                 " FMAs; this build is not optimized, so it cannot measure the "
+                 "issue width";
+        return m;
+    }
     m.fmas_per_cycle = static_cast<double>(m.fma_instructions) /
                        static_cast<double>(m.cycles);
     m.units = m.fmas_per_cycle;
@@ -192,6 +281,50 @@ inline fma_measurement measure_fma_units(std::uint64_t iters = 2000000) {
     m.ok = true;
     return m;
 #endif
+}
+
+/// The unit count a measured FMA/cycle ratio stands for, or 0 when it does not
+/// stand for one.
+///
+/// The probe's loop saturates the units, so a clean run lands just below a whole
+/// number (1.9997 on Golden Cove, 0.9998 on Gracemont). A run that was disturbed
+/// lands anywhere below that, and rounding it to nearest turns 1.36 on a two-unit
+/// core into a confident 1. Anything more than 10% away is therefore refused.
+inline int fma_units_from_ratio(double fmas_per_cycle) {
+    const int nearest = static_cast<int>(fmas_per_cycle + 0.5);
+    if (nearest < 1) return 0;
+    const double off = fmas_per_cycle - nearest;
+    return (off < 0 ? -off : off) <= 0.1 * nearest ? nearest : 0;
+}
+
+/// Measure the unit count at the core's full vector width, from the best of
+/// `runs` runs, for a figure that will be
+/// stored and used later rather than printed beside its own ratio.
+///
+/// Interference (an SMT sibling, an interrupt) can only lower FMAs per cycle, so
+/// the largest ratio is the least disturbed one. ok=false when even that is not
+/// close to a whole number.
+inline fma_measurement measure_fma_units_best(int runs = 5) {
+    fma_measurement best;
+    const unsigned bits = detect_isa().vector_bits > 256 ? 512u : 256u;
+    for (int i = 0; i < runs; ++i) {
+        const fma_measurement m = measure_fma_units(2000000, bits);
+        if (!m.ok) {
+            if (!best.ok) best = m;
+            continue;
+        }
+        if (!best.ok || m.fmas_per_cycle > best.fmas_per_cycle) best = m;
+    }
+    if (!best.ok) return best;
+
+    best.rounded = fma_units_from_ratio(best.fmas_per_cycle);
+    if (best.rounded == 0) {
+        best.ok = false;
+        best.note = "measured " + std::to_string(best.fmas_per_cycle) +
+                    " FMA/cycle, which is not close to a whole number of units; "
+                    "the core was probably shared while measuring";
+    }
+    return best;
 }
 
 }  // namespace ppe::probe

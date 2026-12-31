@@ -192,6 +192,82 @@ and a second counter for retired instructions so the probe **detects its own
 invalidation** — if retired instructions do not cover the FMAs requested, it
 refuses to report rather than dividing by a premise that no longer holds.
 
+**A stored count needs a stricter rule than a printed one.** A disturbed
+run has read 1.36 FMA/cycle on a core that issues 2, and rounding that to nearest
+gives a confident 1. `measure_fma_units_best()` keeps the best of five
+runs, since interference only lowers the ratio, and refuses a ratio that is more
+than 10% away from a whole number. The machine profile and `roofline` use it.
+
+### The machine profile, for other programs
+
+```bash
+tool_topology --profile-json machine.json
+```
+
+This writes the figures a peak model needs, one entry per kind of core: clock,
+FMA units, vector width and caches (`include/ppe/report/machine_profile.hpp`,
+#7). It is a file, not a library, so that a consumer such as `mtl5/ppe` needs no
+dependency on this repository.
+
+```json
+{
+  "schema": "ppe.machine_profile",
+  "schema_version": 1,
+  "name": "12th Gen Intel(R) Core(TM) i7-12700K",
+  "cores": [
+    {
+      "cpu_ids": [16, 17, 18, 19],
+      "measured_on_cpu": 16,
+      "clock_ghz": {"value": 3.79288, "status": "measured", "source": "perf_event", "note": ""},
+      "fma_units": {"value": 1, "status": "measured", "source": "perf_event", "note": ""},
+      "isa": {"name": "x86-64 AVX2+FMA", "vector_bits": 256, "fma": true},
+      "l2_bytes": 2097152
+    }
+  ]
+}
+```
+
+(Shortened: one of two entries, and not every field.)
+
+Rules for a consumer:
+
+- **Check `schema` and `schema_version`**, and refuse a version it does not know.
+- **Find the entry by CPU.** `cpu_ids` lists every CPU of that kind. The clock and
+  the ISA come from one of them, `measured_on_cpu`; turbo limits can differ
+  slightly between cores of a kind.
+- **Read `status` before `value`.** It is `measured`, `claimed` (by the OS) or
+  `not_detected`. An unknown figure is `null`, never 0 or a default, and `note`
+  says why. A consumer that falls back to a default should say that it did.
+
+Where a kind of core cannot be pinned, and the machine has more than one kind,
+its clock, FMA units and ISA are not detected: an unpinned figure could describe
+the other kind.
+
+**Write the profile on a quiet machine.** An SMT sibling that is busy with FMAs
+takes half of the units, and a two-unit core then reads a clean 1. The tool
+measures up to four CPUs of each kind and keeps the largest count, so a few busy
+cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only,
+so the unit count is always `not_detected` on AArch64.
+
+**The unit count belongs to the vector width beside it.** The probe counts FMAs
+at the core's full width, `vector_bits`. The count can differ at a narrower one:
+Zen 4 issues two 256-bit FMAs per cycle but runs a 512-bit one as two halves, so
+its entry says 1 unit of 512 bits.
+
+Measured with it (Linux; the Ryzens under WSL2, whose clocks the Windows host
+controls):
+
+| Processor | Cores | Clock | FMA units | Vector width | fp64 peak, one core |
+|---|---|---:|---:|---:|---:|
+| Intel i7-12700K, P-core | 8 | 4.88 GHz | 2 | 256 | 78 GOP/s |
+| Intel i7-12700K, E-core | 4 | 3.79 GHz | 1 | 256 | 30 GOP/s |
+| AMD Ryzen 7 8845HS (Zen 4) | 8 | 4.70 GHz | 1 | 512 | 75 GOP/s |
+| AMD Ryzen 9 8945HS (Zen 4) | 8 | 5.14 GHz | 1 | 512 | 82 GOP/s |
+
+At 256 bits the Ryzens read 2.00 FMA/cycle, and at 512 bits 1.00. On Windows the
+clock is the one in the registry (3.79 and 3.99 GHz, claimed) and the unit count
+is not detected.
+
 ### Counters are bound to a PMU, threads are not
 
 A counter is bound to a PMU when it is opened, but an unpinned thread can

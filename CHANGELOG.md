@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   over-current events, and the CPU's effective clock, which shows throttling
   that cpufreq does not report. Results: `docs/power/jetson-orin-nano.md`.
 
+- Machine profile export (#7): `tool_topology --profile-json PATH` measures each
+  kind of core and writes its clock, FMA units, vector width and caches as a
+  versioned JSON file for other programs to read
+  (`include/ppe/report/machine_profile.hpp`). The clock and the unit
+  count say whether they were measured, claimed or not detected.
+
 - Schedule and occupancy visualization
   (`include/ppe/report/schedule_report.hpp`): a self-contained HTML page with a
   per-lane span timeline and an occupancy curve, from
@@ -110,6 +116,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `roofline` could take a disturbed FMA reading, such as 1.36 per cycle on a core
+  that issues 2, and round it to the wrong unit count. It now keeps the best of
+  five runs and refuses a ratio that is not close to a whole number.
+- A hardware counter that shared the core's counters with other events returned a
+  count for part of the run as if it covered all of it. It is now refused.
+- Without counters and `cpufreq`, and always on Windows, the claimed clock was
+  processor 0's whichever core asked. It is now the current core's.
+- The FMA probe read 1.82 per cycle instead of 2.00 when built with GCC 15, which
+  folded the loop's operands into constants and reloaded them on every pass. An
+  unoptimized build now reports that it cannot measure, instead of 0.02.
 - The IQ-8275 power virus's Cortex-A78C FMA loop ran at 76% of peak, because GCC
   spilled its accumulators to the stack. It is now in assembly and runs at 99%:
   0.142 TFLOP/s on four cores against 0.108, and 0.132 against 0.101 with every

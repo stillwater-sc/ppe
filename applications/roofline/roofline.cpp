@@ -146,7 +146,7 @@ int main(int argc, char** argv) {
     // and it is wrong by 2x on an E-core: Golden Cove issues 2 FMAs/cycle,
     // Gracemont 1. An explicit --fma-units still wins, for reproducing a figure
     // from another machine.
-    const ppe::probe::fma_measurement fma = ppe::probe::measure_fma_units();
+    const ppe::probe::fma_measurement fma = ppe::probe::measure_fma_units_best();
     const int fma_override = parse_int(argc, argv, "--fma-units", 0);
     const unsigned fma_units =
         fma_override > 0 ? static_cast<unsigned>(fma_override)
