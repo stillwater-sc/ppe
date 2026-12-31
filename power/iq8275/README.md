@@ -21,6 +21,7 @@ of engine at once:
 | `make_npu_model.py` | Writes `npu_chain_<n>_<k>.onnx`: `k` chained `n x n` MatMuls with one shared weight `W ~ N(0, 1/n)`, so values keep their size in FP16 |
 | `heat_all.sh` | Starts the NPU load, waits for its session, runs `heat`, and stops the NPU load when `heat` exits |
 | `build.sh` | Builds `heat` and `burn.spv` on the board, and the model if it is missing |
+| `lm-sensors.conf` | lm-sensors labels for the board's thermal zones, power monitor and fan (see below) |
 
 ## Requirements
 
@@ -89,5 +90,70 @@ seconds (sustained) and its best second.
   completed dispatch. The loop count is calibrated at start so a dispatch takes
   about 100 ms (the Adreno driver kills a dispatch that runs near 1 s).
 - **NPU:** `2 n^3 k` flops per model call, 275 GFLOP for the default model.
+
+## Sensor labels
+
+The SoC's thermal zones appear to lm-sensors as one hwmon device each, with a
+single unlabelled channel, so `sensors` lists 42 readings all called `temp1`.
+`lm-sensors.conf` names them, along with the Wi-Fi chip, the INA232 power
+monitor on the board's input (about 20 V) and the EMC2305 fan controller:
+
+```bash
+sudo cp lm-sensors.conf /etc/sensors.d/iq8275.conf
+sensors
+```
+
+The CPU zones `cpu_0_*` are cpu0-3 (Cortex-A78C) and `cpu_1_*` are cpu4-7
+(Cortex-A55), as their idle-injection cooling devices show. Six PMIC zones have
+no hwmon device, so lm-sensors cannot show them; their temperatures are in
+`/sys/class/thermal/thermal_zone{10,11,13,15,18,19}/temp`.
+
+On the board this was written on, the fan read 0 RPM from 2026-12-29, even at
+cooling state 10, where it had read 2118 RPM at state 5 on 2026-12-27. Check
+`fan1_input` before a long run.
+
+### In the sensor apps
+
+`/etc/sensors.d` labels only the `sensors` command and other programs outside a
+snap. A snap's `/etc` is its base snap's, not the board's, so a sensor GUI
+installed as a snap never sees it. Run these steps as the desktop's own user,
+which on the Ventuno is `arduino`, not the account you ssh in with.
+
+**Sensor Monitor (`sensors-unity`).** It needs its `hardware-observe` interface,
+which the store does not connect:
+
+```bash
+sudo snap connect sensors-unity:hardware-observe
+```
+
+It reads one libsensors file, `$XDG_CONFIG_HOME/sensors3.conf`, which its
+launcher sets to the snap's per-revision data directory
+(`~/snap/sensors-unity/<revision>/.config`), and no `sensors.d`. So give it the
+stock file with the labels appended:
+
+1. Start Sensor Monitor once, so snapd creates `~/snap/sensors-unity/<revision>`
+   and the `current` symlink to it, and quit it.
+2. Check that `current` is a symlink (`ls -l ~/snap/sensors-unity` shows
+   `current -> <revision>`). If an earlier `mkdir -p` made it a plain
+   directory, the app reads another one: `rm -r ~/snap/sensors-unity/current`
+   and start the app once more.
+3. Write the file into the revision directory:
+
+   ```bash
+   d=~/snap/sensors-unity/$(readlink ~/snap/sensors-unity/current)/.config
+   mkdir -p "$d"
+   cat /etc/sensors3.conf lm-sensors.conf > "$d/sensors3.conf"
+   ```
+
+4. Quit the app completely and start it again: it reads the file once, at
+   start.
+
+With the file in place, libsensors inside the snap returned the labels for
+all 50 of the board's readings (tested 2026-12-29).
+
+**Hardware Sensors Indicator (`indicator-sensors`).** It bundles its own
+libsensors, which sees the snap's `/etc`, so `/etc/sensors.d` does not label
+it. It shows "No sensors enabled for monitoring" until sensors are enabled in
+its Preferences.
 
 Results: [`docs/power/iq8275.md`](../../docs/power/iq8275.md).
