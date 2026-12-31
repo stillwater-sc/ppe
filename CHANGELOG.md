@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cortex-A55 cores (DRAM streaming), Adreno 623 GPU (Vulkan FMA) and Hexagon
   NPU (QNN FP16 MatMul) together. It reports each engine's throughput in
   TFLOP/s or GB/s, logs temperatures, clocks and the fan every second, and
-  stops at a temperature limit. Results: `docs/power/iq8275.md`.
+  stops at a temperature limit. Results, on an Arduino Ventuno and on
+  Qualcomm's IQ-8275 EVK: `docs/power/iq8275.md`.
+  `power/iq8275/lm-sensors.conf` labels the board's thermal zones, power
+  monitor and fan for lm-sensors.
 - Power virus for the NVIDIA Jetson Orin Nano (`power/jetson-orin-nano/`, #41):
   NEON FMA and DRAM streaming on the Cortex-A78AE cores and cuBLAS FP16 matrix
   multiply on the GPU. It also logs the power of each rail, the hardware's
@@ -100,6 +103,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The IQ-8275 power virus's Cortex-A78C FMA loop ran at 76% of peak, because GCC
+  spilled its accumulators to the stack. It is now in assembly and runs at 99%:
+  0.142 TFLOP/s on four cores against 0.108, and 0.132 against 0.101 with every
+  engine loaded.
+- The IQ-8275 power virus's NPU load could hang when stopped on the IQ-8275 EVK,
+  because the stop signal interrupted a running NPU call. It now stops between
+  calls. `heat_all.sh` no longer returns 1 after a successful run.
 - Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
   runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
   direct dependency of `docs-site/`.
