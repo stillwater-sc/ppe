@@ -234,6 +234,16 @@ inline int fma_units_from_ratio(double fmas_per_cycle) {
     return (off < 0 ? -off : off) <= 0.1 * nearest ? nearest : 0;
 }
 
+/// Whether the probe's count can be multiplied by this machine's vector width.
+///
+/// The probe issues 256-bit FMAs. On an AVX-512 machine that says nothing about
+/// 512-bit ones: Zen 4 runs one as two 256-bit halves, and some Intel parts join
+/// two 256-bit units into one. Two units times 512 bits would then be twice the
+/// real peak.
+inline bool fma_count_fits_width(const isa_capabilities& isa) {
+    return isa.vector_bits <= 256;
+}
+
 /// Measure the unit count from the best of `runs` runs, for a figure that will be
 /// stored and used later rather than printed beside its own ratio.
 ///
@@ -242,6 +252,12 @@ inline int fma_units_from_ratio(double fmas_per_cycle) {
 /// close to a whole number.
 inline fma_measurement measure_fma_units_best(int runs = 5) {
     fma_measurement best;
+    if (const isa_capabilities isa = detect_isa(); !fma_count_fits_width(isa)) {
+        best.note = "the probe counts 256-bit FMAs, and this core has " +
+                    std::to_string(isa.vector_bits) +
+                    "-bit vectors, whose unit count can differ";
+        return best;
+    }
     for (int i = 0; i < runs; ++i) {
         const fma_measurement m = measure_fma_units();
         if (!m.ok) {

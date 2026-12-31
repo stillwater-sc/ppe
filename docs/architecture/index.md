@@ -246,8 +246,9 @@ the other kind.
 **Write the profile on a quiet machine.** An SMT sibling that is busy with FMAs
 takes half of the units, and a two-unit core then reads a clean 1. The tool
 measures up to four CPUs of each kind and keeps the largest count, so a few busy
-cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only, so on AArch64 the unit count is
-always `not_detected`.
+cores do no harm, but a fully loaded machine can still halve it. The FMA probe is x86-64 only
+and counts 256-bit FMAs, so the unit count is always `not_detected` on AArch64,
+and on AVX-512 parts, where a 512-bit FMA can take both 256-bit units.
 
 ### Counters are bound to a PMU, threads are not
 

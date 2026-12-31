@@ -61,6 +61,13 @@ int main(int argc, char** argv) {
     expect_true("0.3 is refused", fma_units_from_ratio(0.3) == 0);
     expect_true("0 is refused", fma_units_from_ratio(0.0) == 0);
 
+    ppe::isa_capabilities wide;
+    wide.vector_bits = 256;
+    expect_true("a 256-bit count fits 256-bit vectors",
+                ppe::probe::fma_count_fits_width(wide));
+    wide.vector_bits = 512;
+    expect_true("but not 512-bit ones", !ppe::probe::fma_count_fits_width(wide));
+
     std::printf("\nThe fallback clock is the asking core's:\n");
     {
         const std::string text =
