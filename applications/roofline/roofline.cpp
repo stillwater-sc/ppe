@@ -109,6 +109,7 @@ double measure_bandwidth_gbs(std::size_t bytes) {
 struct target {
     std::string name;
     std::size_t bytes;   ///< working set
+    std::size_t below;   ///< size of the next smaller cache, 0 for the first level
 };
 
 /// Half of each cache, and a working set four times the last one for DRAM. Half a
@@ -120,10 +121,10 @@ std::vector<target> sweep_targets(const ppe::device_attributes& cpu) {
         {"L1", cpu.l1d_bytes}, {"L2", cpu.l2_bytes}, {"L3", cpu.l3_bytes}};
     for (const auto& [name, bytes] : caches) {
         if (bytes == 0) continue;
-        if (bytes / 2 >= 2 * below) out.push_back({name, bytes / 2});
+        if (bytes / 2 >= 2 * below) out.push_back({name, bytes / 2, below});
         below = last = bytes;
     }
-    out.push_back({"DRAM", std::max<std::size_t>(128 * kMiB, 4 * last)});
+    out.push_back({"DRAM", std::max<std::size_t>(128 * kMiB, 4 * last), last});
     return out;
 }
 
@@ -189,9 +190,11 @@ void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline
         constexpr std::size_t cols = gemv_cols;
         const std::size_t rows = n / cols;
         stream_buffer v(cols, 1e-9), y(rows, 0.0);
-        run("gemv", 0, rows * cols * 8, count_gemv(rows, cols),
-            [&] { op_gemv(y.data(), x, v.data(), rows, cols); });
-        sink += y[0];
+        if (rows > 0) {
+            run("gemv", 0, rows * cols * 8, count_gemv(rows, cols),
+                [&] { op_gemv(y.data(), x, v.data(), rows, cols); });
+            sink += y[0];
+        }
         constexpr std::size_t width = 130;  // 128 inner points
         const std::size_t lines = half / width;
         if (lines > 2) {
@@ -218,7 +221,8 @@ void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline
             static_cast<std::size_t>(std::sqrt(static_cast<double>(t.bytes) / 24.0)) / b * b;
         if (side == 0 || b * b * 8 > block_limit) continue;
         stream_buffer m(3 * side * side, 1e-9), pack(b * b);
-        run("gemm", b, side * side * 24, count_gemm(side, b), [&] {
+        const bool pack_far = t.below > 0 && b * b * 8 > t.below;
+        run("gemm", b, side * side * 24, count_gemm(side, b, pack_far), [&] {
             op_gemm(side, b, m.data(), m.data() + side * side, m.data() + 2 * side * side,
                     pack.data());
         });

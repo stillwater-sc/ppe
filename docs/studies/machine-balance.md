@@ -57,10 +57,14 @@ memory:
 | Matrix-vector product | 2 per matrix element | 8 | 0.25 |
 | 5-point stencil | 6 per point | 16, and 8 per point of the edges | 0.31 to 0.37 |
 | Synthetic: *k* FMAs and an addition | 2*k* + 1 per element | 8 | 0.375 to 16 |
-| Matrix product, blocks of *b* = 24 to 192 | 2 per multiply-add | For each block of *B*: 8 per element of *B* and *A*, 16 per element of *C* | 1.5 to 16 |
+| Matrix product, blocks of *b* = 24 to 192 | 2 per multiply-add | For each block of *B*: 8 per element of *B* and *A*, 16 per element of *C* | 0.9 to 16 |
 
 An element counts again each time a loop returns to it after the rest of the data. A store that
 misses the cache also reads the line first. That read is not counted.
+
+The matrix product works on a copy of each block of *B*, and reads it many times. Those reads count only
+where the copy is too large for the next smaller cache, because then the level under test serves them.
+This lowers the intensity of the largest blocks in L2 to about 1.
 
 The line of each memory level uses the highest bandwidth that the sum, the dot product or AXPY
 reached there. One of them therefore lies on the line by definition. The other operators are the
@@ -69,6 +73,10 @@ test. Every point is the median of three runs, and each run takes the median of 
 ```bash
 taskset -c 4 ./build-release/applications/app_roofline --csv sweep.csv --svg roofline.svg
 ```
+
+One such run gives one sweep and its graph. The figures here show the median of three sweeps per core.
+[`figures.py`](https://github.com/stillwater-sc/ppe/blob/main/docs/studies/figures.py) draws them from
+[`roofline-sweep.csv`](https://github.com/stillwater-sc/ppe/blob/main/docs/studies/data/roofline-sweep.csv).
 
 ## Results
 

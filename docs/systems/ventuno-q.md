@@ -137,7 +137,8 @@ Cortex-A78C, which is the core that the last row is compared with.
 | Cortex-A55 | 1.93 GHz | 0.98 | 7.72 GFLOP/s | 15.4 GFLOP/s | 4.98 GB/s | 1.55 FLOP/byte |
 
 The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
-128 MiB. Medians of three runs on January 1, 2027.
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
 
 ![Rooflines of a Cortex-A78C and a Cortex-A55 core with measured operators](../img/studies/roofline-ventuno-q.svg)
 

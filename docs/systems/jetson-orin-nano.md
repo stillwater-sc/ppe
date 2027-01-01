@@ -118,7 +118,8 @@ the other machines, because one core gets so little of it.
 | Cortex-A78AE | 1.32 GHz | 2.00 | 10.6 GFLOP/s | 21.2 GFLOP/s | 8.94 GB/s | 1.19 FLOP/byte |
 
 The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
-128 MiB. Medians of three runs on January 1, 2027.
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
 
 ![Roofline of a Cortex-A78AE core with measured operators](../img/studies/roofline-jetson.svg)
 

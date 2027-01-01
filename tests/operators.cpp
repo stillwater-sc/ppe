@@ -1,6 +1,7 @@
 // test_operators -- the roofline operators compute the right answer, and their
 // operation and byte counts are exact. Nothing is timed.
 
+#include <ppe/cli.hpp>
 #include <ppe/probe/operators.hpp>
 #include <ppe/report/roofline_report.hpp>
 
@@ -23,7 +24,12 @@ bool near(double a, double b) { return std::fabs(a - b) < 1e-9 * (1.0 + std::fab
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (ppe::wants_help(argc, argv)) {
+        std::printf("test_operators -- checks the roofline operators, their counts and the report\n\n"
+                    "Usage: test_operators [--help]\n");
+        return 0;
+    }
     using namespace ppe::probe;
     const std::size_t n = 4 * op_step;
 
@@ -142,6 +148,9 @@ int main() {
     expect_true("fft: 5 n log2 n operations; 32 bytes a point and pass, and the twiddles",
                 is(count_fft(8), 120.0, 32.0 * 8 * 3 + 16.0 * 7));
     expect_true("gemm: one block", is(count_gemm(48, 48), 2.0 * 48 * 48 * 48, 32.0 * 48 * 48));
+    expect_true("gemm: a copy that is too large for the cache below is read once per row of tiles",
+                is(count_gemm(96, 48, true), 2.0 * 96 * 96 * 96,
+                   count_gemm(96, 48).bytes + 4.0 * (96.0 / gemm_rows) * 8.0 * 48 * 48));
     expect_true("gemm: a larger block moves fewer bytes",
                 count_gemm(192, 96).bytes < count_gemm(192, 24).bytes &&
                     count_gemm(192, 96).flops == count_gemm(192, 24).flops);

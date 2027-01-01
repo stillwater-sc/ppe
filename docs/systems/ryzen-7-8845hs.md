@@ -113,7 +113,8 @@ were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.
 | Zen 4 | 4.88 GHz | 1.00 | 78.1 GFLOP/s | 156 GFLOP/s | 38.9 GB/s | 2.01 FLOP/byte |
 
 The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
-128 MiB. Medians of three runs on January 1, 2027.
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
 
 ![Roofline of a Ryzen 7 core with measured operators](../img/studies/roofline-ryzen-7.svg)
 

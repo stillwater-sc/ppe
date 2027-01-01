@@ -126,7 +126,8 @@ Reading, median and range:
 | efficiency, at 0.91 GHz | 0.91 GHz | 2.00 | 7.27 GFLOP/s | 14.5 GFLOP/s | 13.9 GB/s | 0.52 FLOP/byte |
 
 The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
-128 MiB. Medians of three runs on January 1, 2027.
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
 
 ![Roofline of a performance core with measured operators](../img/studies/roofline-mac-mini.svg)
 
