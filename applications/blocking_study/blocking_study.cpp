@@ -21,7 +21,7 @@
 // level -- and the sweep is what tests it, including on the machines where it is
 // wrong.
 //
-// WHAT IS STILL A PLACEHOLDER. One kernel, one thread, square tiles, and no
+// WHAT THIS LEAVES OUT. One kernel, one thread, square tiles, and no
 // packing. A production GEMM uses rectangular tiles chosen per level, packs
 // panels into contiguous buffers, and has a register-blocked micro-kernel; those
 // choices interact with the ones here. mtl5/ppe walks that progression in six

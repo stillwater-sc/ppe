@@ -14,8 +14,7 @@ pipeline: the others detect the machine with the same code.
 ## Provenance
 
 - Part of the [initial scaffold](https://github.com/stillwater-sc/ppe/commit/378813e),
-  2026-08-15, as a placeholder. The `--help` text still ends with that placeholder
-  notice, which is out of date: caches, NUMA domains, GPUs and KPUs are all reported.
+  2026-08-15, as a placeholder.
 - Cache and CPUID detection adapted from mtl5's `cache_info`, `system_info` and
   `cpuid` headers, with a Windows backend and cache sharing added.
 - Cluster view and reports: [#6](https://github.com/stillwater-sc/ppe/issues/6).

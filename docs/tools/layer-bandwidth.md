@@ -88,9 +88,6 @@ Use --threads 4 or fewer to measure it.
   instructions, and loads and stores can run side by side.
 - **DRAM writes move about twice the bytes shown.** Each line is read before it is
   overwritten.
-- **On AVX2 machines with FMA it prints a false warning** that the binary cannot reach the
-  machine's L1 bandwidth. It compares the names "AVX2" and "AVX2+FMA" and finds them
-  different. Ignore it if you built with the `release` preset.
 - **Read results from before January 2027 are too low, and write results can be**
   ([#62](https://github.com/stillwater-sc/ppe/issues/62)). The read loop measured the core's
   additions and not the memory: L1 reads on this machine showed 106 GB/s. The write loop has no

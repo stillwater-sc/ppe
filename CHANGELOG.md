@@ -139,6 +139,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Statements that were not true (#60):
+  - `app_layer_bandwidth` and `app_roofline` warned on every AVX2 machine with FMA that the
+    binary could not reach the machine's speed. They compare vector widths and FMA support
+    now, and not names.
+  - `app_roofline` says for the clock and the FMA units whether each was measured, claimed,
+    assumed or given. A clock from `--ghz` was printed as measured.
+  - The help of `tool_topology` no longer calls it a placeholder.
+  - "Edit page" on the docs site opens the page's source, not a 404.
 - `app_storage_hierarchy` and the storage row of `app_layer_bandwidth` read their test file
   from memory on macOS while reporting the cache as bypassed. `F_NOCACHE` does not drop
   pages that are already cached. They are now dropped first, and the bypass is reported

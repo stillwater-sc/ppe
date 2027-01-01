@@ -176,4 +176,41 @@ inline const isa_capabilities& cached_isa() {
     return c;
 }
 
+/// What the compiler was allowed to use for this binary.
+struct build_target {
+    unsigned vector_bits = 0;  ///< 0 = not known for this compiler or ISA
+    bool fma = false;
+};
+
+inline build_target build_isa_target() {
+    build_target b;
+#if defined(__AVX512F__)
+    b.vector_bits = 512;
+#elif defined(__AVX__)
+    b.vector_bits = 256;
+#elif defined(__SSE2__) || defined(_M_X64) || defined(__aarch64__) || defined(_M_ARM64)
+    b.vector_bits = 128;
+#endif
+    // MSVC has no __FMA__. Its /arch:AVX2 and /arch:AVX512 include FMA.
+#if defined(__FMA__) || defined(__AVX512F__) || defined(__aarch64__) || defined(_M_ARM64) || \
+    (defined(_MSC_VER) && !defined(__clang__) && defined(__AVX2__))
+    b.fma = true;
+#endif
+    return b;
+}
+
+/// True when the binary's vectors are narrower than the machine's, so its loads
+/// and stores are too. Widths are compared and not names: the machine's name can
+/// say "AVX2+FMA" or "NEON+SVE" where build_isa() has one word (#60).
+inline bool build_vectors_narrower(const isa_capabilities& machine, const build_target& build) {
+    return build.vector_bits != 0 && build.vector_bits < machine.vector_bits;
+}
+
+/// True when the binary cannot reach the machine's arithmetic peak: narrower
+/// vectors, or no fused multiply-add where the machine has it.
+inline bool build_below_peak(const isa_capabilities& machine, const build_target& build) {
+    if (build.vector_bits == 0) return false;  // nothing to compare
+    return build_vectors_narrower(machine, build) || (machine.fma && !build.fma);
+}
+
 }  // namespace ppe
