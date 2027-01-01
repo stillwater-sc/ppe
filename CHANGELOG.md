@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275), a Mac mini (Apple M2) and the
-  Jetson Orin Nano, with
-  topology, clocks, memory hierarchy, roofline, blocking, storage and loopback network.
+  Jetson Orin Nano (#68, #69), with topology, clocks, memory hierarchy, roofline, blocking,
+  storage and loopback network.
 - Seven study reports (`docs/studies/`), each with goal, method, results and conclusions:
   compute engine, memory hierarchy, bandwidth per level, machine balance, cache blocking,
   storage and network. They replace the single Studies page, which is now an introduction
@@ -148,7 +148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The help of `tool_topology` no longer calls it a placeholder.
   - "Edit page" on the docs site opens the page's source, not a 404.
 - `app_storage_hierarchy` and the storage row of `app_layer_bandwidth` read their test file
-  from memory on macOS while reporting the cache as bypassed. `F_NOCACHE` does not drop
+  from memory on macOS while reporting the cache as bypassed (#66). `F_NOCACHE` does not drop
   pages that are already cached. They are now dropped first, and the bypass is reported
   only when they are gone.
 - CPUID is read without the macro in Clang's `<cpuid.h>`, which could corrupt a register.
