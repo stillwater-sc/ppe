@@ -129,9 +129,9 @@ inline const char* pci_vendor_name(std::uint16_t id) {
 // Deliberately OUTSIDE the platform guard below. Parsing key/value text has no
 // platform dependency, and putting it behind #if __linux__ meant tests/kfd.cpp
 // -- the only verification this code has, since no machine in this project runs
-// an AMD GPU under native Linux -- compiled on Linux alone and broke both Windows and both macOS
-// jobs. Portable logic belongs outside a platform guard; only the sysfs walk
-// that reads these files is Linux-specific.
+// an AMD GPU under native Linux -- compiled on Linux alone and broke both
+// Windows and both macOS jobs. Portable logic belongs outside a platform guard;
+// only the sysfs walk that reads these files is Linux-specific.
 
 /// The fields of a KFD topology node this reader consumes.
 struct kfd_node {
