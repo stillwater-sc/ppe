@@ -29,6 +29,14 @@ namespace ppe::probe {
 
 namespace simd {
 
+/// Whether fmadd is one instruction that the compiler cannot take apart.
+#if defined(__AVX512F__) || (defined(__AVX__) && defined(__FMA__)) || defined(__aarch64__) || \
+    defined(_M_ARM64)
+inline constexpr bool fused = true;
+#else
+inline constexpr bool fused = false;
+#endif
+
 /// a * b + c. Two operations, whether or not the build can fuse them.
 #if defined(__AVX512F__)
 inline vec fmadd(vec a, vec b, vec c) { return _mm512_fmadd_pd(a, b, c); }
@@ -85,15 +93,32 @@ inline simd::vec tree_sum(const simd::vec* v) {
     }
 }
 
-/// The step of the synthetic kernel is x += a * b, with x as the sum: AArch64's FMA
-/// overwrites that operand. With x as a factor each step needed a copy as well,
-/// and the kernel stayed at a quarter of a Cortex-A78's peak.
+/// The step of the synthetic kernel adds 1/4 to x with a multiplication and an
+/// addition, x + 1/2 * 1/2, with x as the sum: AArch64's FMA overwrites that
+/// operand. With x as a factor each step needed a copy as well, and the kernel
+/// stayed at a quarter of a Cortex-A78's peak. A build without FMA has to use x as a
+/// factor, x * 1 + 1/4: the compiler would calculate 1/2 * 1/2 only once.
+inline simd::vec fma_step(simd::vec x, simd::vec a, simd::vec b) {
+    if constexpr (simd::fused) return simd::fmadd(a, b, x);
+    else return simd::fmadd(x, a, b);
+}
+
+/// The constants a and b of fma_step, read in a way that hides them from the compiler.
+inline double step_a() {
+    static const volatile double a = simd::fused ? 0.5 : 1.0;
+    return a;
+}
+inline double step_b() {
+    static const volatile double b = simd::fused ? 0.5 : 0.25;
+    return b;
+}
+
 template <std::size_t... J>
 inline simd::vec fma_block(const double* p, std::size_t k, simd::vec a, simd::vec b,
                            std::index_sequence<J...>) {
     using namespace simd;
     vec v[] = {load(p + J * lanes)...};
-    for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(a, b, v[J])), ...);
+    for (std::size_t r = 0; r < k; ++r) ((v[J] = fma_step(v[J], a, b)), ...);
     return tree_sum<0, sizeof...(J)>(v);
 }
 
@@ -120,30 +145,23 @@ using block = std::make_index_sequence<simd::chains>;
 
 namespace detail {
 
-/// 1/2, read in a way that hides the value: with a constant the compiler could
-/// calculate a * b once and turn every FMA into an addition.
-inline double opaque_half() {
-    static const volatile double half = 0.5;
-    return half;
-}
-
 /// A few operations per element: each vector gets its own sum, since adding up in a
 /// tree would hold the loop back. Half as many vectors at a time leave room for them.
 template <std::size_t... J>
 inline double fma_few(const double* p, std::size_t n, std::size_t k, std::index_sequence<J...>) {
     using namespace simd;
-    const vec a = set1(opaque_half()), b = set1(opaque_half());
+    const vec a = set1(step_a()), b = set1(step_b());
     vec s[] = {set1(0.0 * static_cast<double>(J))...};
     for (std::size_t i = 0; i < n; i += sizeof...(J) * lanes) {
         vec v[] = {load(p + i + J * lanes)...};
-        for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(a, b, v[J])), ...);
+        for (std::size_t r = 0; r < k; ++r) ((v[J] = fma_step(v[J], a, b)), ...);
         ((s[J] = add(s[J], v[J])), ...);
     }
     return (reduce(s[J]) + ...);
 }
 
 inline double fma_many(const double* p, std::size_t n, std::size_t k) {
-    const simd::vec a = simd::set1(opaque_half()), b = simd::set1(opaque_half());
+    const simd::vec a = simd::set1(step_a()), b = simd::set1(step_b());
     simd::vec s = simd::set1(0.0);
     for (std::size_t i = 0; i < n; i += op_step) {
         s = simd::add(s, fma_block(p + i, k, a, b, block{}));
@@ -153,7 +171,7 @@ inline double fma_many(const double* p, std::size_t n, std::size_t k) {
 
 }  // namespace detail
 
-/// Reads each element, adds 1/2 * 1/2 to it k times with an FMA, and adds it all up.
+/// Reads each element, does k FMAs that each add 1/4 to it, and adds it all up.
 /// k = 0 is a plain sum. An array of ones gives n * (1 + k / 4).
 PPE_NOINLINE inline double op_fma(const double* a, std::size_t n, std::size_t k) {
     using few = std::make_index_sequence<simd::chains / 2>;
@@ -241,9 +259,11 @@ PPE_NOINLINE inline void op_stencil(double* out, const double* in, std::size_t r
     }
 }
 /// 3 additions and a multiplication for the neighbours, 2 operations for the centre.
+/// The edges are read, all but the corners, and not written.
 inline op_count count_stencil(std::size_t rows, std::size_t cols) {
     const double points = static_cast<double>(rows - 2) * static_cast<double>(cols - 2);
-    return {6.0 * points, 16.0 * points};
+    const double read = static_cast<double>(rows) * static_cast<double>(cols) - 4.0;
+    return {6.0 * points, 8.0 * read + 8.0 * points};
 }
 
 // ---------------------------------------------------------------------------

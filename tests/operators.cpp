@@ -137,8 +137,8 @@ int main() {
     expect_true("axpy: 2 operations on 24 bytes", is(count_axpy(100), 200.0, 2400.0));
     expect_true("gemv: the matrix, and y read and written",
                 is(count_gemv(10, 100), 2000.0, 8160.0));
-    expect_true("stencil: 6 operations on 16 bytes per inner point",
-                is(count_stencil(12, 22), 1200.0, 3200.0));
+    expect_true("stencil: 6 operations per inner point; the edges are read too",
+                is(count_stencil(12, 22), 1200.0, 8.0 * 260 + 8.0 * 200));
     expect_true("fft: 5 n log2 n operations; 32 bytes a point and pass, and the twiddles",
                 is(count_fft(8), 120.0, 32.0 * 8 * 3 + 16.0 * 7));
     expect_true("gemm: one block", is(count_gemm(48, 48), 2.0 * 48 * 48 * 48, 32.0 * 48 * 48));

@@ -55,7 +55,7 @@ memory:
 | Dot product | 2 per element | 16 | 0.125 |
 | FFT, radix 2 | 5 per point and pass | 32 | 0.15 |
 | Matrix-vector product | 2 per matrix element | 8 | 0.25 |
-| 5-point stencil | 6 per point | 16 | 0.375 |
+| 5-point stencil | 6 per point | 16, and 8 per point of the edges | 0.31 to 0.37 |
 | Synthetic: *k* FMAs and an addition | 2*k* + 1 per element | 8 | 0.375 to 16 |
 | Matrix product, blocks of *b* = 24 to 192 | 2 per multiply-add | For each block of *B*: 8 per element of *B* and *A*, 16 per element of *C* | 1.5 to 16 |
 
