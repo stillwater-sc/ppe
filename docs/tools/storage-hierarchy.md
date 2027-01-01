@@ -24,7 +24,7 @@ how many requests the drive can work on at once.
 |---|---|
 | `seq GB/s` | Reads the file in order, one block at a time |
 | `rand latency us` | One block at a random position, one at a time |
-| Queue depth | 4 KiB random reads from 1, 2, 4 ... threads at once |
+| Queue depth | 4 KiB random reads from 1, 2, 4 ... threads at once, each with its own file handle |
 
 ## How to use it
 
@@ -71,7 +71,4 @@ memory and not the disk, and the report says so.
 - **It writes `ppe_storage_probe.bin`** of `--mib` MiB in `--dir`, and deletes it at the end
   unless you pass `--keep`. **A file of that name already there is overwritten**, even with
   `--keep`, and deleted if the test file cannot be written. Use an empty directory.
-- **On Windows the queue depth does not scale**, because requests on the shared file
-  handle wait for each other ([#51](https://github.com/stillwater-sc/ppe/issues/51)). Use
-  only the block-size table there.
 - **Reads only.** Write performance is not measured.

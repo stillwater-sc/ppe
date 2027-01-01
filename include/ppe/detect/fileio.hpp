@@ -174,8 +174,11 @@ inline file_handle open_for_read(const std::string& path, bool want_direct) {
 }
 
 /// Positioned read. Does not use or disturb a shared file offset, so several
-/// threads may read one handle concurrently -- which is what a queue-depth
-/// sweep needs.
+/// threads may safely read one handle.
+///
+/// SAFELY IS NOT CONCURRENTLY. The handle is synchronous, and Windows runs the
+/// reads on a synchronous handle one at a time. pread() has no such limit. A
+/// caller that needs reads in flight together opens one handle per thread.
 inline std::ptrdiff_t read_at(const file_handle& f, void* buf, std::size_t bytes,
                               std::uint64_t offset) {
 #if defined(_WIN32)

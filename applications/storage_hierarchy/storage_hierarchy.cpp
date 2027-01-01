@@ -196,13 +196,22 @@ double random_read_latency_us(const ppe::file_handle& f, std::size_t file_bytes,
 /// Measured on ONE wall clock spanning all threads, for the reason
 /// memory_hierarchy documents: per-thread intervals report N serialized runs as
 /// N concurrent ones when the threads do not actually overlap.
-double random_read_depth_gbs(const ppe::file_handle& f, std::size_t file_bytes,
-                             std::size_t block, unsigned depth, unsigned reads_each) {
+///
+/// Each reader opens its OWN handle. Windows runs the reads on one synchronous
+/// handle one at a time, so readers sharing a handle measured depth 1 whatever the
+/// depth: 0.05 GB/s at 1 and at 16 on an NVMe drive that reaches 0.52 (#51).
+///
+/// Returns 0 when a reader could not open the file in the mode `expected` has, or
+/// when a read failed. Fewer readers, or buffered ones, are not this depth.
+double random_read_depth_gbs(const std::string& path, const ppe::file_handle& expected,
+                             std::size_t file_bytes, std::size_t block, unsigned depth,
+                             unsigned reads_each) {
     const std::size_t slots = file_bytes / block;
     if (slots < 2 || depth == 0) return 0.0;
 
     std::atomic<unsigned> ready{0};
     std::atomic<bool> go{false};
+    std::atomic<bool> failed{false};
     std::vector<std::uint64_t> got(depth, 0);
     std::vector<std::thread> pool;
     pool.reserve(depth);
@@ -210,7 +219,14 @@ double random_read_depth_gbs(const ppe::file_handle& f, std::size_t file_bytes,
     for (unsigned t = 0; t < depth; ++t) {
         pool.emplace_back([&, t] {
             void* buf = ppe::aligned_alloc_bytes(block);
-            if (buf == nullptr) { ready.fetch_add(1); return; }
+            ppe::file_handle f = ppe::open_for_read(path, expected.direct_io);
+            if (buf == nullptr || !f.valid() || f.direct_io != expected.direct_io) {
+                failed.store(true);
+                if (buf != nullptr) ppe::aligned_free_bytes(buf);
+                ppe::close_file(f);
+                ready.fetch_add(1);
+                return;
+            }
 
             std::vector<std::uint64_t> offsets(reads_each);
             std::mt19937_64 g(0xBEEF + t);
@@ -224,11 +240,12 @@ double random_read_depth_gbs(const ppe::file_handle& f, std::size_t file_bytes,
             std::uint64_t local = 0;
             for (const std::uint64_t off : offsets) {
                 const std::ptrdiff_t n = ppe::read_at(f, buf, block, off);
-                if (n <= 0) break;
+                if (n <= 0) { failed.store(true); break; }
                 local += static_cast<std::uint64_t>(n);
             }
             got[t] = local;
             ppe::aligned_free_bytes(buf);
+            ppe::close_file(f);
         });
     }
 
@@ -238,6 +255,7 @@ double random_read_depth_gbs(const ppe::file_handle& f, std::size_t file_bytes,
     for (auto& th : pool) th.join();
     const auto t1 = std::chrono::steady_clock::now();
 
+    if (failed.load()) return 0.0;
     const double seconds = std::chrono::duration<double>(t1 - t0).count();
     const double moved = static_cast<double>(std::accumulate(got.begin(), got.end(),
                                                              std::uint64_t{0}));
@@ -390,7 +408,14 @@ int main(int argc, char** argv) {
     double single = 0.0;
     for (unsigned d = 1; d <= max_depth; d *= 2) {
         const double gbs =
-            random_read_depth_gbs(f, file_bytes, depth_block, d, rand_reads / 2 + 1);
+            random_read_depth_gbs(path.string(), f, file_bytes, depth_block, d,
+                                  rand_reads / 2 + 1);
+        if (gbs <= 0.0) {
+            // Zero is "not measured": no row, and nothing for the CSV to carry.
+            std::printf("%-10u %16s   a reader could not open or read the file\n", d,
+                        "not measured");
+            continue;
+        }
         if (d == 1) single = gbs;
         rows.push_back({"rand_bandwidth", depth_block, d, gbs, "GB/s"});
         std::printf("%-10u %16.3f %13.2fx\n", d, gbs, single > 0.0 ? gbs / single : 0.0);
