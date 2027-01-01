@@ -132,6 +132,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `app_storage_hierarchy` and the storage row of `app_layer_bandwidth` read their test file
+  from memory on macOS while reporting the cache as bypassed. `F_NOCACHE` does not drop
+  pages that are already cached. They are now dropped first, and the bypass is reported
+  only when they are gone.
 - `app_layer_bandwidth` measures the memory and not its own loops (#62). Reads and writes
   use explicit vectors, so L1 on an i7-12700K reads at 313 GB/s where the program used to
   show 79 to 162. Samples are longer, because two Ryzens need 8 ms to reach full memory speed.
