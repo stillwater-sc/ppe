@@ -2,7 +2,8 @@
 
 A GEEKOM A8 mini PC with a Ryzen 7 8845HS (Zen 4): eight identical cores with AVX-512,
 and 2 x 16 GB of DDR5-5600. Every figure was produced by the tools in this
-repository on 2026-12-31 and is labelled **measured** or **claimed**.
+repository and is labelled **measured** or **claimed**. The bandwidth per level is from
+2027-01-01, and everything else from 2026-12-31.
 
 The machine runs Windows 11 Pro. Hardware counters are not available there, so
 the processor and memory figures come from **Ubuntu 24.04 under WSL2** (GCC 13.3,

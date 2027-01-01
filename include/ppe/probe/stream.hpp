@@ -202,17 +202,25 @@ window_result run_window(unsigned threads, double seconds, Piece&& piece) {
     std::atomic<bool> go{false}, stop{false};
     std::vector<std::thread> pool;
     pool.reserve(threads);
-    for (unsigned t = 0; t < threads; ++t) {
-        pool.emplace_back([&, t] {
-            piece(t);
-            ready.fetch_add(1);
-            while (!go.load(std::memory_order_acquire)) std::this_thread::yield();
-            std::size_t total = 0;
-            while (!stop.load(std::memory_order_relaxed)) {
-                total += piece(t);
-                moved[t].bytes.store(total, std::memory_order_relaxed);
-            }
-        });
+    const auto work = [&](unsigned t) {
+        piece(t);
+        ready.fetch_add(1);
+        while (!go.load(std::memory_order_acquire)) std::this_thread::yield();
+        std::size_t total = 0;
+        while (!stop.load(std::memory_order_relaxed)) {
+            total += piece(t);
+            moved[t].bytes.store(total, std::memory_order_relaxed);
+        }
+    };
+    try {
+        for (unsigned t = 0; t < threads; ++t) pool.emplace_back(work, t);
+    } catch (...) {
+        // No more threads to be had. Those already started must end first:
+        // destroying a running std::thread ends the program.
+        stop.store(true);
+        go.store(true, std::memory_order_release);
+        for (std::thread& th : pool) th.join();
+        throw;
     }
     while (ready.load() < threads) std::this_thread::yield();
 
