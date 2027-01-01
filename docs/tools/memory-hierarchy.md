@@ -92,7 +92,7 @@ taskset -c 0,2,4,6,8,10,12,14 app_memory_hierarchy --max-mib 32 --threads 8 \
 
 - **The bandwidth column is not the cache's peak bandwidth.** This loop adds up one
   value at a time, so on this machine it levels off near 49 GB/s in every cache.
-  [`app_layer_bandwidth`](layer-bandwidth.md) uses vector loads and reaches 106 GB/s in
+  [`app_layer_bandwidth`](layer-bandwidth.md) keeps twelve vector sums and reaches 271 GB/s in
   L1. Use that for a cache's bandwidth, and this column for the drop towards DRAM.
 - **DRAM latency includes address translation.** At large sizes nearly every access
   also misses the TLB.
