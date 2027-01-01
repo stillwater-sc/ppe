@@ -170,6 +170,16 @@ int main() {
     expect_true("one that is not running is listed without attributes",
                 unread.size() == 1 && unread[0].compute.empty() && unread[0].memory.empty() &&
                     unread[0].note.find("offline") != std::string::npos);
+    // It may be a V66, as on older chips, which is not an NPU.
+    expect_true("and is not confirmed as an NPU, running or not",
+                unread[0].name.find("not confirmed") != std::string::npos &&
+                    ppe::detect::hexagon_npu("running", {})[0].name == unread[0].name);
+    const auto partial = ppe::detect::hexagon_npu("running", {0, 4, 8388608, 1});
+    expect_true("attributes without a version keep their source",
+                partial.size() == 1 && partial[0].source == "fastrpc" &&
+                    partial[0].compute.size() == 1 &&
+                    partial[0].note.find("version could not be read") != std::string::npos &&
+                    partial[0].name.find("not confirmed") != std::string::npos);
     expect_true("a compute DSP without a matrix unit is not an NPU",
                 ppe::detect::hexagon_npu("running", {0xc766, 2, 0, 0}).empty());
 

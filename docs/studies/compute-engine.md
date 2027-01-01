@@ -65,6 +65,10 @@ last column of the results is our reading of the table above.
 | Mac mini | CPU: 4 performance cores, 4 efficiency cores | sysctl | yes |
 | Simulated edge system | KPU: one 8x8 systolic array, fp16 | kpu-sim configuration | no |
 
+The VENTUNO Q's GPU and NPU were added after the other rows. They come from the version of the tool
+that first detects them ([#73](https://github.com/stillwater-sc/ppe/issues/73)), which is later than
+the builds listed in the [method](index.md).
+
 The CPUs are organized differently:
 
 | | L1d | L2 | L3 |

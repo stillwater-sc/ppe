@@ -507,7 +507,8 @@ inline std::string remoteproc_state(const platform_device& d) {
 }
 
 /// The NPU, or nothing when the compute DSP is one without a matrix unit. Those came
-/// with Hexagon V68, so an older one is a vector DSP.
+/// with Hexagon V68, so an older one is a vector DSP. When the version could not be
+/// read the DSP is listed, and its name says that it may not be an NPU.
 inline std::vector<accelerator> hexagon_npu(const std::string& state, const hexagon_caps& c) {
     const unsigned version = c.arch & 0xFFu;
     if (version != 0 && version < 0x68) return {};
@@ -515,8 +516,8 @@ inline std::vector<accelerator> hexagon_npu(const std::string& state, const hexa
     accelerator a;
     a.kind = device_kind::npu;
     a.vendor = "Qualcomm";
-    a.name = "Qualcomm Hexagon NPU";
-    a.source = version != 0 ? "fastrpc" : "devicetree";
+    a.name = version != 0 ? "Qualcomm Hexagon NPU"
+                          : "Qualcomm Hexagon compute DSP (not confirmed as an NPU)";
     if (version != 0) {
         char buf[24];
         std::snprintf(buf, sizeof(buf), "Hexagon V%x", version);
@@ -536,8 +537,12 @@ inline std::vector<accelerator> hexagon_npu(const std::string& state, const hexa
         m.instances = 1;
         a.memory.push_back(std::move(m));
     }
+    const bool answered = version != 0 || !a.compute.empty() || !a.memory.empty();
+    a.source = answered ? "fastrpc" : "devicetree";
     if (version != 0) {
         a.note = "the clock and the size of the matrix unit are not published";
+    } else if (answered) {
+        a.note = "the version could not be read; an NPU is V68 or newer";
     } else if (!state.empty() && state != "running") {
         a.note = "the processor is " + state + ", so its attributes could not be read";
     } else {
@@ -629,7 +634,7 @@ inline std::vector<accelerator> accelerators_from_qcom() {
         } else if (const int domain = compute_dsp_domain(d); domain >= 0) {
             const std::string state = remoteproc_state(d);
             const hexagon_caps caps =
-                state == "running" ? read_hexagon_caps(domain) : hexagon_caps{};
+                state.empty() || state == "running" ? read_hexagon_caps(domain) : hexagon_caps{};
             for (accelerator& a : hexagon_npu(state, caps)) out.push_back(std::move(a));
         }
     }

@@ -168,5 +168,6 @@ Each kind of core gets one entry. Every measured value says where it came from:
 - **Qualcomm is the only maker whose NPUs are found,** and only on Linux. An NPU from Apple, AMD
   or Intel does not appear. The NPU's attributes need Qualcomm's FastRPC library and access to
   `/dev/fastrpc-cdsp`. The GPU's on-chip memory needs access to `/dev/dri/renderD*`. Without them
-  both are still listed, with a note.
+  both are still listed, with a note. The NPU is then called a compute DSP that is not confirmed as
+  an NPU, because older chips have one without a matrix unit.
 - **GPU, NPU and KPU figures are claims** from the driver or configuration, not measurements.
