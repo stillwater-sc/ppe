@@ -91,9 +91,11 @@ Use --threads 4 or fewer to measure it.
 - **On AVX2 machines with FMA it prints a false warning** that the binary cannot reach the
   machine's L1 bandwidth. It compares the names "AVX2" and "AVX2+FMA" and finds them
   different. Ignore it if you built with the `release` preset.
-- **Results from before January 2027 are too low.** The read and write loops then measured the
-  core's arithmetic and not the memory ([#62](https://github.com/stillwater-sc/ppe/issues/62)).
-  L1 reads on this machine showed 106 GB/s.
+- **Read results from before January 2027 are too low, and write results can be**
+  ([#62](https://github.com/stillwater-sc/ppe/issues/62)). The read loop measured the core's
+  additions and not the memory: L1 reads on this machine showed 106 GB/s. The write loop has no
+  arithmetic, but left it to the compiler how much one instruction stores. L1 writes on the
+  Jetson Orin Nano showed about 10.5 GB/s then, and 42.3 GB/s now.
 
 [Bandwidth of each memory level](../studies/layer-bandwidth.md) is the study done with this
 program. It has results from four machines and tests the read loop.
