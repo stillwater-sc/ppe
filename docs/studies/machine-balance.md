@@ -64,6 +64,7 @@ misses the cache also reads the line first. That read is not counted.
 
 The matrix product works on a copy of each block of *B*, and reads it many times. Those reads count only
 where the copy is too large for the next smaller cache, because then the level under test serves them.
+What a loop keeps in L1 is not counted again, and that also holds when all the data is in L1.
 This lowers the intensity of the largest blocks in L2 to about 1.
 
 The line of each memory level uses the highest bandwidth that the sum, the dot product or AXPY

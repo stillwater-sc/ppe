@@ -91,18 +91,22 @@ inline std::string roofline_to_svg(const roofline_data& d) {
 
     std::string s;
     char buf[512];
+    const auto escape = [](const std::string& t) {
+        std::string out;
+        for (const char c : t) {
+            if (c == '<') out += "&lt;";
+            else if (c == '>') out += "&gt;";
+            else if (c == '&') out += "&amp;";
+            else out += c;
+        }
+        return out;
+    };
     const auto text = [&](double x, double y, const char* anchor, const char* color,
                           const std::string& t) {
         std::snprintf(buf, sizeof(buf), "<text x=\"%.1f\" y=\"%.1f\" text-anchor=\"%s\" fill=\"%s\">",
                       x, y, anchor, color);
         s += buf;
-        for (const char c : t) {
-            if (c == '<') s += "&lt;";
-            else if (c == '>') s += "&gt;";
-            else if (c == '&') s += "&amp;";
-            else s += c;
-        }
-        s += "</text>\n";
+        s += escape(t) + "</text>\n";
     };
     const auto segment = [&](double xa, double ya, double xb, double yb, const char* color,
                              double width) {
@@ -178,7 +182,7 @@ inline std::string roofline_to_svg(const roofline_data& d) {
                           op == "gemm" ? "5.5" : "3");
             path = buf;
         }
-        s += path + " fill=\"" + color + "\" stroke=\"#ffffff\" stroke-width=\"1\"><title>" + title +
+        s += path + " fill=\"" + color + "\" stroke=\"#ffffff\" stroke-width=\"1\"><title>" + escape(title) +
              "</title>" + (path[1] == 'c' ? "</circle>\n" : "</polygon>\n");
     };
     for (std::size_t i = 0; i < d.levels.size(); ++i) {

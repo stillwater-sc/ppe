@@ -420,7 +420,8 @@ PPE_NOINLINE inline void op_gemm(std::size_t n, std::size_t b, const double* A, 
 /// For each of the (n/b)^2 blocks of B: the block itself, n x b elements of A, and
 /// n x b elements of C read and written. Each of the n / gemm_rows rows of tiles reads
 /// the copy of the block again. Set `pack_far` when the copy does not fit in the caches
-/// below the level that holds the data: then that level serves these reads too.
+/// below the level that holds the data: then that level serves these reads too. With the
+/// data in L1 the copy is in L1 as well, and is not counted again, like the stencil's rows.
 inline op_count count_gemm(std::size_t n, std::size_t b, bool pack_far = false) {
     const double d = static_cast<double>(n), t = static_cast<double>(b), blocks = (d / t) * (d / t);
     const double again = pack_far ? d / static_cast<double>(gemm_rows) * 8.0 * t * t : 0.0;

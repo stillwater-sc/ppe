@@ -221,6 +221,7 @@ void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline
             static_cast<std::size_t>(std::sqrt(static_cast<double>(t.bytes) / 24.0)) / b * b;
         if (side == 0 || b * b * 8 > block_limit) continue;
         stream_buffer m(3 * side * side, 1e-9), pack(b * b);
+        // In L1 (below = 0) nothing that a loop keeps there is counted again.
         const bool pack_far = t.below > 0 && b * b * 8 > t.below;
         run("gemm", b, side * side * 24, count_gemm(side, b, pack_far), [&] {
             op_gemm(side, b, m.data(), m.data() + side * side, m.data() + 2 * side * side,

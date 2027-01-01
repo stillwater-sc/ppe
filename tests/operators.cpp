@@ -185,16 +185,19 @@ int main(int argc, char** argv) {
     // A core whose peak is at the bottom of the plot: the legend still fits.
     ppe::report::roofline_data low;
     low.peak_gflops = 64.0;
-    low.levels = {{"DRAM", 64.0}};
+    low.levels = {{"L3 & DRAM", 64.0}};
     for (const char* op : {"fma", "sum", "dot", "axpy", "gemv", "stencil", "fft", "gemm"}) {
         ppe::report::roof_point p;
         p.op = op;
-        p.level = "DRAM";
+        p.level = "L3 & DRAM";
         p.intensity = 1.0;
         p.rate = 64.0;
         low.points.push_back(p);
     }
     const std::string fits = ppe::report::roofline_to_svg(low);
+    expect_true("svg: the title of a point is escaped",
+                fits.find("gemm, L3 &amp; DRAM:") != std::string::npos &&
+                    fits.find("& ") == std::string::npos);
     double lowest = 0.0;
     for (std::size_t at = fits.find(" y=\""); at != std::string::npos; at = fits.find(" y=\"", at + 1)) {
         lowest = std::max(lowest, std::atof(fits.c_str() + at + 4));
