@@ -4,7 +4,9 @@
 #include <ppe/probe/operators.hpp>
 #include <ppe/report/roofline_report.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <string>
 
@@ -122,7 +124,7 @@ int main() {
     }
     expect_true("gemm: the same product for both block sizes", ok);
     expect_true("the sweep's block sizes and row length fit every vector width",
-                24 % gemm_rows == 0 && 24 % gemm_cols == 0 && 480 % op_step == 0 &&
+                24 % gemm_rows == 0 && 24 % gemm_cols == 0 && gemv_cols % op_step == 0 &&
                     128 % simd::lanes == 0);
 
     std::printf("\ncounts:\n");
@@ -161,6 +163,24 @@ int main() {
                 svg.rfind("<svg", 0) == 0 && svg.find("</svg>") != std::string::npos &&
                     svg.find("a &lt;test&gt; core") != std::string::npos &&
                     svg.find("nan") == std::string::npos && svg.find("inf") == std::string::npos);
+    // A core whose peak is at the bottom of the plot: the legend still fits.
+    ppe::report::roofline_data low;
+    low.peak_gflops = 64.0;
+    low.levels = {{"DRAM", 64.0}};
+    for (const char* op : {"fma", "sum", "dot", "axpy", "gemv", "stencil", "fft", "gemm"}) {
+        ppe::report::roof_point p;
+        p.op = op;
+        p.level = "DRAM";
+        p.intensity = 1.0;
+        p.rate = 64.0;
+        low.points.push_back(p);
+    }
+    const std::string fits = ppe::report::roofline_to_svg(low);
+    double lowest = 0.0;
+    for (std::size_t at = fits.find(" y=\""); at != std::string::npos; at = fits.find(" y=\"", at + 1)) {
+        lowest = std::max(lowest, std::atof(fits.c_str() + at + 4));
+    }
+    expect_true("svg: the legend stays inside the image", lowest > 0.0 && lowest < 480.0);
     const std::string empty = ppe::report::roofline_to_svg({});
     expect_true("svg: no data is not a crash, and has no invalid number",
                 empty.find("</svg>") != std::string::npos &&

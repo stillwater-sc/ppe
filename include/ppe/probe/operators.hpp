@@ -196,8 +196,12 @@ inline op_count count_axpy(std::size_t n) {
     return {2.0 * static_cast<double>(n), 24.0 * static_cast<double>(n)};
 }
 
-/// y += A x, with A stored by rows. `cols` is small enough for x to stay in L1, so
-/// x is not counted.
+/// Row length of the sweep's matrix, 4.5 KiB.
+inline constexpr std::size_t gemv_cols = 576;
+static_assert(gemv_cols % op_step == 0, "op_gemv would read past the end of a row");
+
+/// y += A x, with A stored by rows. `cols` must be a multiple of op_step, and small
+/// enough for x to stay in L1, so x is not counted.
 PPE_NOINLINE inline void op_gemv(double* y, const double* A, const double* x, std::size_t rows,
                                  std::size_t cols) {
     for (std::size_t r = 0; r < rows; ++r) {

@@ -130,7 +130,7 @@ inline std::string roofline_to_svg(const roofline_data& d) {
         segment(left, Y(d.peak_gflops), right, Y(d.peak_gflops), ink, 1.5);
         char label[64];
         std::snprintf(label, sizeof(label), "peak %.1f", d.peak_gflops);
-        text(right + 8, Y(d.peak_gflops) + 4, "start", ink, label);
+        text(left + 6, Y(d.peak_gflops) - 5, "start", ink, label);
     }
     for (std::size_t i = 0; i < d.levels.size(); ++i) {
         const double b = d.levels[i].bandwidth_gbs;
@@ -189,7 +189,7 @@ inline std::string roofline_to_svg(const roofline_data& d) {
         }
     }
 
-    double y = Y(std::max(d.peak_gflops, std::exp2(y0))) + 30;
+    double y = top + 12;
     for (std::size_t i = 0; i < d.levels.size(); ++i, y += 17) {
         segment(right + 8, y - 4, right + 24, y - 4, shade(i), 3);
         char label[64];

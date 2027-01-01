@@ -166,7 +166,7 @@ memory holds it to between 5% and 15% of the peak.
 3. Measure the clock. The claimed one was wrong by 30% on one of the machines, and no other
    output showed it.
 4. The model holds as an upper bound for memory, and nearly for arithmetic. The synthetic kernel
-   came within 11% of the calculated peak on every core. Two kinds of core exceeded it, by up to 22%,
+   came within 11% of the calculated peak on every core. Two kinds of core exceeded it, by up to 23%,
    because they add beside their FMAs.
 5. Near the ridge point, expect clearly less than the model says.
 
@@ -181,6 +181,7 @@ memory holds it to between 5% and 15% of the peak.
   belongs to it alone.
 - macOS chooses the core and its clock. On its efficiency cores single points varied by up to 120%
   between runs.
+- On the Ryzen 9, the matrix-vector product in main memory varied by 24% between runs.
 - One core was measured. With all cores active the clock can drop, and the cores share the
   memory bandwidth, so the ridge point moves to the right.
 

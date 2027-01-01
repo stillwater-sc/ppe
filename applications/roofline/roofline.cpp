@@ -76,7 +76,8 @@ void print_help() {
         "      --mib N         working set for the bandwidth probe (default 128)\n"
         "      --sweep         also run operators of increasing arithmetic intensity,\n"
         "                      from a sum to a blocked matrix product, in each cache\n"
-        "                      and in DRAM; takes about half a minute\n"
+        "                      and in DRAM; takes about half a minute, and up\n"
+        "                      to ten minutes on a small core\n"
         "      --csv FILE      write the sweep as CSV (implies --sweep)\n"
         "      --svg FILE      write the sweep as a graph (implies --sweep)\n"
         "      --json          emit the provenance record as JSON and exit\n"
@@ -185,7 +186,7 @@ void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline
                 touch_memory(x);
             });
         }
-        constexpr std::size_t cols = 480;   // 3.75 KiB a row; a multiple of every op_step
+        constexpr std::size_t cols = gemv_cols;
         const std::size_t rows = n / cols;
         stream_buffer v(cols, 1e-9), y(rows, 0.0);
         run("gemv", 0, rows * cols * 8, count_gemv(rows, cols),
@@ -201,7 +202,9 @@ void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline
     {
         std::size_t n = 2;
         while (2 * n * 48 <= t.bytes) n *= 2;   // four arrays and the twiddle factors
-        stream_buffer x(4 * n, 1.0), wr, wi;
+        // Zeros, because each call transforms the result of an earlier one, and that
+        // grows: other values overflow after some hundred calls.
+        stream_buffer x(4 * n, 0.0), wr, wi;
         fft_twiddles(n, wr, wi);
         run("fft", 0, n * 48, count_fft(n), [&] {
             op_fft(n, x.data(), x.data() + n, x.data() + 2 * n, x.data() + 3 * n, wr.data(),
