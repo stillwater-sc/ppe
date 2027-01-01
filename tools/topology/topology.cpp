@@ -2,7 +2,7 @@
 //
 // The plain summary describes the cores this process may run on. --ascii, --html
 // and --topo-json describe the whole machine, cluster by cluster, and --devices
-// adds GPUs and KPUs. The detection itself is in include/ppe/detect/.
+// adds GPUs and KPUs to --ascii. The detection itself is in include/ppe/detect/.
 //
 // The text output is for humans; --json is the machine-readable form other PPE
 // stages consume. Both are interfaces once anything depends on them.
@@ -41,14 +41,17 @@ void print_help() {
         "      --profile-json PATH  measure each kind of core and write a machine\n"
         "                   profile for other programs to read\n"
         "      --measure    measure latency and bandwidth per cluster (slow)\n"
-        "      --devices    also report GPUs and KPUs\n"
-        "      --kpu-config PATH  a kpu-sim system configuration to read\n"
+        "      --devices    with --ascii: also report GPUs and KPUs\n"
+        "      --kpu-config PATH  with --ascii --devices: a kpu-sim system\n"
+        "                   configuration to read\n"
         "      --dram-mib N working set for the measured DRAM rows (default 64)\n"
         "\n"
         "Without options it describes the cores this process may run on. The\n"
         "--ascii, --html and --topo-json reports describe the whole machine.\n"
         "Attributes are what the system claims, except where the output says\n"
-        "measured. \"not detected\" means just that, never zero.\n",
+        "measured. With the source sysfs+table, some cache sizes come from a table\n"
+        "in this program, which takes them from a vendor's documentation or infers\n"
+        "them from latency. \"not detected\" means just that, never zero.\n",
         ppe::version_string);
 }
 

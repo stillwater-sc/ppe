@@ -190,8 +190,11 @@ function copySitePage(srcPath, srcRelative, destRelative) {
     return;
   }
   const content = readFileSync(srcPath, 'utf-8');
-  if (!content.startsWith('---\n')) throw new Error(`${srcRelative}: no frontmatter`);
-  writeOut(destRelative, content.replace('---\n', `---\neditUrl: ${EDIT}/docs/${srcRelative}\n`));
+  const opening = content.match(/^---(\r?\n)/);  // CRLF in a Windows checkout
+  if (!opening) throw new Error(`${srcRelative}: no frontmatter`);
+  const eol = opening[1];
+  const body = content.slice(opening[0].length);
+  writeOut(destRelative, `---${eol}editUrl: ${EDIT}/docs/${srcRelative}${eol}${body}`);
 }
 
 // -- Main ----------------------------------------------------------
