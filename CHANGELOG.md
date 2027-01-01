@@ -201,6 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The IQ-8275 power virus's NPU load could hang when stopped on the IQ-8275 EVK,
   because the stop signal interrupted a running NPU call. It now stops between
   calls. `heat_all.sh` no longer returns 1 after a successful run.
+- Docs builds of different pull requests no longer cancel each other, or a deployment from
+  `main`. Each branch, tag and pull request has its own queue.
 - Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
   runs the site's `remark-math` and `rehype-katex` plugins, so it is now a
   direct dependency of `docs-site/`.
