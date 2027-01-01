@@ -24,8 +24,13 @@ COLOR = {
     "Ryzen 7 8845HS": "#00b894",
     "Ryzen 9 8945HS": "#f2a600",
     "Jetson Orin Nano": "#ee7fac",
+    "VENTUNO Q Cortex-A78C": "#6a4ce2",
+    "VENTUNO Q Cortex-A55": "#6a4ce2",
+    "Mac mini M2 P-core": "#008a17",
 }
-MARK = dict(zip(COLOR, "osD^v"))
+# The Mac's efficiency cores are in the tables only: macOS held them at 0.91 GHz.
+MARK = dict(zip(COLOR, "osD^vPPX"))
+DASHED = {"VENTUNO Q Cortex-A55"}  # the slower cores of a machine share its color
 KIB, MIB = 1024, 1024 * 1024
 
 plt.rcParams.update({
@@ -56,9 +61,11 @@ def series(data, key, **match):
     return list(zip(*sorted(pts)))
 
 
-def line(ax, s, machine, label=None, color=None, band=True, ls="-"):
+def line(ax, s, machine, label=None, color=None, band=True, **style):
     c = color or COLOR[machine]
-    ax.plot(s[0], s[1], color=c, marker=MARK.get(machine, "o"), label=label or machine, ls=ls)
+    slow = machine in DASHED
+    ax.plot(s[0], s[1], color=c, marker=MARK.get(machine, "o"), label=label or machine,
+            ls="--" if slow else "-", markerfacecolor="white" if slow else c, **style)
     if band:
         ax.fill_between(s[0], s[2], s[3], color=c, alpha=0.15, linewidth=0)
 
@@ -111,8 +118,8 @@ def bandwidth():
     chains = rows("read-chains")
     d = [r for r in rows("layer-bandwidth") if r["kernel"] == "read" and r["threads"] == "1"]
     layers, ms = ["L1d", "L2", "L3", "DRAM"], [m for m in COLOR if any(r["machine"] == m for r in d)]
-    fig, ax = plt.subplots(figsize=(8, 4.2))
-    w = 0.16
+    fig, ax = plt.subplots(figsize=(9.5, 4.4))
+    w = 0.105
     for i, m in enumerate(ms):
         for j, lay in enumerate(layers):
             r = [r for r in d if r["machine"] == m and r["layer"] == lay]
@@ -120,7 +127,8 @@ def bandwidth():
                 continue
             v, lo, hi = (float(r[0][k]) for k in ("median", "min", "max"))
             x = j + (i - (len(ms) - 1) / 2) * w
-            ax.bar(x, v, w - 0.025, color=COLOR[m], label=m if j == 0 else None)
+            ax.bar(x, v, w - 0.015, color="white" if m in DASHED else COLOR[m], edgecolor=COLOR[m],
+                   linewidth=1, label=m if j == 0 else None)
             ax.errorbar(x, v, [[v - lo], [hi - v]], color=INK, linewidth=1, capsize=2)
     ax.set_xticks(range(4), layers), ax.grid(axis="x", visible=False)
     ax.set_ylabel("read GB/s, one core"), ax.legend(frameon=False)
@@ -132,20 +140,20 @@ def bandwidth():
     ax.set_xscale("log", base=2), ax.set_ylim(0)
     log_axis(ax.xaxis, [1, 2, 4, 8, 12], plain)
     ax.set_xlabel("independent vector sums in the loop"), ax.set_ylabel("L1 read GB/s, one core")
-    ax.legend(frameon=False, loc="center right", bbox_to_anchor=(1, 0.57))
+    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1, 0.5))
     save(fig, "read-chains")
 
 
 def roofline():
     q = {(r["machine"], r["quantity"]): float(r["median"]) for r in rows("roofline")}
     fig, ax = plt.subplots(figsize=(8, 4.6))
-    xs = [2**(i / 8) for i in range(-32, 49)]
+    xs = [2.0**-4, 2.0**6]
     for m in COLOR:
         if (m, "bandwidth") not in q:
             continue
         b, p = q[m, "bandwidth"], q[m, "fp64_peak"]
-        ax.plot(xs, [min(p, b * x) for x in xs], color=COLOR[m], label=m)
-        ax.plot([p / b], [p], MARK[m], color=COLOR[m], markersize=8, markeredgecolor="white")
+        line(ax, [[xs[0], p / b, xs[-1]], [b * xs[0], p, p]], m, band=False, markevery=[1],
+             markersize=8)
     ax.set_xscale("log", base=2), ax.set_yscale("log", base=2)
     log_axis(ax.xaxis, [2.0**i for i in range(-4, 7, 2)], plain)
     log_axis(ax.yaxis, [2.0**i for i in range(0, 8)], plain)
@@ -170,14 +178,15 @@ def blocking():
         ax.set_title(f"n = {n}", loc="left", fontsize=10, color=INK), ax.set_xlabel("tile size")
     axes[0].set_ylabel("speed relative to unblocked"), axes[0].set_ylim(0)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, frameon=False, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.06))
+    fig.legend(h, l, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.04))
     save(fig, "blocking")
 
 
 def storage():
     d = rows("storage")
     names = {"i7-12700K P-core": "i7: Seagate hard disk", "Ryzen 7 8845HS": "Ryzen 7: Kingston NVMe",
-             "Ryzen 9 8945HS": "Ryzen 9: Crucial NVMe", "Jetson Orin Nano": "Jetson: NVMe"}
+             "Ryzen 9 8945HS": "Ryzen 9: Crucial NVMe", "Jetson Orin Nano": "Jetson: NVMe",
+             "VENTUNO Q Cortex-A78C": "VENTUNO Q: eMMC", "Mac mini M2 P-core": "Mac mini: internal SSD"}
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.2))
     for m, label in names.items():
         s = series(d, "block_bytes", machine=m, probe="seq_bandwidth")
@@ -189,13 +198,13 @@ def storage():
     for ax in axes:
         ax.set_yscale("log"), ax.set_xscale("log", base=2)
     log_axis(axes[0].xaxis, [4 * KIB * 4**i for i in range(6)], size)
-    log_axis(axes[0].yaxis, [0.1, 0.3, 1, 3], plain)
+    log_axis(axes[0].yaxis, [0.01, 0.03, 0.1, 0.3, 1, 3], plain)
     log_axis(axes[1].xaxis, [1, 2, 4, 8, 16, 32], plain)
     log_axis(axes[1].yaxis, [0.001, 0.01, 0.1, 1], plain)
     axes[0].set_xlabel("block size, sequential reads"), axes[0].set_ylabel("GB/s")
     axes[1].set_xlabel("4 KiB random reads in flight"), axes[1].set_ylabel("GB/s")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, frameon=False, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.03))
+    fig.legend(h, l, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.04))
     save(fig, "storage")
 
 
@@ -204,7 +213,8 @@ def network():
     # their common start to the last join, so they do not belong on the message-size curve.
     d = [r for r in rows("network-loopback") if r["message_bytes"] != "65536"]
     names = {"i7-12700K P-core": "i7-12700K", "Ryzen 7 8845HS": "Ryzen 7 (WSL2)",
-             "Ryzen 9 8945HS": "Ryzen 9 (WSL2)", "Jetson Orin Nano": "Jetson Orin Nano"}
+             "Ryzen 9 8945HS": "Ryzen 9 (WSL2)", "Jetson Orin Nano": "Jetson Orin Nano",
+             "VENTUNO Q Cortex-A78C": "VENTUNO Q", "Mac mini M2 P-core": "Mac mini M2"}
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.2))
     for m, label in names.items():
         for ax, probe in zip(axes, ("rtt", "stream_bandwidth")):
@@ -215,7 +225,7 @@ def network():
         ax.set_xscale("log", base=2), ax.set_xlabel("message size"), ax.set_ylabel(y)
         log_axis(ax.xaxis, [64 * 8**i for i in range(5)], size), ax.set_ylim(0)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, frameon=False, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.03))
+    fig.legend(h, l, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.04))
     save(fig, "network")
 
 

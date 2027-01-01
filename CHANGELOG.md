@@ -9,11 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275), a Mac mini (Apple M2) and the
+  Jetson Orin Nano, with
+  topology, clocks, memory hierarchy, roofline, blocking, storage and loopback network.
 - Seven study reports (`docs/studies/`), each with goal, method, results and conclusions:
   compute engine, memory hierarchy, bandwidth per level, machine balance, cache blocking,
   storage and network. They replace the single Studies page, which is now an introduction
   and index. Measured on an i7-12700K, a Ryzen 7 8845HS, a Ryzen 9 8945HS and a Jetson
-  Orin Nano. The data and the script that draws the figures are in the same directory.
+  Orin Nano, and since January 1, 2027 on a Qualcomm IQ-8275 (Arduino VENTUNO Q) and an
+  Apple M2 (Mac mini). The data and the script that draws the figures are in the same
+  directory.
+- `docs/studies/arm_fma.cpp` measures the clock and the FMA rate of an AArch64 core without
+  hardware counters. It confirms the 2 FMA per cycle that the studies assumed for the Jetson.
 - A documentation page for every tool (`docs/tools/`): where it came from, why it
   exists, what it reports, how to run it, and output from a real run. Includes
   [Profiling with speedscope](docs/tools/profiling.md) for `--profile` and
@@ -140,6 +147,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     assumed or given. A clock from `--ghz` was printed as measured.
   - The help of `tool_topology` no longer calls it a placeholder.
   - "Edit page" on the docs site opens the page's source, not a 404.
+- `app_storage_hierarchy` and the storage row of `app_layer_bandwidth` read their test file
+  from memory on macOS while reporting the cache as bypassed. `F_NOCACHE` does not drop
+  pages that are already cached. They are now dropped first, and the bypass is reported
+  only when they are gone.
 - CPUID is read without the macro in Clang's `<cpuid.h>`, which could corrupt a register.
   Built with Clang 18, this crashed the machine profile's test.
 - Detection on the Qualcomm IQ-8275 (Arduino VENTUNO Q) and the Apple M2:

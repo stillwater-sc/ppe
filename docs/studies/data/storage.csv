@@ -61,3 +61,37 @@ Ryzen 9 8945HS,rand_bandwidth,4096,4,GB/s,0.202,,,3
 Ryzen 9 8945HS,rand_bandwidth,4096,8,GB/s,0.367,,,3
 Ryzen 9 8945HS,rand_bandwidth,4096,16,GB/s,0.633,,,3
 Ryzen 9 8945HS,rand_bandwidth,4096,32,GB/s,0.999,,,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,4096,1,GB/s,0.005701,0.005511,0.005959,3
+VENTUNO Q Cortex-A78C,rand_latency,4096,1,us,755.69,576.58,1034.5,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,16384,1,GB/s,0.019444,0.018538,0.020666,3
+VENTUNO Q Cortex-A78C,rand_latency,16384,1,us,943.03,611.69,1077,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,65536,1,GB/s,0.056838,0.039056,0.063482,3
+VENTUNO Q Cortex-A78C,rand_latency,65536,1,us,1449.8,1439.2,1475.4,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,262144,1,GB/s,0.14226,0.12385,0.15166,3
+VENTUNO Q Cortex-A78C,rand_latency,262144,1,us,2234,1785.3,2238.1,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,1048576,1,GB/s,0.22396,0.22011,0.23224,3
+VENTUNO Q Cortex-A78C,rand_latency,1048576,1,us,4781.5,4546.8,4821.6,3
+VENTUNO Q Cortex-A78C,seq_bandwidth,4194304,1,GB/s,0.27058,0.26897,0.27202,3
+VENTUNO Q Cortex-A78C,rand_latency,4194304,1,us,15558,15295,15686,3
+VENTUNO Q Cortex-A78C,rand_bandwidth,4096,1,GB/s,0.003588,0.003293,0.004629,3
+VENTUNO Q Cortex-A78C,rand_bandwidth,4096,2,GB/s,0.008708,0.008531,0.010305,3
+VENTUNO Q Cortex-A78C,rand_bandwidth,4096,4,GB/s,0.019388,0.018026,0.019666,3
+VENTUNO Q Cortex-A78C,rand_bandwidth,4096,8,GB/s,0.062165,0.051272,0.062538,3
+VENTUNO Q Cortex-A78C,rand_bandwidth,4096,16,GB/s,0.12647,0.12064,0.13616,3
+Mac mini M2 P-core,seq_bandwidth,4096,1,GB/s,0.16882,0.16679,0.1693,3
+Mac mini M2 P-core,rand_latency,4096,1,us,91.424,88.308,92.745,3
+Mac mini M2 P-core,seq_bandwidth,16384,1,GB/s,0.383,0.38053,0.3855,3
+Mac mini M2 P-core,rand_latency,16384,1,us,102.08,100.06,102.47,3
+Mac mini M2 P-core,seq_bandwidth,65536,1,GB/s,0.40264,0.27179,0.51108,3
+Mac mini M2 P-core,rand_latency,65536,1,us,149.96,141.73,157.73,3
+Mac mini M2 P-core,seq_bandwidth,262144,1,GB/s,0.82124,0.81297,0.82386,3
+Mac mini M2 P-core,rand_latency,262144,1,us,316.66,316.05,321.85,3
+Mac mini M2 P-core,seq_bandwidth,1048576,1,GB/s,1.3116,1.3036,1.3261,3
+Mac mini M2 P-core,rand_latency,1048576,1,us,814.96,799.97,817.87,3
+Mac mini M2 P-core,seq_bandwidth,4194304,1,GB/s,1.6085,1.6068,1.6194,3
+Mac mini M2 P-core,rand_latency,4194304,1,us,2627.8,2611.5,2630.7,3
+Mac mini M2 P-core,rand_bandwidth,4096,1,GB/s,0.042608,0.040474,0.04294,3
+Mac mini M2 P-core,rand_bandwidth,4096,2,GB/s,0.088743,0.085295,0.089357,3
+Mac mini M2 P-core,rand_bandwidth,4096,4,GB/s,0.16428,0.16056,0.1673,3
+Mac mini M2 P-core,rand_bandwidth,4096,8,GB/s,0.27632,0.27362,0.27789,3
+Mac mini M2 P-core,rand_bandwidth,4096,16,GB/s,0.38059,0.37632,0.3886,3

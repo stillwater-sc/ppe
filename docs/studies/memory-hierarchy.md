@@ -45,7 +45,7 @@ always uses them where it can.
 
 ## Results
 
-![Latency against working set for five cores, with plateaus for each cache level](../img/studies/latency.svg)
+![Latency against working set for eight cores, with plateaus for each cache level](../img/studies/latency.svg)
 
 *Figure 1. Latency of one dependent load. Lines are medians of three runs, and bands show
 the range.*
@@ -57,6 +57,10 @@ the range.*
 | Ryzen 7 | 1.00 | 2.98 | 10.8 | 117 | 117 |
 | Ryzen 9 | 0.96 | 2.92 | 10.5 | 114 | 118 |
 | Jetson | 2.98 | 8.88 | 13.2 (at 1 MiB) | 301 | 101 |
+| VENTUNO Q, Cortex-A78C | 1.70 | 5.04 | 7.69 (at 1 MiB) | 170 | 100 |
+| VENTUNO Q, Cortex-A55 | 1.56 | 3.24 (at 48 KiB) | 15.3 (at 256 KiB) | 258 | 165 |
+| Mac mini, P-core | 1.14 | 5.43 (at 1 MiB) | - | 106 | 92 |
+| Mac mini, E-core at 0.91 GHz | 4.39 | 16.6 (at 1 MiB) | - | 498 | 113 |
 
 *Table 1. Latency in nanoseconds at working sets well inside each level, median of three
 runs.*
@@ -70,20 +74,33 @@ runs.*
 | Ryzen 7 | 32 KiB: 3/3 | 1 MiB: 0/3 | 16 MiB: 2/3 |
 | Ryzen 9 | 32 KiB: 3/3 | 1 MiB: 0/3 | 16 MiB: 2/3 |
 | Jetson | 64 KiB: 3/3 | 256 KiB: 0/3 | 2 MiB: 1/3 |
+| VENTUNO Q, Cortex-A78C | 32 KiB: 3/3\* | 256 KiB: 0/3 | 2 MiB: 3/3\* |
+| VENTUNO Q, Cortex-A55 | 32 KiB: 3/3\* | 64 KiB: 3/3 | 512 KiB: 3/3 |
+| Mac mini, P-core | 128 KiB: 3/3 | 16 MiB: 3/3 | - |
+| Mac mini, E-core | 64 KiB: 3/3 | 4 MiB: 1/3 | - |
 
-*Table 2. Runs, out of three, in which a latency step brackets the claimed size.*
+*Table 2. Runs, out of three, in which a latency step brackets the claimed size. An asterisk marks
+sizes that were themselves chosen with the help of a latency measurement, so the agreement is no
+independent check.*
 
 **L1** shows up as a sharp step on every core, exactly at the claimed size.
 
 **L2** is different. Latency rises gradually, and starts well before the cache is full. On the
 Ryzens it is flat to 256 KiB and more than doubles by 1 MiB, the claimed size, so that no step
 stands out there. The i7's performance core does show a step at the claimed size, but its latency
-has already gone from 3.0 to 5.5 ns at 1 MiB.
+has already gone from 3.0 to 5.5 ns at 1 MiB. On the VENTUNO Q's Cortex-A78C the 256 KiB L2 leaves
+no step because there is little to step to: its L3 takes only about 1.5 times as long. The Mac
+mini's 16 MiB L2 is flat to 4 MiB, and at 12 MiB an access already costs almost twice as much.
 
-**L3** cannot be used to its full size by a random access pattern. On the Ryzens the latency
+**L3** cannot be used to its full size by a random access pattern on the PCs. On the Ryzens the latency
 starts to climb at 12 MiB, and at the claimed 16 MiB it is already about three times the L3
 plateau. The i7 behaves the same way: at 24 MiB, just below the claimed 25 MiB, an access costs
-about three times as much as at 4 MiB.
+about three times as much as at 4 MiB. The VENTUNO Q differs: the Cortex-A78C's latency stays level
+up to 2 MiB and only then climbs.
+
+**Beyond the Mac mini's L2** the latency climbs over several sizes, from 16 ns at 16 MiB to 98 ns at
+48 MiB. That could be a further cache that macOS does not report, or the cost of address
+translation. This sweep cannot tell them apart.
 
 ### Effect of the page size
 
@@ -112,11 +129,12 @@ widely between 6 and 16 MiB.
 
 1. The claimed L1 sizes are right, and the claimed L2 and L3 sizes are upper limits. Plan
    for a working set clearly below them: on the Ryzens, about 256 KiB for constant L2
-   latency and 8 MiB for L3.
-2. A random access to main memory costs about 90 to 120 times as much as one to L1, on every
-   core measured.
-3. The i7's efficiency core is not uniformly slower. Its L1 latency equals that of the
-   performance core, while its L2 takes almost twice as long.
+   latency and 8 MiB for L3, and on the Mac mini about 4 MiB for L2.
+2. A random access to main memory costs about 90 to 120 times as much as one to L1 on every
+   core measured except the Cortex-A55, where it costs 165 times as much.
+3. Efficiency cores are not uniformly slower. On the i7 and the VENTUNO Q their L1 latency is
+   within 10% of the faster core's. The i7's L2 takes almost twice as long on them, and the
+   VENTUNO Q's L3 twice as long.
 4. On the Ryzen 9, part of the apparent early end of L3 is the cost of small pages, most likely
    TLB misses, and not capacity. Large pages remove it at 12 MiB and reduce it at 16 MiB. They
    are worth trying for any program with random accesses over more than 12 MiB.
@@ -128,6 +146,11 @@ widely between 6 and 16 MiB.
 - **Large pages change more than the TLB reach.** They also change which physical addresses a
   buffer gets, and so which cache sets it competes for. Hardware counters for TLB misses would
   separate the two, and were not read.
+- The Mac mini's pages are 16 KiB, and those of the other machines 4 KiB unless a program gets
+  large ones. Its translation costs therefore start at larger buffers.
+- In the first of the Mac mini's three runs, the sizes up to 1.5 MiB took up to four times as long as
+  in the other two. macOS chooses the core and its clock, so such runs cannot be ruled out. The
+  medians are not affected.
 - Sizes are resolved only to the sweep's two points per doubling.
 - The bandwidth loop in this program is scalar, and the processor's load rate limits it
   inside the caches. [Study 3](layer-bandwidth.md) measures cache bandwidth properly.

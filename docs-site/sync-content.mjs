@@ -79,6 +79,9 @@ const FILE_MAP = {
   'systems/i7-12700k.md':             'systems/i7-12700k.md',
   'systems/ryzen-7-8845hs.md':        'systems/ryzen-7-8845hs.md',
   'systems/ryzen-9-8945hs.md':        'systems/ryzen-9-8945hs.md',
+  'systems/jetson-orin-nano.md':      'systems/jetson-orin-nano.md',
+  'systems/ventuno-q.md':             'systems/ventuno-q.md',
+  'systems/mac-mini-m2.md':           'systems/mac-mini-m2.md',
 
   // -- Power -------------------------------------------------------
   'power/index.md':                   'power/index.md',

@@ -59,3 +59,33 @@ Jetson Orin Nano,stream_bandwidth,65536,2,GB/s,4.2567,3.8153,4.8162,3
 Jetson Orin Nano,stream_bandwidth,65536,4,GB/s,5.8357,4.6965,5.8871,3
 Jetson Orin Nano,stream_bandwidth,65536,8,GB/s,6.0431,5.376,6.1601,3
 Jetson Orin Nano,stream_bandwidth,65536,16,GB/s,5.4993,4.7512,5.5185,3
+VENTUNO Q Cortex-A78C,rtt,64,1,us,50.211,41.537,55.704,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,64,1,GB/s,0.045296,0.020567,0.10243,3
+VENTUNO Q Cortex-A78C,rtt,512,1,us,53.185,41.546,55.351,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,512,1,GB/s,0.53349,0.24936,0.54754,3
+VENTUNO Q Cortex-A78C,rtt,4096,1,us,49.905,44.52,60.684,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,4096,1,GB/s,0.66139,0.53617,1.1586,3
+VENTUNO Q Cortex-A78C,rtt,32768,1,us,167.33,67.104,343.75,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,32768,1,GB/s,1.2074,1.1782,1.9804,3
+VENTUNO Q Cortex-A78C,rtt,262144,1,us,527.29,270.11,569.34,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,262144,1,GB/s,1.3957,1.3231,1.4394,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,65536,1,GB/s,1.17,1.1028,1.388,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,65536,2,GB/s,1.5598,1.3608,1.6131,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,65536,4,GB/s,1.9336,1.5706,2.0531,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,65536,8,GB/s,2.648,2.5424,3.2446,3
+VENTUNO Q Cortex-A78C,stream_bandwidth,65536,16,GB/s,3.6183,3.3231,3.7616,3
+Mac mini M2 P-core,rtt,64,1,us,32.011,29.736,34.141,3
+Mac mini M2 P-core,stream_bandwidth,64,1,GB/s,0.040432,0.039881,0.040618,3
+Mac mini M2 P-core,rtt,512,1,us,15.903,15.474,15.975,3
+Mac mini M2 P-core,stream_bandwidth,512,1,GB/s,0.31148,0.31127,0.31247,3
+Mac mini M2 P-core,rtt,4096,1,us,16.352,16.342,16.382,3
+Mac mini M2 P-core,stream_bandwidth,4096,1,GB/s,2.2748,2.2613,2.2812,3
+Mac mini M2 P-core,rtt,32768,1,us,22.251,22.161,22.511,3
+Mac mini M2 P-core,stream_bandwidth,32768,1,GB/s,10.814,10.611,10.93,3
+Mac mini M2 P-core,rtt,262144,1,us,62.562,61.424,62.947,3
+Mac mini M2 P-core,stream_bandwidth,262144,1,GB/s,15.365,14.642,15.514,3
+Mac mini M2 P-core,stream_bandwidth,65536,1,GB/s,12.243,11.924,12.294,3
+Mac mini M2 P-core,stream_bandwidth,65536,2,GB/s,17.138,16.897,17.369,3
+Mac mini M2 P-core,stream_bandwidth,65536,4,GB/s,15.194,14.759,15.929,3
+Mac mini M2 P-core,stream_bandwidth,65536,8,GB/s,13.074,11.89,13.243,3
+Mac mini M2 P-core,stream_bandwidth,65536,16,GB/s,11.333,11.306,11.38,3

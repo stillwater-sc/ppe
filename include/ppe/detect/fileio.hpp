@@ -13,9 +13,11 @@
 //            with EINVAL on filesystems that do not support it -- tmpfs among
 //            them, which is exactly where a temp file is likely to land -- so
 //            the failure is caught and reported rather than fatal.
-//   macOS    fcntl(F_NOCACHE). No alignment requirement, and it does not
-//            guarantee the data misses the cache, only that this file's pages
-//            are not retained.
+//   macOS    fcntl(F_NOCACHE). No alignment requirement. It only keeps new pages
+//            out of the cache: a page that is already there is still read from
+//            memory, and a file the caller has just written is all there. So the
+//            cached pages are dropped first, and the bypass counts only if they
+//            are gone.
 //   Windows  FILE_FLAG_NO_BUFFERING, with the same alignment requirements as
 //            O_DIRECT.
 //
@@ -30,6 +32,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 #if defined(_WIN32)
 #  ifndef WIN32_LEAN_AND_MEAN
@@ -42,6 +45,10 @@
 #else
 #  include <fcntl.h>
 #  include <unistd.h>
+#  if defined(__APPLE__)
+#    include <sys/mman.h>
+#    include <sys/stat.h>
+#  endif
 #endif
 
 namespace ppe {
@@ -114,6 +121,35 @@ inline bool sync_file(const std::string& path) {
 #endif
 }
 
+/// Share of a file's pages that are in memory, 0 to 1, or -1 when not known, which
+/// is always so outside macOS. With `drop`, asks the system to discard them first.
+/// Write the file out (sync_file) before dropping.
+inline double cached_share([[maybe_unused]] const file_handle& f, [[maybe_unused]] bool drop) {
+#if defined(__APPLE__)
+    const int fd = f.fd;
+    struct stat st {};
+    if (::fstat(fd, &st) != 0) return -1.0;
+    if (st.st_size == 0) return 0.0;
+    const std::size_t bytes = static_cast<std::size_t>(st.st_size);
+    void* m = ::mmap(nullptr, bytes, PROT_READ, MAP_SHARED, fd, 0);
+    if (m == MAP_FAILED) return -1.0;
+    double share = -1.0;
+    if (!drop || ::msync(m, bytes, MS_INVALIDATE) == 0) {
+        const std::size_t page = static_cast<std::size_t>(::getpagesize());
+        std::vector<char> in_memory((bytes + page - 1) / page);
+        if (::mincore(m, bytes, in_memory.data()) == 0) {
+            std::size_t n = 0;
+            for (const char c : in_memory) n += (c & MINCORE_INCORE) != 0 ? 1 : 0;
+            share = static_cast<double>(n) / static_cast<double>(in_memory.size());
+        }
+    }
+    ::munmap(m, bytes);
+    return share;
+#else
+    return -1.0;
+#endif
+}
+
 /// Open for reading, trying to bypass the cache. Never fails merely because the
 /// bypass is unavailable: it falls back to buffered and records why.
 inline file_handle open_for_read(const std::string& path, bool want_direct) {
@@ -139,12 +175,16 @@ inline file_handle open_for_read(const std::string& path, bool want_direct) {
 #elif defined(__APPLE__)
     f.fd = ::open(path.c_str(), O_RDONLY);
     if (f.fd >= 0 && want_direct) {
-        if (::fcntl(f.fd, F_NOCACHE, 1) == 0) {
+        const double cached = cached_share(f, true);
+        if (cached < 0.0 || cached > 0.01) {
+            f.note = "the file's cached pages could not be dropped; reads may come from memory";
+        } else if (::fcntl(f.fd, F_NOCACHE, 1) == 0) {
             f.direct_io = true;
             f.mode = "F_NOCACHE";
             return f;
+        } else {
+            f.note = "F_NOCACHE rejected; using buffered reads";
         }
-        f.note = "F_NOCACHE rejected; using buffered reads";
     }
     f.mode = "buffered";
     return f;
