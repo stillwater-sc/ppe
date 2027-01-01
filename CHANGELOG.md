@@ -132,6 +132,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `app_layer_bandwidth` measures the memory and not its own loops (#62). Reads and writes
+  use explicit vectors, so L1 on an i7-12700K reads at 313 GB/s where the program used to
+  show 79 to 162. Samples are longer, because two Ryzens need 8 ms to reach full memory speed.
+  The all-core column adds up the threads' rates, and is left out with the reason when
+  each thread's share of a cache would fit in the level below. Results from older versions
+  are too low; the published ones are measured again.
 - `tool_topology --ascii --devices` lists AMD and Intel GPUs on Windows, through DXGI
   (#52). An empty list no longer says "no GPU on this machine": it says that nothing was
   detected, and where it looked. Sizes of 1 GiB and more are shown in GiB.

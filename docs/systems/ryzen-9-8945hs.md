@@ -75,29 +75,30 @@ tool's own column is higher, because under WSL2 it falls back to the claimed one
 
 | layer | read GB/s | read B/cycle | write GB/s | copy GB/s |
 |---|---:|---:|---:|---:|
-| L1d (16 KiB) | 118.7 | 23.2 | 81.1 | 290.6 |
-| L2 (512 KiB) | 108.7 | 21.3 | 63-76 | 135.0 |
-| L3 (8 MiB) | 104.2 | 20.4 | 46.3 | 64.2 |
-| DRAM (64 MiB) | 31.2 | 6.1 | 10.1 | 29.4 |
+| L1d (16 KiB) | 284 | 55.5 | 163 | 294 |
+| L2 (512 KiB) | 161 | 31.4 | 157 | 137 |
+| L3 (8 MiB) | 136 | 26.6 | 134 | 70.7 |
+| DRAM (64 MiB) | 40.1 | 7.8 | 33.0 | 31.0 |
 
-L2 write did not settle: its samples spread by up to 21% within a run, so the table gives the
-range. Write and copy count the bytes the program moved (STREAM convention).
+Write and copy count the bytes the program moved (STREAM convention). The DRAM read row did not
+settle within a run: its first samples are slower, because the memory takes about 8 ms of traffic to
+reach full speed.
 
-Read bandwidth with eight threads, one per core, over three runs:
+Read bandwidth with one thread per core, over three runs. Eight threads would not measure L3: each
+one's share fits in its own L2.
 
-| layer | 8 cores, GB/s | one core, GB/s |
-|---|---:|---:|
-| L1d | 407-449 | 118.7 |
-| L2 | 401-747 | 108.7 |
-| L3 | 349-449 | 104.2 |
-| DRAM | 48.5-51.1 | 31.2 |
+| layer | threads | together, GB/s | one core, GB/s |
+|---|---:|---:|---:|
+| L1d | 8 | 1920-1960 | 284 |
+| L2 | 8 | 1020-1060 | 161 |
+| L3 | 4 | 394-511 | 136 |
+| DRAM | 8 | 59.0-59.7 | 40.1 |
 
-**DRAM is the shared limit:** eight cores read only about 1.6x as fast as one.
-The cache rows vary too much between runs to be more than a rough guide.
+**DRAM is the shared limit:** eight cores read only about 1.5x as fast as one, and write more
+slowly than one (26.7 GB/s against 33.0). The cause of the slower writes is not known.
 
-DRAM write is 10.1 GB/s here against 17.9 on the Ryzen 7 machine, and L3 write 46
-against 58, although its cache reads are faster. Both
-differences repeat in every run. The cause is not known.
+These figures are from January 1, 2027. Older results from this program are lower, because its loops
+were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.md).
 
 ## Roofline, one pinned core
 
