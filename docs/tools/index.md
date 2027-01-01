@@ -6,7 +6,7 @@ real run.
 
 | I want to know | Tool |
 |---|---|
-| What this machine is: cores, clusters, caches, GPUs | [`tool_topology`](topology.md) |
+| What this machine is: cores, clusters, caches, GPUs, NPUs | [`tool_topology`](topology.md) |
 | Latency and bandwidth at every working-set size | [`app_memory_hierarchy`](memory-hierarchy.md) |
 | Where a program's time went, and who called what | [`--profile` and speedscope](profiling.md) |
 | The bandwidth of L1, L2, L3 and DRAM, as four numbers | [`app_layer_bandwidth`](layer-bandwidth.md) |

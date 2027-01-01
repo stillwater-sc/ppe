@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Roofline graphs with measured operators for all six machines, on their system pages and in the
   machine balance study. The synthetic kernel comes within 11% of the calculated peak on every core,
   and Zen 4 and the i7's performance core exceed it by adding beside their FMAs.
+- `tool_topology --ascii --devices` lists Qualcomm's Adreno GPU and Hexagon NPU on Linux (#73).
+  On an IQ-8275 it shows the GPU's model, clock and on-chip memory, and the NPU's version, vector
+  units and tightly coupled memory. NPUs are a new kind of device. Those of other makers are
+  not detected yet.
 - System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275), a Mac mini (Apple M2) and the
   Jetson Orin Nano (#68, #69), with topology, clocks, memory hierarchy, roofline, blocking,
   storage and loopback network.

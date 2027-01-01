@@ -195,7 +195,7 @@ Two connections are the best. More bring the total down again.
 
 `tool_topology --devices` reports none, because it does not look for GPUs on macOS
 ([#9](https://github.com/stillwater-sc/ppe/issues/9)). macOS itself lists a 10-core GPU. The Neural
-Engine is not looked for either: PPE has no NPU detection.
+Engine is not looked for either: PPE finds only Qualcomm's NPUs.
 
 ## Environment caveats
 

@@ -33,7 +33,10 @@ fixed matrix unit with programmable cores.
 
 - **CPU:** the Linux `sysfs` tree gives cores, threads, cache sizes, and which cores share
   each cache. Windows and macOS have equivalents. Cores that share one L2 form a cluster.
-- **GPU:** the kernel's DRM list and the CUDA driver on Linux, DXGI and CUDA on Windows.
+- **GPU:** the kernel's DRM list, the CUDA driver and, for Qualcomm, the device tree on Linux.
+  DXGI and CUDA on Windows.
+- **NPU:** Qualcomm's only. Linux lists the chip's compute DSP, and Qualcomm's FastRPC library
+  gives its attributes.
 - **KPU:** a kpu-sim system configuration, because KPUs exist today as a simulator and
   RTL.
 
@@ -42,8 +45,8 @@ fixed matrix unit with programmable cores.
 ./build-release/tools/tool_topology --ascii --devices --kpu-config path/to/system.json
 ```
 
-The tool has no detection for DSPs, NPUs or TPUs. Nor does it classify an engine: it
-reports a CPU, GPU or KPU because it looked in a place that lists only that kind. The
+The tool has no detection for DSPs, TPUs or other makers' NPUs. Nor does it classify an engine: it
+reports a CPU, GPU, NPU or KPU because it looked in a place that lists only that kind. The
 last column of the results is our reading of the table above.
 
 ## Results
@@ -57,8 +60,14 @@ last column of the results is our reading of the table above.
 | Jetson | CPU: 6 identical cores | sysfs | yes |
 | Jetson | NVIDIA Orin GPU, 8 streaming multiprocessors | CUDA driver | yes |
 | VENTUNO Q | CPU: 4 Cortex-A78C, 4 Cortex-A55 cores | sysfs, and a table for the cache sizes | yes |
+| VENTUNO Q | Qualcomm Adreno 623 GPU | device tree, `msm` driver | yes |
+| VENTUNO Q | Qualcomm Hexagon V75 NPU, 4 vector units of 1024 bits | device tree, FastRPC library | yes, with a matrix unit |
 | Mac mini | CPU: 4 performance cores, 4 efficiency cores | sysctl | yes |
 | Simulated edge system | KPU: one 8x8 systolic array, fp16 | kpu-sim configuration | no |
+
+The VENTUNO Q's GPU and NPU were added after the other rows. They come from the version of the tool
+that first detects them ([#73](https://github.com/stillwater-sc/ppe/issues/73)), which is later than
+the builds listed in the [method](index.md).
 
 The CPUs are organized differently:
 
@@ -79,12 +88,10 @@ the tool: L2 and L3 from Qualcomm's documentation, and L1 from a latency measure
 
 Several engines were missed:
 
-- **The Ryzens' NPU.** Windows lists one on both machines. The tool does not look for NPUs.
+- **The Ryzens' NPU.** Windows lists one on both machines. The tool does not look for AMD's.
 - **The Ryzens' GPU under WSL2.** Linux there does not list it, and the tool reports "none
   detected" together with the places it searched.
-- **The VENTUNO Q's GPU and NPU,** an Adreno 623 and a Hexagon. Linux lists a graphics device,
-  but the tool does not recognize it.
-- **The Mac mini's GPU and NPU.** The tool does not look for GPUs on macOS, and says so.
+- **The Mac mini's GPU and NPU.** The tool looks for neither on macOS, and says so.
 
 ## Conclusions
 
@@ -100,5 +107,5 @@ Several engines were missed:
 
 - All sizes and counts on this page are claims by the operating system, a driver or a
   configuration file. Study 2 tests the cache sizes.
-- DSPs, NPUs and TPUs are not detected.
-- No GPU or KPU was measured.
+- DSPs, TPUs and the NPUs of other makers than Qualcomm are not detected.
+- No GPU, NPU or KPU was measured.
