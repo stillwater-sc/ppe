@@ -7,9 +7,10 @@
 Determine the highest arithmetic rate of one core, and how much arithmetic a kernel has to
 do per byte of data before memory stops being its limit.
 
-That second number, the machine balance, tells you which optimization can help. Below it, a
-kernel waits for memory, and only moving less data makes it faster. Above it, the
-arithmetic is the limit, and better use of vector instructions pays off.
+That second number, the machine balance, tells you which optimization can help. Below it,
+memory sets the upper bound, so the largest gains come from moving less data. Above it, the
+arithmetic does, and better use of vector instructions pays off. This is an estimate from a model.
+Only a measurement of the kernel itself shows what limits it.
 
 ## Method
 
@@ -72,8 +73,9 @@ memory holds it to between 4% and 11% of the peak.
 
 ## Conclusions
 
-1. Kernels that do less than about one operation per byte are limited by memory on every core
-   here. Wider vectors or more FMA units do not help them. Only moving less data does.
+1. Kernels that do less than about one operation per byte have memory as their upper bound
+   on every core here. Wider vectors or more FMA units do not raise that bound. Moving less data
+   does.
 2. The i7's performance core needs the most arithmetic per byte, 3.2 operations, because its peak
    is high and its measured one-core bandwidth is not. It gains most from keeping data in the
    caches.

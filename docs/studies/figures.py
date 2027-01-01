@@ -200,7 +200,8 @@ def storage():
 
 
 def network():
-    # The 64 KiB rows belong to the connection sweep, which moves other amounts of data.
+    # The 64 KiB rows come from the connection sweep. It times separate sender threads from
+    # their common start to the last join, so they do not belong on the message-size curve.
     d = [r for r in rows("network-loopback") if r["message_bytes"] != "65536"]
     names = {"i7-12700K P-core": "i7-12700K", "Ryzen 7 8845HS": "Ryzen 7 (WSL2)",
              "Ryzen 9 8945HS": "Ryzen 9 (WSL2)", "Jetson Orin Nano": "Jetson Orin Nano"}

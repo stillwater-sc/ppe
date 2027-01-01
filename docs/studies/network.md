@@ -38,7 +38,8 @@ there describe the network stack of a virtual machine.
 ![Round trip and stream bandwidth against message size on four machines](../img/studies/network.svg)
 
 *Figure 1. Round trip (left) and one-way stream (right) over loopback. Lines are medians of
-three runs, and bands show the range.*
+three runs, and bands show the range. The 64 KiB streams of Table 1 are not drawn: the connection
+test times them differently, with separate sender threads.*
 
 | Machine | Round trip, 64 B | Round trip, 256 KiB | 1 connection | 8 connections | 16 connections |
 |---|---|---|---|---|---|
@@ -68,9 +69,9 @@ of these processors has.
 1. Combine small messages. Sending 4 KiB costs about the same as sending 64 bytes.
 2. Use several connections for bulk transfers on one host, but no more than about eight on these
    machines.
-3. TCP between two programs on one host costs 10 to 60 us per round trip. That is the time of a
-   hundred or more main-memory accesses, so programs that exchange small pieces of data often should share
-   memory instead.
+3. TCP between two programs on one host costs 10 to 65 us per round trip for messages up
+   to 4 KiB. That is the time of a hundred or more main-memory accesses, so programs that often
+   exchange small pieces of data should share memory instead.
 
 ## Limitations
 

@@ -47,8 +47,8 @@ taskset -c 4 ./build-release/applications/app_blocking_study --size 2048
 
 ![Speed relative to unblocked against tile size, for n = 1024 and n = 2048](../img/studies/blocking.svg)
 
-*Figure 1. Speed of each tile size relative to no blocking (dashed line), median of three
-runs.*
+*Figure 1. Median speed of each tile size divided by the median speed without blocking (dashed
+line), three runs each.*
 
 | n | Machine | L1 tile | L2 tile | L3 tile | Fastest tile | No blocking | Gain |
 |---|---|---|---|---|---|---|---|
@@ -86,14 +86,15 @@ whether a derived tile is among the best, not whether blocking helps.
 ## Conclusions
 
 1. **The hypothesis holds for L2 on the three PCs with the larger matrices.** It fails for L1 and
-   L3, and for the smaller matrices.
+   L3 there. With the smaller matrices it fails on the Ryzens and the Jetson. On the i7 that case
+   is undecided, because the ranges of the L2 tile and the fastest tile overlap.
 2. **A practical rule for this kernel on the PCs:** derive the tile from L2 for matrices
    several times larger than L3. At the 24 MiB measured here, do not block at all.
 3. **The detected sizes give a good starting point, not a final answer.** Nothing in them predicted
    that the Jetson would not gain.
-4. **The kernel is far from the machine's limit.** Its best speeds are 18% to 23% of the one-core
-   peaks in [Study 4](machine-balance.md). Blocking is only the first of the optimizations a fast
-   matrix multiplication needs.
+4. **The kernel is far from the machine's limit.** Its best blocked speeds are 20% to 25% of the
+   one-core peaks in [Study 4](machine-balance.md). Blocking is only the first of the
+   optimizations a fast matrix multiplication needs.
 
 ## Limitations
 
