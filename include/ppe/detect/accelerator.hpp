@@ -34,6 +34,7 @@
 #include <ppe/json.hpp>
 #include <ppe/platform.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -468,7 +469,8 @@ inline accelerator adreno_gpu(const platform_device& d, const adreno_params& p) 
     }
     a.note = p.chip_id != 0
                  ? "the driver does not publish the shader-core count"
-                 : "on-chip memory not read: needs the msm driver and access to /dev/dri/renderD*";
+                 : "on-chip memory not read: needs the msm driver, access to "
+                   "/dev/dri/renderD* and a single GPU";
     return a;
 }
 
@@ -628,9 +630,13 @@ inline hexagon_caps read_hexagon_caps(int domain) {
 
 inline std::vector<accelerator> accelerators_from_qcom() {
     std::vector<accelerator> out;
-    for (const platform_device& d : qcom_platform_devices()) {
+    const std::vector<platform_device> devices = qcom_platform_devices();
+    // A render node does not say which GPU it drives: on an IQ-8275 its device link
+    // leads to the display controller. So with two GPUs the driver is not asked.
+    const auto gpus = std::count_if(devices.begin(), devices.end(), is_adreno);
+    for (const platform_device& d : devices) {
         if (is_adreno(d)) {
-            out.push_back(adreno_gpu(d, read_adreno_params()));
+            out.push_back(adreno_gpu(d, gpus == 1 ? read_adreno_params() : adreno_params{}));
         } else if (const int domain = compute_dsp_domain(d); domain >= 0) {
             const std::string state = remoteproc_state(d);
             const hexagon_caps caps =
