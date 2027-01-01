@@ -1,5 +1,5 @@
 // test_accelerators -- the GPUs taken from a DXGI listing, the empty report (#52),
-// and the clocks of an NVIDIA GPU (#71).
+// the clocks of an NVIDIA GPU (#71), and a Qualcomm GPU and NPU (#73).
 //
 // The listing below is what a Ryzen 7 8845HS with a Radeon 780M returned. Using it
 // as data checks the selection on every platform, whatever GPU the runner has.
@@ -104,6 +104,74 @@ int main() {
         ppe::detect::apply_cuda_clocks({2000000.0, 10000000.0, 256.0, false}, 0.0, discrete);
     expect_true("a discrete GPU keeps its clock and bandwidth",
                 discrete.clock_mhz == 2000.0 && discrete_bw > 639.9 && discrete_bw < 640.1);
+
+    // What an Arduino VENTUNO Q (Qualcomm IQ-8275) returned.
+    std::printf("\nQualcomm:\n");
+    const fs::path soc = "test_accelerators_platform";
+    fs::remove_all(soc);
+    const auto device = [&soc](const char* name, const char* uevent) {
+        fs::create_directories(soc / name);
+        std::ofstream(soc / name / "uevent") << uevent;
+        return soc / name;
+    };
+    expect_true("no platform devices: nothing",
+                ppe::detect::qcom_platform_devices(soc.string()).empty());
+    fs::path dir = device("3d00000.gpu",
+                          "DRIVER=adreno\nOF_NAME=gpu\nOF_COMPATIBLE_0=qcom,adreno-623.0\n"
+                          "OF_COMPATIBLE_1=qcom,adreno\nOF_COMPATIBLE_N=2\n");
+    fs::create_directories(dir / "devfreq" / "3d00000.gpu");
+    std::ofstream(dir / "devfreq" / "3d00000.gpu" / "max_freq") << "877000000\n";
+    dir = device("26300000.remoteproc",
+                 "OF_COMPATIBLE_0=qcom,qcs8300-cdsp-pas\nOF_COMPATIBLE_N=1\n");
+    fs::create_directories(dir / "remoteproc" / "remoteproc2");
+    std::ofstream(dir / "remoteproc" / "remoteproc2" / "state") << "running\n";
+    device("3000000.remoteproc", "OF_COMPATIBLE_0=qcom,qcs8300-adsp-pas\nOF_COMPATIBLE_N=1\n");
+    device("20c00000.remoteproc",
+           "OF_COMPATIBLE_0=qcom,qcs8300-gpdsp-pas\nOF_COMPATIBLE_N=1\n");
+    device("serial8250", "DRIVER=serial8250\n");
+
+    const auto devices = ppe::detect::qcom_platform_devices(soc.string());
+    expect_true("only Qualcomm's devices are kept", devices.size() == 4);
+    std::vector<ppe::accelerator> found;
+    int dsps = 0;
+    for (const ppe::detect::platform_device& d : devices) {
+        if (ppe::detect::is_adreno(d)) {
+            found.push_back(ppe::detect::adreno_gpu(d, {0x6020300, 524288}));
+            const ppe::accelerator bare = ppe::detect::adreno_gpu(d, {});
+            expect_true("without the driver's answer it has a name and a clock",
+                        bare.name == "Qualcomm Adreno 623" && bare.clock_mhz == 877.0 &&
+                            bare.memory.empty() && bare.source == "devicetree");
+        } else if (ppe::detect::compute_dsp_domain(d) >= 0) {
+            ++dsps;
+            expect_true("the compute DSP's domain and state",
+                        ppe::detect::compute_dsp_domain(d) == 3 &&
+                            ppe::detect::remoteproc_state(d) == "running");
+        }
+    }
+    fs::remove_all(soc);
+    expect_true("the audio and general-purpose DSPs are not NPUs", dsps == 1);
+    expect_true("the GPU: name, chip, clock and on-chip memory",
+                found.size() == 1 && found[0].name == "Qualcomm Adreno 623" &&
+                    found[0].capability == "chip 6.2.3.0" && found[0].clock_mhz == 877.0 &&
+                    found[0].memory.size() == 1 && found[0].memory[0].bytes == 524288);
+    expect_true("a compatible name with a chip id gives no model",
+                ppe::detect::adreno_gpu({{}, {"qcom,adreno-43050a01", "qcom,adreno"}}, {}).name ==
+                    "Qualcomm Adreno");
+    const auto npu = ppe::detect::hexagon_npu("running", {0x8d75, 4, 8388608, 1});
+    expect_true("the NPU: version, vector units and memory",
+                npu.size() == 1 && npu[0].kind == ppe::device_kind::npu &&
+                    npu[0].capability == "Hexagon V75" && npu[0].compute.size() == 1 &&
+                    npu[0].compute[0].count == 4 && npu[0].memory.size() == 1 &&
+                    npu[0].memory[0].bytes == 8388608 && npu[0].clock_mhz == 0.0);
+    expect_true("the report calls it an NPU",
+                ppe::report::accelerators_to_ascii(npu).find("[NPU] Qualcomm Hexagon NPU") !=
+                    std::string::npos);
+    const auto unread = ppe::detect::hexagon_npu("offline", {});
+    expect_true("one that is not running is listed without attributes",
+                unread.size() == 1 && unread[0].compute.empty() && unread[0].memory.empty() &&
+                    unread[0].note.find("offline") != std::string::npos);
+    expect_true("a compute DSP without a matrix unit is not an NPU",
+                ppe::detect::hexagon_npu("running", {0xc766, 2, 0, 0}).empty());
 
     std::printf("\nnothing detected:\n");
     const std::string none = ppe::report::accelerators_to_ascii({});

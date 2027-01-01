@@ -52,6 +52,8 @@
 // tools/lint/platform_includes.py.
 #if defined(__linux__) || defined(__APPLE__)
 #  include <dlfcn.h>
+#  include <fcntl.h>
+#  include <sys/ioctl.h>
 #  include <unistd.h>
 #elif defined(_WIN32)
 #  ifndef WIN32_LEAN_AND_MEAN
@@ -88,7 +90,7 @@ struct accelerator {
     device_kind kind = device_kind::gpu;
     std::string vendor;
     std::string name;
-    std::string source;          ///< "drm", "dxgi", "cuda", "kpu-config"
+    std::string source;          ///< "drm", "dxgi", "cuda", "msm", "fastrpc", ...
 
     /// PCI ids, when the device sits on a bus. 0 for a simulated KPU.
     std::uint16_t pci_vendor = 0;
@@ -370,6 +372,266 @@ inline std::vector<accelerator> gpus_from_drm() {
             }
         }
         out.push_back(std::move(a));
+    }
+    return out;
+}
+
+#endif  // __linux__
+
+// ---------------------------------------------------------------------------
+// Qualcomm, whose GPU and NPU are platform devices and not on a PCI bus
+// ---------------------------------------------------------------------------
+// Linux describes both in the device tree. What the drivers add is read at run
+// time. The interpretation sits outside the platform guard, so it is tested with
+// recorded values on every platform (tests/accelerators.cpp).
+
+/// A platform device and the device-tree names it goes by, most specific first.
+struct platform_device {
+    std::filesystem::path path;
+    std::vector<std::string> compatible;
+};
+
+/// Every platform device with a Qualcomm name.
+inline std::vector<platform_device> qcom_platform_devices(
+    const std::string& root = "/sys/bus/platform/devices") {
+    std::vector<platform_device> out;
+    std::error_code ec;
+    std::filesystem::directory_iterator it(root, ec);
+    for (; !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        platform_device d;
+        d.path = it->path();
+        std::ifstream uevent(d.path / "uevent");
+        for (std::string line; std::getline(uevent, line);) {
+            // OF_COMPATIBLE_0=qcom,adreno-623.0 ... but also OF_COMPATIBLE_N=2
+            if (line.rfind("OF_COMPATIBLE_", 0) != 0) continue;
+            const std::string name = line.substr(line.find('=') + 1);
+            if (name.rfind("qcom,", 0) == 0) d.compatible.push_back(name);
+        }
+        if (!d.compatible.empty()) out.push_back(std::move(d));
+    }
+    return out;
+}
+
+/// What the msm driver says about an Adreno. 0 = not read.
+struct adreno_params {
+    std::uint64_t chip_id = 0;
+    std::uint64_t gmem_bytes = 0;   ///< on-chip memory the GPU renders tiles in
+};
+
+inline bool is_adreno(const platform_device& d) {
+    for (const std::string& c : d.compatible) {
+        if (c == "qcom,adreno") return true;
+    }
+    return false;
+}
+
+inline accelerator adreno_gpu(const platform_device& d, const adreno_params& p) {
+    accelerator a;
+    a.kind = device_kind::gpu;
+    a.vendor = "Qualcomm";
+    a.source = p.chip_id != 0 ? "msm" : "devicetree";
+    a.name = "Qualcomm Adreno";
+
+    // "qcom,adreno-623.0" holds the model. Newer parts have a chip id there instead,
+    // "qcom,adreno-43050a01", which does not give the model.
+    const std::string prefix = "qcom,adreno-";
+    for (const std::string& c : d.compatible) {
+        const std::size_t dot = c.find('.');
+        if (c.rfind(prefix, 0) == 0 && dot != std::string::npos) {
+            a.name += " " + c.substr(prefix.size(), dot - prefix.size());
+            break;
+        }
+    }
+    if (p.chip_id != 0) {
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "chip %u.%u.%u.%u",
+                      static_cast<unsigned>((p.chip_id >> 24) & 0xFF),
+                      static_cast<unsigned>((p.chip_id >> 16) & 0xFF),
+                      static_cast<unsigned>((p.chip_id >> 8) & 0xFF),
+                      static_cast<unsigned>(p.chip_id & 0xFF));
+        a.capability = buf;
+    }
+
+    std::error_code ec;
+    std::filesystem::directory_iterator it(d.path / "devfreq", ec);
+    for (; !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        std::ifstream max_freq(it->path() / "max_freq");
+        double hz = 0.0;
+        if (max_freq >> hz && hz > 0.0) a.clock_mhz = hz / 1e6;
+    }
+    if (p.gmem_bytes > 0) {
+        accel_memory_level m;
+        m.name = "GMEM";
+        m.bytes = static_cast<std::size_t>(p.gmem_bytes);
+        m.instances = 1;
+        a.memory.push_back(std::move(m));
+    }
+    a.note = p.chip_id != 0
+                 ? "the driver does not publish the shader-core count"
+                 : "on-chip memory not read: needs the msm driver and access to /dev/dri/renderD*";
+    return a;
+}
+
+/// What Qualcomm's FastRPC library says about a DSP. 0 = not read.
+struct hexagon_caps {
+    std::uint32_t arch = 0;          ///< the version is in the low byte: 0x75 is V75
+    std::uint32_t hvx_128b = 0;      ///< vector units of 128 bytes
+    std::uint32_t vtcm_page = 0;     ///< bytes of tightly coupled memory per block
+    std::uint32_t vtcm_count = 0;
+};
+
+/// The FastRPC domain of a compute DSP, or -1 for any other device.
+///
+/// Qualcomm's NPU is the compute DSP, "cdsp". The audio, sensor and general-purpose
+/// DSPs are Hexagon processors too, and are not NPUs.
+inline int compute_dsp_domain(const platform_device& d) {
+    for (const std::string& c : d.compatible) {
+        if (c.find("-cdsp1-") != std::string::npos) return 4;
+        if (c.find("-cdsp-") != std::string::npos || c.find("-cdsp0-") != std::string::npos) {
+            return 3;
+        }
+    }
+    return -1;
+}
+
+/// "running", "offline", ... or empty when Linux does not manage the processor.
+inline std::string remoteproc_state(const platform_device& d) {
+    std::error_code ec;
+    std::filesystem::directory_iterator it(d.path / "remoteproc", ec);
+    for (; !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        std::ifstream in(it->path() / "state");
+        std::string state;
+        if (in >> state) return state;
+    }
+    return {};
+}
+
+/// The NPU, or nothing when the compute DSP is one without a matrix unit. Those came
+/// with Hexagon V68, so an older one is a vector DSP.
+inline std::vector<accelerator> hexagon_npu(const std::string& state, const hexagon_caps& c) {
+    const unsigned version = c.arch & 0xFFu;
+    if (version != 0 && version < 0x68) return {};
+
+    accelerator a;
+    a.kind = device_kind::npu;
+    a.vendor = "Qualcomm";
+    a.name = "Qualcomm Hexagon NPU";
+    a.source = version != 0 ? "fastrpc" : "devicetree";
+    if (version != 0) {
+        char buf[24];
+        std::snprintf(buf, sizeof(buf), "Hexagon V%x", version);
+        a.capability = buf;
+    }
+    if (c.hvx_128b > 0) {
+        accel_compute v;
+        v.kind = "HVX units, 1024-bit";
+        v.count = c.hvx_128b;
+        a.compute.push_back(std::move(v));
+    }
+    const std::uint64_t vtcm = static_cast<std::uint64_t>(c.vtcm_page) * c.vtcm_count;
+    if (vtcm > 0) {
+        accel_memory_level m;
+        m.name = "VTCM";
+        m.bytes = static_cast<std::size_t>(vtcm);
+        m.instances = 1;
+        a.memory.push_back(std::move(m));
+    }
+    if (version != 0) {
+        a.note = "the clock and the size of the matrix unit are not published";
+    } else if (!state.empty() && state != "running") {
+        a.note = "the processor is " + state + ", so its attributes could not be read";
+    } else {
+        a.note = "attributes not read: needs Qualcomm's FastRPC library and access to "
+                 "/dev/fastrpc-cdsp";
+    }
+    return {a};
+}
+
+#if defined(__linux__)
+
+/// Ask the msm driver, through the first render node that belongs to it.
+inline adreno_params read_adreno_params() {
+    // From the kernel's drm.h and msm_drm.h, declared here so that no kernel or
+    // libdrm headers are needed. Both are part of Linux's stable interface.
+    struct drm_version {
+        int major, minor, patch;
+        std::size_t name_len;
+        char* name;
+        std::size_t date_len;
+        char* date;
+        std::size_t desc_len;
+        char* desc;
+    };
+    struct msm_param {
+        std::uint32_t pipe, param;
+        std::uint64_t value;
+        std::uint32_t len, pad;
+    };
+    adreno_params out;
+    for (int node = 128; node < 144; ++node) {
+        const int fd = ::open(("/dev/dri/renderD" + std::to_string(node)).c_str(),
+                              O_RDWR | O_CLOEXEC);
+        if (fd < 0) continue;
+        // The number of a driver's own request means something else to another
+        // driver, so the driver's name is checked first.
+        char name[16] = {};
+        drm_version v{};
+        v.name = name;
+        v.name_len = sizeof(name) - 1;
+        const bool msm = ::ioctl(fd, _IOWR('d', 0x00, drm_version), &v) == 0 &&
+                         std::string(name) == "msm";
+        const auto get = [fd](std::uint32_t param) -> std::uint64_t {
+            msm_param q{};
+            q.pipe = 0x10;  // MSM_PIPE_3D0
+            q.param = param;
+            return ::ioctl(fd, _IOWR('d', 0x40, msm_param), &q) == 0 ? q.value : 0;
+        };
+        if (msm) {
+            out.gmem_bytes = get(0x02);
+            out.chip_id = get(0x03);
+        }
+        ::close(fd);
+        if (msm) break;
+    }
+    return out;
+}
+
+/// Ask Qualcomm's FastRPC library, opened at run time as the CUDA driver is.
+inline hexagon_caps read_hexagon_caps(int domain) {
+    hexagon_caps out;
+    void* lib = ::dlopen("libcdsprpc.so.1", RTLD_LAZY | RTLD_LOCAL);
+    if (lib == nullptr) lib = ::dlopen("libcdsprpc.so", RTLD_LAZY | RTLD_LOCAL);
+    if (lib == nullptr) return out;
+    // The library is never closed: it may have started threads.
+    using control_t = int (*)(std::uint32_t, void*, std::uint32_t);
+    auto control = reinterpret_cast<control_t>(::dlsym(lib, "remote_handle_control"));
+    if (control == nullptr) return out;
+
+    // struct remote_dsp_capability and enum remote_dsp_attributes of remote.h.
+    const auto get = [&](std::uint32_t attribute) -> std::uint32_t {
+        struct { std::uint32_t domain, attribute, value; } q = {
+            static_cast<std::uint32_t>(domain), attribute, 0};
+        constexpr std::uint32_t kGetDspInfo = 2;  // DSPRPC_GET_DSP_INFO
+        return control(kGetDspInfo, &q, sizeof(q)) == 0 ? q.value : 0;
+    };
+    out.hvx_128b = get(3);
+    out.vtcm_page = get(4);
+    out.vtcm_count = get(5);
+    out.arch = get(6);
+    return out;
+}
+
+inline std::vector<accelerator> accelerators_from_qcom() {
+    std::vector<accelerator> out;
+    for (const platform_device& d : qcom_platform_devices()) {
+        if (is_adreno(d)) {
+            out.push_back(adreno_gpu(d, read_adreno_params()));
+        } else if (const int domain = compute_dsp_domain(d); domain >= 0) {
+            const std::string state = remoteproc_state(d);
+            const hexagon_caps caps =
+                state == "running" ? read_hexagon_caps(domain) : hexagon_caps{};
+            for (accelerator& a : hexagon_npu(state, caps)) out.push_back(std::move(a));
+        }
     }
     return out;
 }
@@ -805,9 +1067,18 @@ inline std::vector<accelerator> kpus_from_config(const std::string& path,
 /// found in these places", so a report has to name them.
 inline const char* gpu_sources_searched() {
 #if defined(__linux__)
-    return "DRM (/sys/class/drm) and the CUDA driver";
+    return "DRM (/sys/class/drm), the CUDA driver and the device tree (Qualcomm)";
 #elif defined(_WIN32)
     return "DXGI and the CUDA driver";
+#else
+    return "";
+#endif
+}
+
+/// The same for NPUs.
+inline const char* npu_sources_searched() {
+#if defined(__linux__)
+    return "the device tree (Qualcomm only)";
 #else
     return "";
 #endif
@@ -832,6 +1103,7 @@ inline std::vector<accelerator> detect_accelerators(const std::string& kpu_confi
         if (have_nvidia_runtime && a.pci_vendor == 0x10de) continue;
         out.push_back(std::move(a));
     }
+    for (accelerator& a : detect::accelerators_from_qcom()) out.push_back(std::move(a));
 #elif defined(_WIN32)
     for (accelerator& a : detect::gpus_from_dxgi_adapters(detect::read_dxgi_adapters())) {
         if (have_nvidia_runtime && a.pci_vendor == 0x10de) continue;

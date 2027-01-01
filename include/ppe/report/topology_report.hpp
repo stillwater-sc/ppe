@@ -215,6 +215,9 @@ inline std::string accelerators_to_ascii(const std::vector<accelerator>& devs) {
         s += "  none detected. This does not show that the machine has none.\n";
         s += where.empty() ? "  GPUs: detection is not implemented on this platform\n"
                            : "  GPUs: looked in " + where + "\n";
+        const std::string npus = npu_sources_searched();
+        s += npus.empty() ? "  NPUs: detection is not implemented on this platform\n"
+                          : "  NPUs: looked in " + npus + "\n";
         s += "  KPUs: no configuration supplied (--kpu-config or PPE_KPU_CONFIG)\n";
         return s;
     }

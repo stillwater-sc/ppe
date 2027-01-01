@@ -20,12 +20,13 @@
 namespace ppe {
 
 // Broad device class an attribute set describes.
-enum class device_kind { cpu, gpu, kpu };
+enum class device_kind { cpu, gpu, npu, kpu };
 
 inline const char* to_string(device_kind k) {
     switch (k) {
         case device_kind::cpu: return "CPU";
         case device_kind::gpu: return "GPU";
+        case device_kind::npu: return "NPU";
         case device_kind::kpu: return "KPU";
     }
     return "unknown";
