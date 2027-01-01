@@ -83,7 +83,19 @@ constexpr double kUnresolvedSpread = 0.20;
 /// and reported L1d read at 75.9 GB/s against L2 read at 78.2, which is not a
 /// hierarchy: it was measuring timer overhead at both levels. Repeating the
 /// kernel inside the timed region until it has moved this much fixes it.
-constexpr std::size_t kTrafficPerSample = 64u * 1024u * 1024u;
+///
+/// Memory needs it as well. On two Ryzens the first 8 ms or so of traffic ran at
+/// 31 GB/s and everything after at 43. Three samples of one 64 MiB pass, 2 ms
+/// each, all fell inside that ramp (#62).
+constexpr std::size_t kTrafficPerSample = 256u * 1024u * 1024u;
+
+/// Samples per row. The median of nine ignores up to four that were disturbed.
+constexpr std::size_t kSamples = 9;
+
+/// Shortest window for an aggregate row. It has to dwarf the time it takes to
+/// release and join the threads, which is part of it: with 64 MiB per thread the
+/// window was 0.5 ms, and an L3 row came out at less than half its value.
+constexpr double kAggregateSeconds = 0.05;
 
 /// Passes needed for one timed call to move kTrafficPerSample over `bytes`.
 std::size_t passes_for(std::size_t bytes) {
@@ -437,7 +449,6 @@ int main(int argc, char** argv) {
         const std::size_t n = l.working_set / sizeof(double);
         if (n < 64) continue;
 
-        const std::size_t reps = l.working_set > 8 * kMiB ? 3 : 5;
         // Each timed sample repeats the kernel until it has moved
         // kTrafficPerSample, so a small L1-resident buffer is not being timed
         // one sub-microsecond pass at a time.
@@ -468,10 +479,6 @@ int main(int argc, char** argv) {
             }
         }
 
-        // Same reasoning for the aggregate run, sized against its own
-        // per-thread working set.
-        const unsigned passes = static_cast<unsigned>(passes_for(agg_ws));
-
         struct { const char* label; kernel k; double bytes; } kernels[] = {
             {"read", kernel::read, static_cast<double>(l.working_set)},
             {"write", kernel::write, static_cast<double>(l.working_set)},
@@ -480,14 +487,23 @@ int main(int argc, char** argv) {
 
         for (const auto& kn : kernels) {
             ppe::timing t;
-            if (kn.k == kernel::read) t = read_pass(a, reps, inner);
-            else if (kn.k == kernel::write) t = write_pass(a, reps, inner);
-            else t = copy_pass(a, b, reps, inner);
+            if (kn.k == kernel::read) t = read_pass(a, kSamples, inner);
+            else if (kn.k == kernel::write) t = write_pass(a, kSamples, inner);
+            else t = copy_pass(a, b, kSamples, inner);
 
             const double gbs = to_gbs(t, kn.bytes * static_cast<double>(inner));
             const double bpc = clk.ghz > 0.0 ? gbs / clk.ghz : 0.0;
-            const double agg =
-                agg_valid ? aggregate_gbs(agg_ws, threads, kn.k, passes) : 0.0;
+
+            // The one-thread rate says how many passes fill the window. Threads
+            // that contend run slower, which only makes it longer.
+            double agg = 0.0;
+            if (agg_valid) {
+                const double pass_bytes =
+                    static_cast<double>(agg_ws) * (kn.k == kernel::copy ? 2.0 : 1.0);
+                const auto passes =
+                    static_cast<unsigned>(gbs * 1e9 * kAggregateSeconds / pass_bytes) + 1;
+                agg = aggregate_gbs(agg_ws, threads, kn.k, passes);
+            }
 
             print_row(l.name, kn.label, l.working_set, gbs, bpc, t.relative_spread(),
                       agg);
