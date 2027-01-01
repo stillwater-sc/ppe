@@ -16,9 +16,12 @@
 //                  MEASURED with cycle counters where the system allows it.
 //                  Otherwise the count is assumed to be 2 and the clock is the
 //                  OS's claim. See ppe/probe/fma.hpp and ppe/detect/clock.hpp.
-//   bandwidth      MEASURED, here, now, by the same streaming probe that
-//                  applications/memory_hierarchy uses, at a working set past the
+//   bandwidth      MEASURED, here, now, by the same vector loop that
+//                  applications/layer_bandwidth uses, at a working set past the
 //                  last-level cache.
+//
+// With --sweep it is tested: operators of increasing intensity run at a size for
+// each memory level, and each gives one measured point.
 //
 // A ridge point built from a modelled numerator and a measured denominator is
 // only as good as the model. --fma-units and --ghz replace its inputs where they
@@ -31,14 +34,23 @@
 #include <ppe/harness.hpp>
 #include <ppe/peak.hpp>
 #include <ppe/probe/fma.hpp>
+#include <ppe/probe/operators.hpp>
+#include <ppe/probe/stream.hpp>
 #include <ppe/platform.hpp>
 #include <ppe/provenance.hpp>
+#include <ppe/report/roofline_report.hpp>
 #include <ppe/version.hpp>
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -62,6 +74,11 @@ void print_help() {
         "      --fma-units N   FMA units per core (default: measured, or 2)\n"
         "      --ghz X         core clock (default: measured, or the OS's claim)\n"
         "      --mib N         working set for the bandwidth probe (default 128)\n"
+        "      --sweep         also run operators of increasing arithmetic intensity,\n"
+        "                      from a sum to a blocked matrix product, in each cache\n"
+        "                      and in DRAM; takes about half a minute\n"
+        "      --csv FILE      write the sweep as CSV (implies --sweep)\n"
+        "      --svg FILE      write the sweep as a graph (implies --sweep)\n"
         "      --json          emit the provenance record as JSON and exit\n"
         "\n"
         "The compute ceiling is a MODEL and the bandwidth is a MEASUREMENT. Pin\n"
@@ -71,32 +88,141 @@ void print_help() {
         ppe::version_string);
 }
 
-/// Streaming-read bandwidth at a working set past the last-level cache. Same
-/// probe as applications/memory_hierarchy, so the two agree by construction.
+/// Streaming-read bandwidth at a working set past the last-level cache, with the
+/// vector loop of applications/layer_bandwidth.
 double measure_bandwidth_gbs(std::size_t bytes) {
     const std::size_t n = bytes / sizeof(double);
     if (n < 64) return 0.0;
-
-    std::vector<double> a(n, 1.0);
+    const ppe::probe::stream_buffer a(n, 1.0);
     double sink = 0.0;
-
-    // Four independent accumulators: a single one serializes on the adder's
-    // latency and measures the FPU rather than memory.
-    const double seconds = ppe::time_median(
-        [&] {
-            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
-            for (std::size_t i = 0; i + 3 < n; i += 4) {
-                s0 += a[i];
-                s1 += a[i + 1];
-                s2 += a[i + 2];
-                s3 += a[i + 3];
-            }
-            sink += s0 + s1 + s2 + s3;
-        },
-        3);
-
+    const double seconds =
+        ppe::time_median([&] { sink += ppe::probe::stream_read(a.data(), n, 1); }, 5);
     keep(sink);
     return seconds > 0.0 ? static_cast<double>(bytes) / seconds / 1e9 : 0.0;
+}
+
+// ---------------------------------------------------------------------------
+// The operator sweep
+// ---------------------------------------------------------------------------
+
+struct target {
+    std::string name;
+    std::size_t bytes;   ///< working set
+};
+
+/// Half of each cache, and a working set four times the last one for DRAM. Half a
+/// cache has to be twice the level below, or that level serves part of it.
+std::vector<target> sweep_targets(const ppe::device_attributes& cpu) {
+    std::vector<target> out;
+    std::size_t below = 0, last = 0;
+    const std::pair<const char*, std::size_t> caches[] = {
+        {"L1", cpu.l1d_bytes}, {"L2", cpu.l2_bytes}, {"L3", cpu.l3_bytes}};
+    for (const auto& [name, bytes] : caches) {
+        if (bytes == 0) continue;
+        if (bytes / 2 >= 2 * below) out.push_back({name, bytes / 2});
+        below = last = bytes;
+    }
+    out.push_back({"DRAM", std::max<std::size_t>(128 * kMiB, 4 * last)});
+    return out;
+}
+
+/// Runs every operator at one working set and appends the points.
+void sweep_level(const target& t, std::size_t block_limit, ppe::report::roofline_data& d) {
+    using namespace ppe::probe;
+    double best_gbs = 0.0;
+
+    // `f` is repeated until one sample takes 10 ms; the point is the median of seven.
+    const auto run = [&](const char* op, std::size_t parameter, std::size_t bytes, op_count c,
+                         auto&& f) {
+        using clock = std::chrono::steady_clock;
+        std::size_t calls = 1;
+        const auto sample = [&] {
+            const auto t0 = clock::now();
+            for (std::size_t i = 0; i < calls; ++i) f();
+            return std::chrono::duration<double>(clock::now() - t0).count();
+        };
+        sample();
+        while (sample() < 0.01) calls *= 2;
+        std::vector<double> s(7);
+        for (double& x : s) x = sample() / static_cast<double>(calls);
+        std::sort(s.begin(), s.end());
+        ppe::report::roof_point p;
+        p.op = op;
+        p.parameter = parameter;
+        p.level = t.name;
+        p.working_set = bytes;
+        p.intensity = c.intensity();
+        p.rate = c.flops / s[3] / 1e9;
+        p.lowest = c.flops / s[6] / 1e9;
+        p.highest = c.flops / s[0] / 1e9;
+        d.points.push_back(p);
+        return c.bytes / s[3] / 1e9;
+    };
+
+    double sink = 0.0;
+    {
+        const std::size_t n = t.bytes / sizeof(double) / op_step * op_step;
+        const std::size_t half = n / 2 / op_step * op_step;
+        stream_buffer a(n, 1.0);
+        double* x = a.data();
+        // These three set the level's bandwidth. Reading is not always the fastest:
+        // several streams can keep more of the memory busy than one.
+        best_gbs = std::max(best_gbs, run("sum", 0, n * 8, count_fma(n, 0), [&] {
+            sink += op_fma(x, n, 0);
+            touch_memory(x);
+        }));
+        best_gbs = std::max(best_gbs, run("dot", 0, half * 16, count_dot(half), [&] {
+            sink += op_dot(x, x + half, half);
+            touch_memory(x);
+        }));
+        best_gbs = std::max(best_gbs, run("axpy", 0, half * 16, count_axpy(half), [&] {
+            op_axpy(x, x + half, 1e-9, half);
+        }));
+        for (std::size_t i = 0; i < n; ++i) x[i] = 1.0;
+        for (const std::size_t k : {1, 2, 4, 8, 16, 32, 64}) {
+            run("fma", k, n * 8, count_fma(n, k), [&] {
+                sink += op_fma(x, n, k);
+                touch_memory(x);
+            });
+        }
+        constexpr std::size_t cols = 480;   // 3.75 KiB a row; a multiple of every op_step
+        const std::size_t rows = n / cols;
+        stream_buffer v(cols, 1e-9), y(rows, 0.0);
+        run("gemv", 0, rows * cols * 8, count_gemv(rows, cols),
+            [&] { op_gemv(y.data(), x, v.data(), rows, cols); });
+        sink += y[0];
+        constexpr std::size_t width = 130;  // 128 inner points
+        const std::size_t lines = half / width;
+        if (lines > 2) {
+            run("stencil", 0, lines * width * 16, count_stencil(lines, width),
+                [&] { op_stencil(x, x + half, lines, width, 0.5, 0.125); });
+        }
+    }
+    {
+        std::size_t n = 2;
+        while (2 * n * 48 <= t.bytes) n *= 2;   // four arrays and the twiddle factors
+        stream_buffer x(4 * n, 1.0), wr, wi;
+        fft_twiddles(n, wr, wi);
+        run("fft", 0, n * 48, count_fft(n), [&] {
+            op_fft(n, x.data(), x.data() + n, x.data() + 2 * n, x.data() + 3 * n, wr.data(),
+                   wi.data());
+            touch_memory(x.data());
+        });
+        sink += x[0];
+    }
+    for (const std::size_t b : {24, 48, 96, 192}) {
+        const std::size_t side =
+            static_cast<std::size_t>(std::sqrt(static_cast<double>(t.bytes) / 24.0)) / b * b;
+        if (side == 0 || b * b * 8 > block_limit) continue;
+        stream_buffer m(3 * side * side, 1e-9), pack(b * b);
+        run("gemm", b, side * side * 24, count_gemm(side, b), [&] {
+            op_gemm(side, b, m.data(), m.data() + side * side, m.data() + 2 * side * side,
+                    pack.data());
+        });
+        sink += m.back();
+    }
+    keep(sink);
+    d.levels.push_back({t.name, best_gbs});
 }
 
 int parse_int(int argc, char** argv, std::string_view flag, int fallback) {
@@ -243,5 +369,49 @@ int main(int argc, char** argv) {
         fma_units, fma_override > 0 ? "given" : (fma.ok ? "measured" : "assumed"),
         ghz_override > 0.0 ? "given" : (clk.measured ? "measured" : "claimed"));
 
+    const char* csv = ppe::flag_value(argc, argv, "--csv");
+    const char* svg = ppe::flag_value(argc, argv, "--svg");
+    if (!ppe::has_flag(argc, argv, "--sweep") && csv == nullptr && svg == nullptr) return 0;
+
+    std::printf("\nOperator sweep, fp64, one thread\n");
+    ppe::report::roofline_data data;
+    data.title = prov.cpu.name;
+    data.peak_gflops = ppe::peak_gops<double>(model);
+    const std::size_t block_limit =
+        std::max(prov.cpu.l2_bytes / 2, static_cast<std::size_t>(128 * 1024));
+    for (const target& t : sweep_targets(prov.cpu)) sweep_level(t, block_limit, data);
+
+    std::printf("\n%-6s %12s\n", "level", "best GB/s");
+    for (const ppe::report::roof_level& l : data.levels) {
+        std::printf("%-6s %12.1f\n", l.name.c_str(), l.bandwidth_gbs);
+    }
+    std::printf("\n%-6s %-8s %5s %12s %10s %10s %10s\n", "level", "operator", "k, b",
+                "size KiB", "FLOP/byte", "GFLOP/s", "of bound");
+    for (const ppe::report::roof_point& p : data.points) {
+        double bound = data.peak_gflops;
+        for (const ppe::report::roof_level& l : data.levels) {
+            if (l.name == p.level) bound = std::min(bound, l.bandwidth_gbs * p.intensity);
+        }
+        std::printf("%-6s %-8s %5s %12zu %10.3f %10.2f %9.0f%%\n", p.level.c_str(), p.op.c_str(),
+                    p.parameter > 0 ? std::to_string(p.parameter).c_str() : "",
+                    p.working_set / 1024, p.intensity, p.rate, 100.0 * p.rate / bound);
+    }
+    const ppe::clock_reading after = ppe::best_clock();
+    if (after.measured) std::printf("\nclock after the sweep: %.3f GHz\n", after.ghz);
+    std::printf(
+        "\nk is the FMAs per element, b the block size. The bound is the lower of the\n"
+        "peak and bandwidth x intensity. Sums, dot products and AXPYs set the\n"
+        "bandwidth, so one of them is at 100%% by definition. More than 100%% of the\n"
+        "peak means that the core can do more than FMAs, or that its clock rose.\n");
+
+    const auto write = [](const char* path, const std::string& text) {
+        std::ofstream out(path);
+        out << text;
+        out.close();
+        if (!out) std::fprintf(stderr, "error: cannot write %s\n", path);
+        return !out.fail();
+    };
+    if (csv != nullptr && !write(csv, ppe::report::roofline_to_csv(data))) return 1;
+    if (svg != nullptr && !write(svg, ppe::report::roofline_to_svg(data))) return 1;
     return 0;
 }
