@@ -127,6 +127,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tool_topology --ascii --devices` lists AMD and Intel GPUs on Windows, through DXGI
+  (#52). An empty list no longer says "no GPU on this machine": it says that nothing was
+  detected, and where it looked. Sizes of 1 GiB and more are shown in GiB.
 - `app_storage_hierarchy` measures queue depth on Windows (#51). Its readers shared one
   file handle, and Windows runs the reads on such a handle one at a time. Each reader now
   has its own. A depth that could not be measured is reported as that, not as zero.

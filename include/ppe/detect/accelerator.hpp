@@ -10,7 +10,8 @@
 // and nothing else, and that must not change to detect a GPU. So:
 //
 //   * PCI enumeration (Linux /sys/class/drm) identifies a GPU with no vendor
-//     software at all -- the answer to "is there one, and whose".
+//     software at all -- the answer to "is there one, and whose". DXGI, which
+//     is part of Windows, answers the same question there.
 //   * The vendor runtime, if installed, is opened at RUN time with dlopen and
 //     called through hand-declared prototypes. No headers, no link dependency,
 //     and a machine without drivers reports "not detected" instead of failing
@@ -57,6 +58,7 @@
 #    define NOMINMAX
 #  endif
 #  include <windows.h>
+#  include <dxgi.h>
 #endif
 
 namespace ppe {
@@ -83,7 +85,7 @@ struct accelerator {
     device_kind kind = device_kind::gpu;
     std::string vendor;
     std::string name;
-    std::string source;          ///< "drm", "cuda", "kpu-config"
+    std::string source;          ///< "drm", "dxgi", "cuda", "kpu-config"
 
     /// PCI ids, when the device sits on a bus. 0 for a simulated KPU.
     std::uint16_t pci_vendor = 0;
@@ -126,10 +128,10 @@ inline const char* pci_vendor_name(std::uint16_t id) {
 // ---------------------------------------------------------------------------
 // Deliberately OUTSIDE the platform guard below. Parsing key/value text has no
 // platform dependency, and putting it behind #if __linux__ meant tests/kfd.cpp
-// -- the only verification this code has, since no machine in this project owns
-// an AMD GPU -- compiled on Linux alone and broke both Windows and both macOS
-// jobs. Portable logic belongs outside a platform guard; only the sysfs walk
-// that reads these files is Linux-specific.
+// -- the only verification this code has, since no machine in this project runs
+// an AMD GPU under native Linux -- compiled on Linux alone and broke both
+// Windows and both macOS jobs. Portable logic belongs outside a platform guard;
+// only the sysfs walk that reads these files is Linux-specific.
 
 /// The fields of a KFD topology node this reader consumes.
 struct kfd_node {
@@ -370,6 +372,116 @@ inline std::vector<accelerator> gpus_from_drm() {
 }
 
 #endif  // __linux__
+
+// ---------------------------------------------------------------------------
+// Windows, through DXGI
+// ---------------------------------------------------------------------------
+// The selection is portable and sits outside the platform guard, as the KFD
+// parser does, so it is tested on every platform (tests/accelerators.cpp).
+
+/// The fields of a DXGI_ADAPTER_DESC1 this reader consumes.
+struct dxgi_adapter {
+    std::string name;
+    std::uint32_t vendor = 0;            ///< PCI id, or an ACPI id above 0xFFFF
+    std::uint32_t device = 0;
+    std::uint64_t dedicated_bytes = 0;   ///< reserved for the GPU
+    std::uint64_t shared_bytes = 0;      ///< system memory it may use at most
+    bool software = false;               ///< DXGI_ADAPTER_FLAG_SOFTWARE
+};
+
+/// Vendor of a DXGI adapter. A GPU that is not on a PCI bus has an ACPI id: four
+/// characters, first one lowest, so Qualcomm's "QCOM" is 0x4D4F4351.
+inline std::string dxgi_vendor_name(std::uint32_t id) {
+    if (id <= 0xFFFFu) return pci_vendor_name(static_cast<std::uint16_t>(id));
+    std::string s;
+    for (int shift = 0; shift < 32; shift += 8) {
+        const char c = static_cast<char>((id >> shift) & 0xFFu);
+        if (c < ' ' || c > '~') return "unknown";
+        s += c;
+    }
+    return s == "QCOM" ? "Qualcomm" : s;
+}
+
+/// The hardware among the adapters Windows lists.
+///
+/// Windows always lists the Microsoft Basic Render Driver, which runs on the CPU.
+/// The software flag alone does not identify it: two Ryzen machines listed it
+/// twice, once WITHOUT the flag. So its PCI ids are checked too.
+inline std::vector<accelerator> gpus_from_dxgi_adapters(
+    const std::vector<dxgi_adapter>& adapters) {
+    std::vector<accelerator> out;
+    for (const dxgi_adapter& d : adapters) {
+        if (d.software || (d.vendor == 0x1414 && d.device == 0x8c)) continue;
+
+        accelerator a;
+        a.kind = device_kind::gpu;
+        a.source = "dxgi";
+        a.name = d.name;
+        a.vendor = dxgi_vendor_name(d.vendor);
+        if (d.vendor <= 0xFFFFu && d.device <= 0xFFFFu) {
+            a.pci_vendor = static_cast<std::uint16_t>(d.vendor);
+            a.pci_device = static_cast<std::uint16_t>(d.device);
+        }
+        a.total_memory_bytes = static_cast<std::size_t>(d.dedicated_bytes);
+        if (d.dedicated_bytes > 0) {
+            accel_memory_level m;
+            m.name = "dedicated";
+            m.bytes = static_cast<std::size_t>(d.dedicated_bytes);
+            m.instances = 1;
+            a.memory.push_back(std::move(m));
+        }
+        if (d.shared_bytes > 0) {
+            accel_memory_level m;
+            m.name = "shared, max";
+            m.bytes = static_cast<std::size_t>(d.shared_bytes);
+            m.instances = 1;
+            a.memory.push_back(std::move(m));
+        }
+        a.note = "DXGI does not publish the clock or the compute-unit count";
+        out.push_back(std::move(a));
+    }
+    return out;
+}
+
+#if defined(_WIN32)
+
+/// Every adapter DXGI lists, software ones included. Empty when DXGI is missing.
+inline std::vector<dxgi_adapter> read_dxgi_adapters() {
+    std::vector<dxgi_adapter> out;
+    HMODULE lib = ::LoadLibraryExA("dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (lib == nullptr) return out;
+
+    using create_t = HRESULT(WINAPI*)(REFIID, void**);
+    auto create = reinterpret_cast<create_t>(
+        reinterpret_cast<void*>(::GetProcAddress(lib, "CreateDXGIFactory1")));
+    IDXGIFactory1* factory = nullptr;
+    if (create != nullptr &&
+        SUCCEEDED(create(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
+        IDXGIAdapter1* adapter = nullptr;
+        for (UINT i = 0; SUCCEEDED(factory->EnumAdapters1(i, &adapter)); ++i) {
+            DXGI_ADAPTER_DESC1 d{};
+            if (SUCCEEDED(adapter->GetDesc1(&d))) {
+                dxgi_adapter a;
+                char name[4 * 128] = {};  // Description holds 128 UTF-16 units
+                ::WideCharToMultiByte(CP_UTF8, 0, d.Description, -1, name,
+                                      static_cast<int>(sizeof(name)) - 1, nullptr, nullptr);
+                a.name = name;
+                a.vendor = d.VendorId;
+                a.device = d.DeviceId;
+                a.dedicated_bytes = d.DedicatedVideoMemory;
+                a.shared_bytes = d.SharedSystemMemory;
+                a.software = (d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
+                out.push_back(std::move(a));
+            }
+            adapter->Release();
+        }
+        factory->Release();
+    }
+    ::FreeLibrary(lib);
+    return out;
+}
+
+#endif  // _WIN32
 
 // ---------------------------------------------------------------------------
 // NVIDIA, through the CUDA driver API loaded at runtime
@@ -633,6 +745,18 @@ inline std::vector<accelerator> kpus_from_config(const std::string& path,
 
 }  // namespace detect
 
+/// Where detect_accelerators() looks for GPUs here. An empty result means "not
+/// found in these places", so a report has to name them.
+inline const char* gpu_sources_searched() {
+#if defined(__linux__)
+    return "DRM (/sys/class/drm) and the CUDA driver";
+#elif defined(_WIN32)
+    return "DXGI and the CUDA driver";
+#else
+    return "";
+#endif
+}
+
 /// Detect every accelerator this machine exposes.
 ///
 /// `kpu_config` is a path to a kpu-sim system configuration; empty means no KPU
@@ -652,6 +776,13 @@ inline std::vector<accelerator> detect_accelerators(const std::string& kpu_confi
         if (have_nvidia_runtime && a.pci_vendor == 0x10de) continue;
         out.push_back(std::move(a));
     }
+#elif defined(_WIN32)
+    for (accelerator& a : detect::gpus_from_dxgi_adapters(detect::read_dxgi_adapters())) {
+        if (have_nvidia_runtime && a.pci_vendor == 0x10de) continue;
+        out.push_back(std::move(a));
+    }
+#else
+    (void)have_nvidia_runtime;
 #endif
 
     std::string path = kpu_config;

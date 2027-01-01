@@ -154,8 +154,20 @@ Eight connections at 64 KiB messages reached 11.6 GB/s, 6.0x one connection.
 
 ## Accelerators
 
-Windows lists a Radeon 780M GPU and an NPU. **PPE detects neither**, natively or
-in WSL2. `tool_topology` prints "no GPU on this machine" here, which is wrong.
+`tool_topology --ascii --devices`, native Windows:
+
+```
++-- [GPU] AMD Radeon 780M Graphics  (via dxgi)
+|      dedicated      3.911 GiB
+|      shared, max    13.89 GiB
+|      note: DXGI does not publish the clock or the compute-unit count
+```
+
+"Dedicated" is system memory set aside for the GPU, which has none of its own.
+
+- **Under WSL2 the GPU is not found.** It does not appear in `/sys/class/drm`, and the
+  tool reports "none detected" and where it looked.
+- **Windows also lists an NPU.** PPE has no NPU detection.
 
 ## Environment caveats
 

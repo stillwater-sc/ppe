@@ -286,6 +286,9 @@ attempts. Running unpinned across all 20 CPUs reproduced it every time.
 
 ### GPU and KPU
 
+**An empty list means "not found", and the report says where it looked.** Under
+WSL2, for example, a GPU that Windows lists does not appear in `/sys/class/drm`.
+
 `include/ppe/detect/accelerator.hpp`. Same framing as the CPU: a device is a
 hierarchy of levels with capacities, and what differs is what sits at each level
 and how many engines share it.
@@ -295,6 +298,9 @@ and nothing else, and detecting a GPU must not change that:
 
 - **PCI enumeration** (`/sys/class/drm` on Linux) identifies a GPU with no vendor
   software installed at all — the answer to *is there one, and whose*.
+- **DXGI** does the same on Windows, and adds the memory sizes. It is part of
+  Windows, and is opened at run time too. Microsoft's software adapter is always
+  in its list and is left out of the report.
 - **The vendor runtime**, if present, is opened at **run** time with `dlopen` /
   `LoadLibrary` and called through hand-declared prototypes. No headers, no link
   dependency. A machine without drivers reports "not detected" rather than
