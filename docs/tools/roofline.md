@@ -65,37 +65,37 @@ in DRAM. Each gives one measured point, next to what the model allows. `--svg` d
 $ taskset -c 4 app_roofline --sweep --svg roofline.svg
 ...
 level     best GB/s
-L1            554.6
-L2            216.9
-L3             97.2
-DRAM           45.2
+L1            553.2
+L2            216.0
+L3             96.4
+DRAM           45.3
 
 level  operator  k, b     size KiB  FLOP/byte    GFLOP/s   of bound
 ...
-DRAM   sum                  131071      0.125       4.10        72%
-DRAM   dot                  131071      0.125       4.55        81%
+DRAM   sum                  131071      0.125       4.09        72%
+DRAM   dot                  131071      0.125       4.58        81%
 DRAM   axpy                 131071      0.083       3.77       100%
-DRAM   fma          1       131071      0.375      11.15        66%
-DRAM   fma          2       131071      0.625      17.84        63%
-DRAM   fma          4       131071      1.125      29.57        58%
-DRAM   fma          8       131071      2.125      51.96        66%
-DRAM   fma         16       131071      4.125      74.42        95%
-DRAM   fma         32       131071      8.125      78.54       100%
-DRAM   fma         64       131071     16.125      79.58       101%
-DRAM   gemv                 131071      0.249       7.66        68%
+DRAM   fma          1       131071      0.375      11.14        66%
+DRAM   fma          2       131071      0.625      17.78        63%
+DRAM   fma          4       131071      1.125      29.85        59%
+DRAM   fma          8       131071      2.125      52.21        70%
+DRAM   fma         16       131071      4.125      73.95        99%
+DRAM   fma         32       131071      8.125      78.51       105%
+DRAM   fma         64       131071     16.125      79.61       107%
+DRAM   gemv                 131071      0.249       7.69        68%
 DRAM   stencil              131070      0.372      10.47        62%
-DRAM   fft                   98304      0.153       5.58        81%
-DRAM   gemm        24       129654      1.993      29.58        38%
-DRAM   gemm        48       129654      3.973      51.00        65%
-DRAM   gemm        96       124416      7.890      67.14        86%
-DRAM   gemm       192       124416     15.568      73.22        93%
+DRAM   fft                   98304      0.153       5.57        81%
+DRAM   gemm        24       129654      1.993      29.63        40%
+DRAM   gemm        48       129654      3.973      50.15        67%
+DRAM   gemm        96       124416      7.890      66.80        90%
+DRAM   gemm       192       124416     15.568      73.06        98%
 ```
 
 ![The graph that --svg writes, from an i7-12700K performance core](../img/tools/roofline.svg)
 
 *k* is the number of FMAs per element of a synthetic kernel, which fills the gaps between the real
 operators. *b* is the block size of the matrix product. Its speed in DRAM rises with the block,
-because each byte is used for more operations. The dot product measures 4.55 GFLOP/s, more than the 4.0
+because each byte is used for more operations. The dot product measures 4.58 GFLOP/s, more than the 4.0
 estimated above: it reads two arrays at once, which gets more from this memory than reading one. The
 [study](../studies/machine-balance.md) defines the
 operators and compares six machines.

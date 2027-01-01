@@ -37,88 +37,88 @@
 <text x="55.0" y="52.0" text-anchor="end" fill="#666666">128</text>
 <text x="381.0" y="468.0" text-anchor="middle" fill="#666666">FLOP per byte</text>
 <text x="62.0" y="40.0" text-anchor="start" fill="#666666">GFLOP/s, fp64</text>
-<line x1="62.0" y1="93.0" x2="700.0" y2="93.0" stroke="#191919" stroke-width="1.5"/>
-<text x="68.0" y="88.0" text-anchor="start" fill="#191919">peak 78.4</text>
-<line x1="62.0" y1="168.0" x2="145.5" y2="93.0" stroke="#0b3d78" stroke-width="1.5"/>
-<line x1="62.0" y1="254.2" x2="241.6" y2="93.0" stroke="#257de0" stroke-width="1.5"/>
-<line x1="62.0" y1="328.0" x2="323.7" y2="93.0" stroke="#6fb0f2" stroke-width="1.5"/>
-<line x1="62.0" y1="398.2" x2="401.9" y2="93.0" stroke="#a9a9a9" stroke-width="1.5"/>
-<polyline fill="none" stroke-dasharray="3 3" stroke="#0b3d78" points="245.2,92.3 297.5,82.4 357.6,83.2 422.6,86.9 490.5,89.0 559.8,90.1 629.9,91.7 "/>
+<line x1="62.0" y1="97.6" x2="700.0" y2="97.6" stroke="#191919" stroke-width="1.5"/>
+<text x="68.0" y="92.6" text-anchor="start" fill="#191919">peak 74.6</text>
+<line x1="62.0" y1="168.2" x2="140.6" y2="97.6" stroke="#0b3d78" stroke-width="1.5"/>
+<line x1="62.0" y1="254.6" x2="236.8" y2="97.6" stroke="#257de0" stroke-width="1.5"/>
+<line x1="62.0" y1="328.7" x2="319.3" y2="97.6" stroke="#6fb0f2" stroke-width="1.5"/>
+<line x1="62.0" y1="398.1" x2="396.5" y2="97.6" stroke="#a9a9a9" stroke-width="1.5"/>
+<polyline fill="none" stroke-dasharray="3 3" stroke="#0b3d78" points="245.2,92.4 297.5,82.5 357.6,82.1 422.6,86.1 490.5,88.8 559.8,92.8 629.9,90.8 "/>
 <polygon points="128.9,155.3 136.9,155.3 136.9,163.3 128.9,163.3 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>sum, L1: 0.125 FLOP/byte, 38.1 GFLOP/s</title></polygon>
-<polygon points="132.9,132.2 137.9,142.2 127.9,142.2 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>dot, L1: 0.125 FLOP/byte, 47.9 GFLOP/s</title></polygon>
-<polygon points="91.4,147.6 96.4,137.6 86.4,137.6 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>axpy, L1: 0.0833 FLOP/byte, 46.2 GFLOP/s</title></polygon>
-<circle cx="245.2" cy="92.3" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 1, L1: 0.375 FLOP/byte, 79 GFLOP/s</title></circle>
-<circle cx="297.5" cy="82.4" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 2, L1: 0.625 FLOP/byte, 88 GFLOP/s</title></circle>
-<circle cx="357.6" cy="83.2" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 4, L1: 1.12 FLOP/byte, 87.2 GFLOP/s</title></circle>
-<circle cx="422.6" cy="86.9" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 8, L1: 2.12 FLOP/byte, 83.8 GFLOP/s</title></circle>
-<circle cx="490.5" cy="89.0" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 16, L1: 4.12 FLOP/byte, 81.9 GFLOP/s</title></circle>
-<circle cx="559.8" cy="90.1" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 32, L1: 8.12 FLOP/byte, 80.9 GFLOP/s</title></circle>
-<circle cx="629.9" cy="91.7" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 64, L1: 16.1 FLOP/byte, 79.5 GFLOP/s</title></circle>
+<polygon points="132.9,132.1 137.9,142.1 127.9,142.1 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>dot, L1: 0.125 FLOP/byte, 48 GFLOP/s</title></polygon>
+<polygon points="91.4,147.8 96.4,137.8 86.4,137.8 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>axpy, L1: 0.0833 FLOP/byte, 46.1 GFLOP/s</title></polygon>
+<circle cx="245.2" cy="92.4" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 1, L1: 0.375 FLOP/byte, 79 GFLOP/s</title></circle>
+<circle cx="297.5" cy="82.5" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 2, L1: 0.625 FLOP/byte, 87.9 GFLOP/s</title></circle>
+<circle cx="357.6" cy="82.1" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 4, L1: 1.12 FLOP/byte, 88.3 GFLOP/s</title></circle>
+<circle cx="422.6" cy="86.1" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 8, L1: 2.12 FLOP/byte, 84.6 GFLOP/s</title></circle>
+<circle cx="490.5" cy="88.8" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 16, L1: 4.12 FLOP/byte, 82.1 GFLOP/s</title></circle>
+<circle cx="559.8" cy="92.8" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 32, L1: 8.12 FLOP/byte, 78.6 GFLOP/s</title></circle>
+<circle cx="629.9" cy="90.8" r="3" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fma 64, L1: 16.1 FLOP/byte, 80.4 GFLOP/s</title></circle>
 <polygon points="203.4,122.9 208.4,128.9 203.4,134.9 198.4,128.9 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>gemv, L1: 0.249 FLOP/byte, 53 GFLOP/s</title></polygon>
 <polygon points="231.8,154.5 235.8,154.5 235.8,158.5 239.8,158.5 239.8,162.5 235.8,162.5 235.8,166.5 231.8,166.5 231.8,162.5 227.8,162.5 227.8,158.5 231.8,158.5 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>stencil, L1: 0.335 FLOP/byte, 37.6 GFLOP/s</title></polygon>
-<polygon points="144.2,214.0 154.2,209.0 154.2,219.0 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fft, L1: 0.148 FLOP/byte, 21 GFLOP/s</title></polygon>
-<circle cx="387.0" cy="100.9" r="5.5" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>gemm 24, L1: 1.5 FLOP/byte, 72 GFLOP/s</title></circle>
-<polyline fill="none" stroke-dasharray="3 3" stroke="#257de0" points="245.2,100.2 297.5,80.6 357.6,80.9 422.6,85.9 490.5,88.6 559.8,90.0 629.9,90.7 "/>
-<polygon points="128.9,189.5 136.9,189.5 136.9,197.5 128.9,197.5 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>sum, L2: 0.125 FLOP/byte, 26.3 GFLOP/s</title></polygon>
-<polygon points="132.9,187.6 137.9,197.6 127.9,197.6 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>dot, L2: 0.125 FLOP/byte, 26.2 GFLOP/s</title></polygon>
-<polygon points="91.4,233.8 96.4,223.8 86.4,223.8 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>axpy, L2: 0.0833 FLOP/byte, 18.1 GFLOP/s</title></polygon>
-<circle cx="245.2" cy="100.2" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 1, L2: 0.375 FLOP/byte, 72.5 GFLOP/s</title></circle>
-<circle cx="297.5" cy="80.6" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 2, L2: 0.625 FLOP/byte, 89.7 GFLOP/s</title></circle>
-<circle cx="357.6" cy="80.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 4, L2: 1.12 FLOP/byte, 89.4 GFLOP/s</title></circle>
-<circle cx="422.6" cy="85.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 8, L2: 2.12 FLOP/byte, 84.8 GFLOP/s</title></circle>
-<circle cx="490.5" cy="88.6" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 16, L2: 4.12 FLOP/byte, 82.3 GFLOP/s</title></circle>
-<circle cx="559.8" cy="90.0" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 32, L2: 8.12 FLOP/byte, 81.1 GFLOP/s</title></circle>
-<circle cx="629.9" cy="90.7" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 64, L2: 16.1 FLOP/byte, 80.4 GFLOP/s</title></circle>
-<polygon points="203.4,165.2 208.4,171.2 203.4,177.2 198.4,171.2 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemv, L2: 0.249 FLOP/byte, 33.5 GFLOP/s</title></polygon>
-<polygon points="242.1,177.6 246.1,177.6 246.1,181.6 250.1,181.6 250.1,185.6 246.1,185.6 246.1,189.6 242.1,189.6 242.1,185.6 238.1,185.6 238.1,181.6 242.1,181.6 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>stencil, L2: 0.371 FLOP/byte, 29.2 GFLOP/s</title></polygon>
-<polygon points="145.9,267.2 155.9,262.2 155.9,272.2 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fft, L2: 0.15 FLOP/byte, 11.8 GFLOP/s</title></polygon>
-<circle cx="410.9" cy="96.2" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 24, L2: 1.89 FLOP/byte, 75.8 GFLOP/s</title></circle>
-<circle cx="476.6" cy="96.4" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 48, L2: 3.6 FLOP/byte, 75.5 GFLOP/s</title></circle>
-<circle cx="528.8" cy="98.9" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 96, L2: 6 FLOP/byte, 73.5 GFLOP/s</title></circle>
-<polyline fill="none" stroke-dasharray="3 3" stroke="#6fb0f2" points="245.2,173.5 297.5,132.0 357.6,93.6 422.6,87.2 490.5,90.3 559.8,92.1 629.9,91.1 "/>
-<polygon points="128.9,261.7 136.9,261.7 136.9,269.7 128.9,269.7 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>sum, L3: 0.125 FLOP/byte, 12 GFLOP/s</title></polygon>
-<polygon points="132.9,258.3 137.9,268.3 127.9,268.3 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>dot, L3: 0.125 FLOP/byte, 12.1 GFLOP/s</title></polygon>
-<polygon points="91.4,335.1 96.4,325.1 86.4,325.1 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>axpy, L3: 0.0833 FLOP/byte, 6 GFLOP/s</title></polygon>
-<circle cx="245.2" cy="173.5" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 1, L3: 0.375 FLOP/byte, 32.6 GFLOP/s</title></circle>
-<circle cx="297.5" cy="132.0" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 2, L3: 0.625 FLOP/byte, 51.3 GFLOP/s</title></circle>
-<circle cx="357.6" cy="93.6" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 4, L3: 1.12 FLOP/byte, 77.9 GFLOP/s</title></circle>
-<circle cx="422.6" cy="87.2" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 8, L3: 2.12 FLOP/byte, 83.5 GFLOP/s</title></circle>
-<circle cx="490.5" cy="90.3" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 16, L3: 4.12 FLOP/byte, 80.8 GFLOP/s</title></circle>
-<circle cx="559.8" cy="92.1" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 32, L3: 8.12 FLOP/byte, 79.2 GFLOP/s</title></circle>
-<circle cx="629.9" cy="91.1" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 64, L3: 16.1 FLOP/byte, 80.1 GFLOP/s</title></circle>
-<polygon points="203.4,203.1 208.4,209.1 203.4,215.1 198.4,209.1 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemv, L3: 0.249 FLOP/byte, 22.2 GFLOP/s</title></polygon>
-<polygon points="242.4,204.9 246.4,204.9 246.4,208.9 250.4,208.9 250.4,212.9 246.4,212.9 246.4,216.9 242.4,216.9 242.4,212.9 238.4,212.9 238.4,208.9 242.4,208.9 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>stencil, L3: 0.372 FLOP/byte, 21.7 GFLOP/s</title></polygon>
-<polygon points="146.9,291.6 156.9,286.6 156.9,296.6 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fft, L3: 0.152 FLOP/byte, 9.03 GFLOP/s</title></polygon>
-<circle cx="415.3" cy="110.1" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 24, L3: 1.98 FLOP/byte, 65.1 GFLOP/s</title></circle>
-<circle cx="485.1" cy="103.1" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 48, L3: 3.91 FLOP/byte, 70.3 GFLOP/s</title></circle>
-<circle cx="553.5" cy="99.9" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 96, L3: 7.64 FLOP/byte, 72.7 GFLOP/s</title></circle>
-<circle cx="618.3" cy="96.9" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 192, L3: 14.4 FLOP/byte, 75.1 GFLOP/s</title></circle>
-<polyline fill="none" stroke-dasharray="3 3" stroke="#a9a9a9" points="245.2,272.2 297.5,229.0 357.6,182.6 422.6,130.8 490.5,97.8 559.8,92.9 629.9,91.6 "/>
-<polygon points="128.9,360.1 136.9,360.1 136.9,368.1 128.9,368.1 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>sum, DRAM: 0.125 FLOP/byte, 4.1 GFLOP/s</title></polygon>
-<polygon points="132.9,348.5 137.9,358.5 127.9,358.5 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>dot, DRAM: 0.125 FLOP/byte, 4.55 GFLOP/s</title></polygon>
-<polygon points="91.4,377.8 96.4,367.8 86.4,367.8 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>axpy, DRAM: 0.0833 FLOP/byte, 3.77 GFLOP/s</title></polygon>
+<polygon points="144.2,214.2 154.2,209.2 154.2,219.2 " fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>fft, L1: 0.148 FLOP/byte, 20.9 GFLOP/s</title></polygon>
+<circle cx="387.0" cy="100.8" r="5.5" fill="#0b3d78" stroke="#ffffff" stroke-width="1"><title>gemm 24, L1: 1.5 FLOP/byte, 72.1 GFLOP/s</title></circle>
+<polyline fill="none" stroke-dasharray="3 3" stroke="#257de0" points="245.2,100.4 297.5,80.9 357.6,80.9 422.6,87.1 490.5,88.7 559.8,90.2 629.9,90.8 "/>
+<polygon points="128.9,191.1 136.9,191.1 136.9,199.1 128.9,199.1 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>sum, L2: 0.125 FLOP/byte, 25.8 GFLOP/s</title></polygon>
+<polygon points="132.9,188.5 137.9,198.5 127.9,198.5 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>dot, L2: 0.125 FLOP/byte, 26 GFLOP/s</title></polygon>
+<polygon points="91.4,234.2 96.4,224.2 86.4,224.2 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>axpy, L2: 0.0833 FLOP/byte, 18 GFLOP/s</title></polygon>
+<circle cx="245.2" cy="100.4" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 1, L2: 0.375 FLOP/byte, 72.4 GFLOP/s</title></circle>
+<circle cx="297.5" cy="80.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 2, L2: 0.625 FLOP/byte, 89.5 GFLOP/s</title></circle>
+<circle cx="357.6" cy="80.9" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 4, L2: 1.12 FLOP/byte, 89.5 GFLOP/s</title></circle>
+<circle cx="422.6" cy="87.1" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 8, L2: 2.12 FLOP/byte, 83.6 GFLOP/s</title></circle>
+<circle cx="490.5" cy="88.7" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 16, L2: 4.12 FLOP/byte, 82.2 GFLOP/s</title></circle>
+<circle cx="559.8" cy="90.2" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 32, L2: 8.12 FLOP/byte, 80.9 GFLOP/s</title></circle>
+<circle cx="629.9" cy="90.8" r="3" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fma 64, L2: 16.1 FLOP/byte, 80.4 GFLOP/s</title></circle>
+<polygon points="203.4,165.3 208.4,171.3 203.4,177.3 198.4,171.3 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemv, L2: 0.249 FLOP/byte, 33.4 GFLOP/s</title></polygon>
+<polygon points="242.1,177.6 246.1,177.6 246.1,181.6 250.1,181.6 250.1,185.6 246.1,185.6 246.1,189.6 242.1,189.6 242.1,185.6 238.1,185.6 238.1,181.6 242.1,181.6 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>stencil, L2: 0.371 FLOP/byte, 29.3 GFLOP/s</title></polygon>
+<polygon points="145.9,267.4 155.9,262.4 155.9,272.4 " fill="#257de0" stroke="#ffffff" stroke-width="1"><title>fft, L2: 0.15 FLOP/byte, 11.7 GFLOP/s</title></polygon>
+<circle cx="410.9" cy="96.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 24, L2: 1.89 FLOP/byte, 75.9 GFLOP/s</title></circle>
+<circle cx="476.6" cy="97.2" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 48, L2: 3.6 FLOP/byte, 75 GFLOP/s</title></circle>
+<circle cx="329.8" cy="99.9" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="1"><title>gemm 96, L2: 0.857 FLOP/byte, 72.7 GFLOP/s</title></circle>
+<polyline fill="none" stroke-dasharray="3 3" stroke="#6fb0f2" points="245.2,176.0 297.5,134.3 357.6,96.1 422.6,87.8 490.5,89.3 559.8,92.0 629.9,92.4 "/>
+<polygon points="128.9,264.0 136.9,264.0 136.9,272.0 128.9,272.0 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>sum, L3: 0.125 FLOP/byte, 11.7 GFLOP/s</title></polygon>
+<polygon points="132.9,259.1 137.9,269.1 127.9,269.1 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>dot, L3: 0.125 FLOP/byte, 12 GFLOP/s</title></polygon>
+<polygon points="91.4,334.9 96.4,324.9 86.4,324.9 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>axpy, L3: 0.0833 FLOP/byte, 6.01 GFLOP/s</title></polygon>
+<circle cx="245.2" cy="176.0" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 1, L3: 0.375 FLOP/byte, 31.8 GFLOP/s</title></circle>
+<circle cx="297.5" cy="134.3" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 2, L3: 0.625 FLOP/byte, 50 GFLOP/s</title></circle>
+<circle cx="357.6" cy="96.1" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 4, L3: 1.12 FLOP/byte, 75.8 GFLOP/s</title></circle>
+<circle cx="422.6" cy="87.8" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 8, L3: 2.12 FLOP/byte, 83 GFLOP/s</title></circle>
+<circle cx="490.5" cy="89.3" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 16, L3: 4.12 FLOP/byte, 81.6 GFLOP/s</title></circle>
+<circle cx="559.8" cy="92.0" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 32, L3: 8.12 FLOP/byte, 79.3 GFLOP/s</title></circle>
+<circle cx="629.9" cy="92.4" r="3" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fma 64, L3: 16.1 FLOP/byte, 78.9 GFLOP/s</title></circle>
+<polygon points="203.4,206.2 208.4,212.2 203.4,218.2 198.4,212.2 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemv, L3: 0.249 FLOP/byte, 21.4 GFLOP/s</title></polygon>
+<polygon points="242.4,205.5 246.4,205.5 246.4,209.5 250.4,209.5 250.4,213.5 246.4,213.5 246.4,217.5 242.4,217.5 242.4,213.5 238.4,213.5 238.4,209.5 242.4,209.5 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>stencil, L3: 0.372 FLOP/byte, 21.6 GFLOP/s</title></polygon>
+<polygon points="146.9,291.2 156.9,286.2 156.9,296.2 " fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>fft, L3: 0.152 FLOP/byte, 9.07 GFLOP/s</title></polygon>
+<circle cx="415.3" cy="109.2" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 24, L3: 1.98 FLOP/byte, 65.8 GFLOP/s</title></circle>
+<circle cx="485.1" cy="103.9" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 48, L3: 3.91 FLOP/byte, 69.6 GFLOP/s</title></circle>
+<circle cx="553.5" cy="100.4" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 96, L3: 7.64 FLOP/byte, 72.3 GFLOP/s</title></circle>
+<circle cx="618.3" cy="97.4" r="5.5" fill="#6fb0f2" stroke="#ffffff" stroke-width="1"><title>gemm 192, L3: 14.4 FLOP/byte, 74.8 GFLOP/s</title></circle>
+<polyline fill="none" stroke-dasharray="3 3" stroke="#a9a9a9" points="245.2,272.2 297.5,229.3 357.6,181.7 422.6,130.4 490.5,98.4 559.8,92.9 629.9,91.6 "/>
+<polygon points="128.9,360.2 136.9,360.2 136.9,368.2 128.9,368.2 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>sum, DRAM: 0.125 FLOP/byte, 4.09 GFLOP/s</title></polygon>
+<polygon points="132.9,347.9 137.9,357.9 127.9,357.9 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>dot, DRAM: 0.125 FLOP/byte, 4.58 GFLOP/s</title></polygon>
+<polygon points="91.4,377.7 96.4,367.7 86.4,367.7 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>axpy, DRAM: 0.0833 FLOP/byte, 3.77 GFLOP/s</title></polygon>
 <circle cx="245.2" cy="272.2" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 1, DRAM: 0.375 FLOP/byte, 11.1 GFLOP/s</title></circle>
-<circle cx="297.5" cy="229.0" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 2, DRAM: 0.625 FLOP/byte, 17.8 GFLOP/s</title></circle>
-<circle cx="357.6" cy="182.6" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 4, DRAM: 1.12 FLOP/byte, 29.6 GFLOP/s</title></circle>
-<circle cx="422.6" cy="130.8" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 8, DRAM: 2.12 FLOP/byte, 52 GFLOP/s</title></circle>
-<circle cx="490.5" cy="97.8" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 16, DRAM: 4.12 FLOP/byte, 74.4 GFLOP/s</title></circle>
+<circle cx="297.5" cy="229.3" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 2, DRAM: 0.625 FLOP/byte, 17.8 GFLOP/s</title></circle>
+<circle cx="357.6" cy="181.7" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 4, DRAM: 1.12 FLOP/byte, 29.9 GFLOP/s</title></circle>
+<circle cx="422.6" cy="130.4" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 8, DRAM: 2.12 FLOP/byte, 52.2 GFLOP/s</title></circle>
+<circle cx="490.5" cy="98.4" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 16, DRAM: 4.12 FLOP/byte, 74 GFLOP/s</title></circle>
 <circle cx="559.8" cy="92.9" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 32, DRAM: 8.12 FLOP/byte, 78.5 GFLOP/s</title></circle>
 <circle cx="629.9" cy="91.6" r="3" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fma 64, DRAM: 16.1 FLOP/byte, 79.6 GFLOP/s</title></circle>
-<polygon points="203.4,300.7 208.4,306.7 203.4,312.7 198.4,306.7 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemv, DRAM: 0.249 FLOP/byte, 7.66 GFLOP/s</title></polygon>
-<polygon points="242.4,271.9 246.4,271.9 246.4,275.9 250.4,275.9 250.4,279.9 246.4,279.9 246.4,283.9 242.4,283.9 242.4,279.9 238.4,279.9 238.4,275.9 242.4,275.9 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>stencil, DRAM: 0.372 FLOP/byte, 10.5 GFLOP/s</title></polygon>
-<polygon points="147.3,335.7 157.3,330.7 157.3,340.7 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fft, DRAM: 0.153 FLOP/byte, 5.58 GFLOP/s</title></polygon>
-<circle cx="416.1" cy="182.6" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 24, DRAM: 1.99 FLOP/byte, 29.6 GFLOP/s</title></circle>
-<circle cx="486.6" cy="132.5" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 48, DRAM: 3.97 FLOP/byte, 51 GFLOP/s</title></circle>
-<circle cx="556.8" cy="107.3" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 96, DRAM: 7.89 FLOP/byte, 67.1 GFLOP/s</title></circle>
-<circle cx="626.3" cy="99.3" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 192, DRAM: 15.6 FLOP/byte, 73.2 GFLOP/s</title></circle>
+<polygon points="203.4,300.3 208.4,306.3 203.4,312.3 198.4,306.3 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemv, DRAM: 0.249 FLOP/byte, 7.69 GFLOP/s</title></polygon>
+<polygon points="242.4,272.0 246.4,272.0 246.4,276.0 250.4,276.0 250.4,280.0 246.4,280.0 246.4,284.0 242.4,284.0 242.4,280.0 238.4,280.0 238.4,276.0 242.4,276.0 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>stencil, DRAM: 0.372 FLOP/byte, 10.5 GFLOP/s</title></polygon>
+<polygon points="147.3,336.0 157.3,331.0 157.3,341.0 " fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>fft, DRAM: 0.153 FLOP/byte, 5.57 GFLOP/s</title></polygon>
+<circle cx="416.1" cy="182.4" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 24, DRAM: 1.99 FLOP/byte, 29.6 GFLOP/s</title></circle>
+<circle cx="486.6" cy="134.1" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 48, DRAM: 3.97 FLOP/byte, 50.2 GFLOP/s</title></circle>
+<circle cx="556.8" cy="107.7" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 96, DRAM: 7.89 FLOP/byte, 66.8 GFLOP/s</title></circle>
+<circle cx="626.3" cy="99.5" r="5.5" fill="#a9a9a9" stroke="#ffffff" stroke-width="1"><title>gemm 192, DRAM: 15.6 FLOP/byte, 73.1 GFLOP/s</title></circle>
 <line x1="708.0" y1="56.0" x2="724.0" y2="56.0" stroke="#0b3d78" stroke-width="3.0"/>
-<text x="730.0" y="60.0" text-anchor="start" fill="#191919">L1 555 GB/s</text>
+<text x="730.0" y="60.0" text-anchor="start" fill="#191919">L1 553 GB/s</text>
 <line x1="708.0" y1="73.0" x2="724.0" y2="73.0" stroke="#257de0" stroke-width="3.0"/>
-<text x="730.0" y="77.0" text-anchor="start" fill="#191919">L2 217 GB/s</text>
+<text x="730.0" y="77.0" text-anchor="start" fill="#191919">L2 216 GB/s</text>
 <line x1="708.0" y1="90.0" x2="724.0" y2="90.0" stroke="#6fb0f2" stroke-width="3.0"/>
-<text x="730.0" y="94.0" text-anchor="start" fill="#191919">L3 97.2 GB/s</text>
+<text x="730.0" y="94.0" text-anchor="start" fill="#191919">L3 96.4 GB/s</text>
 <line x1="708.0" y1="107.0" x2="724.0" y2="107.0" stroke="#a9a9a9" stroke-width="3.0"/>
-<text x="730.0" y="111.0" text-anchor="start" fill="#191919">DRAM 45.2 GB/s</text>
+<text x="730.0" y="111.0" text-anchor="start" fill="#191919">DRAM 45.3 GB/s</text>
 <circle cx="716.0" cy="132.0" r="3" fill="#666666" stroke="#ffffff" stroke-width="1"><title>fma</title></circle>
 <text x="730.0" y="136.0" text-anchor="start" fill="#191919">fma, k per element</text>
 <polygon points="712.0,145.0 720.0,145.0 720.0,153.0 712.0,153.0 " fill="#666666" stroke="#ffffff" stroke-width="1"><title>sum</title></polygon>
