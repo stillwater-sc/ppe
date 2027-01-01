@@ -55,7 +55,8 @@ marked `UNRESOLVED`: its samples were 22.5% apart, so run it again before using 
 With `--threads 1` the aggregate column is a second, separately timed run of the same
 kernels, so ignore it here.
 
-For the whole machine, give it one CPU per core and the same number of threads:
+For the whole machine, give it one CPU per core and the same number of threads. CPUs 0
+and 1 share a core on this machine; `lscpu -e` shows the pairs on yours:
 
 ```bash
 taskset -c 0,2,4,6,8,10,12,14 app_layer_bandwidth --threads 8 --no-storage --csv layers.csv

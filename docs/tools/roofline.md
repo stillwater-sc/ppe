@@ -7,8 +7,9 @@ measured memory bandwidth, and the point where one limit takes over from the oth
 
 Before optimizing a kernel you need to know what holds it back. Faster arithmetic does
 not help code that waits for memory. The roofline gives one number to compare with,
-the **ridge**: operations performed per byte moved. A kernel below the ridge is limited by
-memory, and one above it by compute.
+the **ridge**: operations performed per byte moved. Below the ridge the memory bandwidth
+is the lower ceiling, and above it the compute peak is. A kernel can still run below its
+ceiling for other reasons, such as dependencies between operations or scalar code.
 
 ## Provenance
 
@@ -62,8 +63,9 @@ matrix multiply reuses its data enough to pass the ridge, and there vector code 
 
 ## Limits
 
-- **One core.** The whole machine has more compute but shares its memory bandwidth, so
-  its ridge is higher.
+- **One core and one thread.** With more cores both the compute peak and the bandwidth
+  change. The ridge moves up when compute grows faster, as it does when one core already
+  uses most of the memory bandwidth.
 - **The peak is calculated, not reached.** If a kernel measures above it, the model is wrong.
 - **Parts of the text are older than the measurements.** `--help` and the closing note
   still call the clock claimed and the FMA units assumed. The `clock` and `fma units`
