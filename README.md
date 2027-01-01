@@ -5,9 +5,8 @@ Platform Performance Engineering tools and studies.
 Detect what a machine is, model it, measure against the model, trace what ran,
 and show the result — across CPU, KPU, and GPU platforms.
 
-> **Status: early.** `memory_hierarchy` is a real measurement — it resolves the
-> cache hierarchy on the machine it runs on. The remaining executables are
-> placeholders and say so in their own output.
+Every program has a page with its purpose, its options and a real example:
+[stillwater-sc.github.io/ppe/tools](https://stillwater-sc.github.io/ppe/tools/).
 
 ## Quick start
 

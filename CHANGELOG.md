@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A documentation page for every tool (`docs/tools/`): where it came from, why it
+  exists, what it reports, how to run it, and output from a real run. Includes
+  [Profiling with speedscope](docs/tools/profiling.md) for `--profile` and
+  `--profile-folded`.
 - Power viruses (`power/`), one subdirectory per processor. The first,
   `power/iq8275/`, loads the Qualcomm IQ-8275's Cortex-A78C cores (NEON FMA),
   Cortex-A55 cores (DRAM streaming), Adreno 623 GPU (Vulkan FMA) and Hexagon

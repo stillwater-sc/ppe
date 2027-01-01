@@ -42,6 +42,19 @@ const FILE_MAP = {
   'getting-started/index.md':         'getting-started/index.md',
   'getting-started/build-options.md': 'getting-started/build-options.md',
 
+  // -- Tools -------------------------------------------------------
+  'tools/index.md':                  'tools/index.md',
+  'tools/topology.md':               'tools/topology.md',
+  'tools/memory-hierarchy.md':       'tools/memory-hierarchy.md',
+  'tools/profiling.md':              'tools/profiling.md',
+  'tools/layer-bandwidth.md':        'tools/layer-bandwidth.md',
+  'tools/roofline.md':               'tools/roofline.md',
+  'tools/blocking-study.md':         'tools/blocking-study.md',
+  'tools/storage-hierarchy.md':      'tools/storage-hierarchy.md',
+  'tools/network-hierarchy.md':      'tools/network-hierarchy.md',
+  'tools/power-viruses.md':          'tools/power-viruses.md',
+  'tools/platform-includes.md':      'tools/platform-includes.md',
+
   // -- Architecture ------------------------------------------------
   'architecture/index.md':            'architecture/index.md',
 
@@ -187,13 +200,22 @@ for (const [src, dest] of Object.entries(SITE_FILES)) {
   console.log(`  site: ${src} -> ${dest}`);
 }
 
-// 2. Sync docs/ markdown files (add frontmatter, rewrite links)
+// 2. Copy images and example files. Pages link to them as ../img/..., which
+//    rewriteImagePaths() turns into /ppe/img/....
+const PUBLIC_IMG = join(import.meta.dirname, 'public', 'img');
+rmSync(PUBLIC_IMG, { recursive: true, force: true });
+if (existsSync(join(DOCS, 'img'))) {
+  cpSync(join(DOCS, 'img'), PUBLIC_IMG, { recursive: true });
+  console.log('  img:  img/ -> public/img/');
+}
+
+// 3. Sync docs/ markdown files (add frontmatter, rewrite links)
 for (const [src, dest] of Object.entries(FILE_MAP)) {
   syncMarkdown(join(DOCS, src), src, dest);
   console.log(`  sync: ${src} -> ${dest}`);
 }
 
-// 3. Sync repo-root files
+// 4. Sync repo-root files
 for (const [src, dest] of Object.entries(ROOT_FILE_MAP)) {
   syncMarkdown(join(REPO, src), `../${src}`, dest);
   console.log(`  root: ${src} -> ${dest}`);
