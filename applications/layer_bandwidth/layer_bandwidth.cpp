@@ -93,8 +93,8 @@ constexpr std::size_t kTrafficPerSample = 256u * 1024u * 1024u;
 constexpr std::size_t kSamples = 9;
 
 /// Shortest window for an aggregate row. It has to dwarf the time it takes to
-/// release and join the threads, which is part of it: with 64 MiB per thread the
-/// window was 0.5 ms, and an L3 row came out at less than half its value.
+/// release the threads, which is part of it: with 64 MiB per thread the window
+/// was 0.5 ms, and an L3 row came out at less than half its value.
 constexpr double kAggregateSeconds = 0.05;
 
 /// Passes needed for one timed call to move kTrafficPerSample over `bytes`.
@@ -197,17 +197,23 @@ ppe::timing copy_pass(ppe::probe::stream_buffer& dst, const ppe::probe::stream_b
 }
 
 // ---------------------------------------------------------------------------
-// Aggregate: T threads, each on its own buffer, one wall clock spanning all.
+// Aggregate: T threads, each on its own buffer, all timed from one release.
 // ---------------------------------------------------------------------------
 
 enum class kernel { read, write, copy };
 
-/// Aggregate GB/s across `threads`, each streaming its own buffer.
+/// Aggregate GB/s across `threads`, each streaming its own buffer: the sum of
+/// the threads' rates, each taken while ALL of them run.
 ///
-/// Timed on ONE clock from the barrier release to the last join. Per-thread
-/// intervals would report N serialized passes as N concurrent ones whenever the
-/// threads do not actually overlap -- the bug documented at length in
-/// applications/memory_hierarchy.
+/// Every interval starts at the common release, not when the thread gets to
+/// run, so N passes in sequence cannot be reported as N concurrent ones -- the
+/// bug documented at length in applications/memory_hierarchy. And a thread that
+/// has done its passes keeps streaming, untimed, until the last has done its
+/// own, so none finishes on a machine that has gone quiet.
+///
+/// Dividing the total by the time of the LAST thread instead would let one slow
+/// thread speak for all. Under WSL2 two virtual CPUs can land on one physical
+/// core: two threads at half speed then turned 8 cores into 4.0 (#62).
 double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
                      unsigned passes) {
     const std::size_t n = bytes_per_thread / sizeof(double);
@@ -222,6 +228,9 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
 
     std::atomic<unsigned> ready{0};
     std::atomic<bool> go{false};
+    std::atomic<unsigned> finished{0};
+    std::chrono::steady_clock::time_point released;  // written before `go`
+    std::vector<double> seconds(threads, 0.0);
     std::vector<double> checksums(threads, 0.0);
     std::vector<std::thread> pool;
     pool.reserve(threads);
@@ -230,47 +239,54 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
         pool.emplace_back([&, t] {
             ppe::probe::stream_buffer& a = bufs[t];
 
-            // Warm up before the barrier: first touch faults the pages in, and a
-            // thread still faulting while the others are timed drags the
-            // aggregate down.
-            double warm = 0.0;
-            for (std::size_t i = 0; i < n; ++i) warm += a[i];
-            checksums[t] = warm;
+            const auto stream = [&](std::size_t count) {
+                if (k == kernel::read) {
+                    return ppe::probe::stream_read(a.data(), n, count);
+                }
+                if (k == kernel::write) {
+                    ppe::probe::stream_write(a.data(), n, count);
+                    return a[n / 2];
+                }
+                const ppe::probe::stream_buffer& s = srcs[t];
+                double acc = 0.0;
+                for (std::size_t p = 0; p < count; ++p) {
+                    for (std::size_t i = 0; i < n; ++i) a[i] = s[i];
+                    acc += a[n / 2];
+                }
+                return acc;
+            };
+
+            // Warm up before the barrier, or a thread still loading its caches
+            // is timed against others that are not.
+            double acc = stream(1);
 
             ready.fetch_add(1);
             while (!go.load(std::memory_order_acquire)) { /* spin */ }
 
-            double acc = 0.0;
-            if (k == kernel::read) {
-                acc = ppe::probe::stream_read(a.data(), n, passes);
-            } else if (k == kernel::write) {
-                ppe::probe::stream_write(a.data(), n, passes);
-                acc = a[n / 2];
-            } else {
-                const ppe::probe::stream_buffer& s = srcs[t];
-                for (unsigned p = 0; p < passes; ++p) {
-                    for (std::size_t i = 0; i < n; ++i) a[i] = s[i];
-                    acc += a[n / 2];
-                }
-            }
-            checksums[t] += acc;
+            acc += stream(passes);
+            seconds[t] = std::chrono::duration<double>(
+                             std::chrono::steady_clock::now() - released).count();
+
+            finished.fetch_add(1);
+            while (finished.load() < threads) acc += stream(1);
+            checksums[t] = acc;
         });
     }
 
     while (ready.load() < threads) { /* spin until every thread is warm */ }
-    const auto t0 = std::chrono::steady_clock::now();
+    released = std::chrono::steady_clock::now();
     go.store(true, std::memory_order_release);
     for (auto& th : pool) th.join();
-    const auto t1 = std::chrono::steady_clock::now();
 
     keep(std::accumulate(checksums.begin(), checksums.end(), 0.0));
 
-    const double seconds = std::chrono::duration<double>(t1 - t0).count();
-    if (seconds <= 0.0) return 0.0;
-
-    const double per_pass = static_cast<double>(bytes_per_thread) *
-                            (k == kernel::copy ? 2.0 : 1.0);
-    return per_pass * threads * passes / seconds / 1e9;
+    const double bytes = static_cast<double>(n * sizeof(double)) *
+                         (k == kernel::copy ? 2.0 : 1.0) * passes;
+    double total = 0.0;
+    for (const double s : seconds) {
+        if (s > 0.0) total += bytes / s / 1e9;
+    }
+    return total;
 }
 
 // ---------------------------------------------------------------------------
