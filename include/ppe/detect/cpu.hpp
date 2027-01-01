@@ -363,9 +363,9 @@ inline std::vector<int> allowed_cpus() {
 /// it is a property of the machine and the affinity mask, not of the scheduler's
 /// whim.
 ///
-/// Returns true when a size came from the table in soc_caches.hpp.
+/// Returns true when a size it kept came from the table in soc_caches.hpp.
 inline bool fill_caches_sysfs(device_attributes& a) {
-    bool from_table = false;
+    bool l1_from_table = false, l2_from_table = false, l3_from_table = false;
     std::size_t best_l1 = static_cast<std::size_t>(-1);
     std::size_t best_l2 = static_cast<std::size_t>(-1);
     std::size_t best_l3 = static_cast<std::size_t>(-1);
@@ -383,11 +383,10 @@ inline bool fill_caches_sysfs(device_attributes& a) {
             std::size_t size = parse_size(read_sysfs(dir + "/size"));
             const std::size_t line = parse_size(read_sysfs(dir + "/coherency_line_size"));
             const int level = std::atoi(lvl.c_str());
-            if (size == 0) {
-                size = cache_size_from_table(cpu, level);
-                if (size == 0) continue;
-                from_table = true;
-            }
+            const bool is_instruction = (type == "Instruction");
+            const bool from_table = (size == 0 && !is_instruction);
+            if (from_table) size = cache_size_from_table(cpu, level);
+            if (size == 0) continue;
 
             // 0 is STORED as 0 when the topology could not be read: reporting an
             // unreadable topology as "shared by exactly one core" would claim
@@ -398,10 +397,10 @@ inline bool fill_caches_sysfs(device_attributes& a) {
             const std::size_t per_core = size / (sharers ? sharers : 1);
 
             if (a.cache_line_bytes == 0 && line != 0) a.cache_line_bytes = line;
-            const bool is_instruction = (type == "Instruction");
             if (level == 1 && type == "Data") {
                 if (per_core < best_l1) {
                     best_l1 = per_core;
+                    l1_from_table = from_table;
                     a.l1d_bytes = size;
                     a.l1d_sharing_cores = sharers;
                     a.l1d_assoc = parse_size(read_sysfs(dir + "/ways_of_associativity"));
@@ -409,12 +408,14 @@ inline bool fill_caches_sysfs(device_attributes& a) {
             } else if (level == 2 && !is_instruction) {
                 if (per_core < best_l2) {
                     best_l2 = per_core;
+                    l2_from_table = from_table;
                     a.l2_bytes = size;
                     a.l2_sharing_cores = sharers;
                 }
             } else if (level == 3 && !is_instruction) {
                 if (per_core < best_l3) {
                     best_l3 = per_core;
+                    l3_from_table = from_table;
                     a.l3_bytes = size;
                     a.l3_sharing_cores = sharers;
                 }
@@ -438,7 +439,7 @@ inline bool fill_caches_sysfs(device_attributes& a) {
         ++nodes;
     }
     a.numa_domains = nodes;
-    return from_table;
+    return l1_from_table || l2_from_table || l3_from_table;
 }
 
 /// The processor's name, from /proc/cpuinfo.

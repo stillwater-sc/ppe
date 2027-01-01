@@ -85,8 +85,12 @@ int main() {
     std::set<std::string> cores;
     for (const auto& c : iq8) cores.insert(physical_core_key(c[0], c[1], c[2]));
     expect_true("cores of different clusters with the same core_id are 8", cores.size() == 8);
-    expect_true("two hyperthreads are one core",
-                physical_core_key("0-1", "0", "0") == physical_core_key("0-1", "0", "0"));
+    // i7-12700K: CPUs 0 and 1 are one P-core, CPU 16 is an E-core.
+    const std::set<std::string> smt = {physical_core_key("0-1", "0", "0"),
+                                       physical_core_key("0-1", "0", "0"),
+                                       physical_core_key("16", "0", "32")};
+    expect_true("two hyperthreads are one core, and not an unknown one",
+                smt.size() == 2 && smt.count("") == 0);
     expect_true("without a sibling list, package and core_id decide",
                 physical_core_key("", "0", "3") != physical_core_key("", "1", "3") &&
                     physical_core_key("", "", "3") == physical_core_key("", "0", "3"));
