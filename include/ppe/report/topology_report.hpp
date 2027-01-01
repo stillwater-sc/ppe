@@ -130,7 +130,11 @@ namespace detail {
 inline std::string bytes_human(std::size_t b) {
     char buf[32];
     if (b == 0) return "n/a";
-    if (b >= 1024 * 1024) {
+    if (b >= 1024u * 1024u * 1024u) {
+        // "%.4g MiB" turns 14 GiB into 1.423e+04 MiB.
+        std::snprintf(buf, sizeof(buf), "%.4g GiB",
+                      static_cast<double>(b) / (1024.0 * 1024.0 * 1024.0));
+    } else if (b >= 1024 * 1024) {
         std::snprintf(buf, sizeof(buf), "%.4g MiB", static_cast<double>(b) / (1024.0 * 1024.0));
     } else {
         std::snprintf(buf, sizeof(buf), "%.4g KiB", static_cast<double>(b) / 1024.0);
@@ -182,14 +186,17 @@ inline std::string html_escape(const std::string& s) {
 
 /// Accelerators as an ASCII block, appended below the CPU tree.
 ///
-/// Absence is printed, not omitted: "no GPU detected" and a blank space mean
-/// different things to someone deciding whether a number is missing or a
-/// machine is.
+/// An empty list is printed, not omitted, and it is printed as what it is: nothing
+/// was FOUND. It said "no GPU on this machine" on two machines with a Radeon 780M
+/// (#52). Under WSL2 the GPU is still out of reach, so this case stays real.
 inline std::string accelerators_to_ascii(const std::vector<accelerator>& devs) {
     std::string s = "\nAccelerators:\n";
     if (devs.empty()) {
-        s += "  none detected (no GPU on this machine, and no KPU configuration\n";
-        s += "  supplied -- pass --kpu-config or set PPE_KPU_CONFIG)\n";
+        const std::string where = gpu_sources_searched();
+        s += "  none detected. This does not show that the machine has none.\n";
+        s += where.empty() ? "  GPUs: detection is not implemented on this platform\n"
+                           : "  GPUs: looked in " + where + "\n";
+        s += "  KPUs: no configuration supplied (--kpu-config or PPE_KPU_CONFIG)\n";
         return s;
     }
     char buf[512];

@@ -30,6 +30,8 @@ REQUIREMENTS = {
     # Win32
     "HMODULE": "windows.h",
     "LoadLibraryA": "windows.h",
+    "LoadLibraryExA": "windows.h",
+    "IDXGIFactory1": "dxgi.h",
     "GetProcAddress": "windows.h",
     "FreeLibrary": "windows.h",
     "HKEY": "windows.h",
@@ -117,7 +119,7 @@ PLATFORM_GUARD = re.compile(
 # developed on Linux, means Windows and macOS find out in CI.
 PLATFORM_HEADERS = {
     "sched.h", "unistd.h", "dlfcn.h", "pthread.h", "fcntl.h", "elf.h",
-    "windows.h", "winsock2.h", "ws2tcpip.h", "intrin.h", "immintrin.h",
+    "windows.h", "dxgi.h", "winsock2.h", "ws2tcpip.h", "intrin.h", "immintrin.h",
     "cpuid.h", "sys/sysctl.h", "sys/auxv.h", "sys/mman.h", "sys/ioctl.h",
     "sys/socket.h", "sys/syscall.h", "sys/types.h", "netinet/in.h",
     "netinet/tcp.h", "arpa/inet.h", "linux/perf_event.h", "asm/unistd.h",
