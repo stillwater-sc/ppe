@@ -83,6 +83,9 @@ taskset -c 0,2,4,6,8,10,12,14 app_layer_bandwidth --threads 8 --no-storage --csv
 - **On AVX2 machines with FMA it prints a false warning** that the binary cannot reach the
   machine's L1 bandwidth. It compares the names "AVX2" and "AVX2+FMA" and finds them
   different. Ignore it if you built with the `release` preset.
+- **On x86, the read rows for L1, L2 and L3 are too low.** The loop keeps too few independent
+  sums, so it measures the adder and not the cache. The study below measures 2 to 4 times as much
+  for L1.
 
-[Studies](../studies/index.md) has the i7-12700K table and explains why the read loop is
-written the way it is.
+[Bandwidth of each memory level](../studies/layer-bandwidth.md) is the study done with this
+program. It has results from four machines and measures the effect of the read loop.

@@ -59,8 +59,18 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'architecture' } }],
         },
         {
+          // Listed by hand: each study builds on the ones before it.
           label: 'Studies',
-          items: [{ autogenerate: { directory: 'studies' } }],
+          items: [
+            'studies',
+            'studies/compute-engine',
+            'studies/memory-hierarchy',
+            'studies/layer-bandwidth',
+            'studies/machine-balance',
+            'studies/cache-blocking',
+            'studies/storage',
+            'studies/network',
+          ],
         },
         {
           label: 'Visualization',

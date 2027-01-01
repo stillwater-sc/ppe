@@ -1,0 +1,26 @@
+machine,quantity,unit,median,min,max,runs
+i7-12700K P-core,clock,GHz,4.609,4.601,4.631,3
+i7-12700K P-core,fma_per_cycle,1/cycle,2,2,2,3
+i7-12700K P-core,bandwidth,GB/s,23.24,22.68,23.31,3
+i7-12700K P-core,fp64_peak,GFLOP/s,73.8,73.6,74.1,3
+i7-12700K P-core,fp64_ridge,flop/byte,3.19,3.16,3.25,3
+i7-12700K E-core,clock,GHz,3.549,3.516,3.563,3
+i7-12700K E-core,fma_per_cycle,1/cycle,1,1,1,3
+i7-12700K E-core,bandwidth,GB/s,16.52,16.5,16.56,3
+i7-12700K E-core,fp64_peak,GFLOP/s,28.4,28.1,28.5,3
+i7-12700K E-core,fp64_ridge,flop/byte,1.72,1.7,1.73,3
+Ryzen 7 8845HS,clock,GHz,4.993,4.865,5.023,3
+Ryzen 7 8845HS,fma_per_cycle,1/cycle,1,1,1,3
+Ryzen 7 8845HS,bandwidth,GB/s,35.18,34.26,37.16,3
+Ryzen 7 8845HS,fp64_peak,GFLOP/s,79.9,77.8,80.4,3
+Ryzen 7 8845HS,fp64_ridge,flop/byte,2.27,2.09,2.35,3
+Ryzen 9 8945HS,clock,GHz,5.138,5.137,5.142,3
+Ryzen 9 8945HS,fma_per_cycle,1/cycle,1,1,1,3
+Ryzen 9 8945HS,bandwidth,GB/s,38.9,35.96,39.1,3
+Ryzen 9 8945HS,fp64_peak,GFLOP/s,82.2,82.2,82.3,3
+Ryzen 9 8945HS,fp64_ridge,flop/byte,2.11,2.1,2.29,3
+Jetson Orin Nano,clock,GHz,1.315,1.309,1.316,3
+Jetson Orin Nano,fma_per_cycle,1/cycle,2,2,2,3
+Jetson Orin Nano,bandwidth,GB/s,8.84,8.84,8.84,3
+Jetson Orin Nano,fp64_peak,GFLOP/s,10.5,10.5,10.5,3
+Jetson Orin Nano,fp64_ridge,flop/byte,1.19,1.19,1.19,3

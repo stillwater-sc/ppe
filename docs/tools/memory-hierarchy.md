@@ -98,5 +98,5 @@ taskset -c 0,2,4,6,8,10,12,14 app_memory_hierarchy --max-mib 32 --threads 8 \
   also misses the TLB.
 - **The clock is not controlled.** Pin the process and use a quiet machine.
 
-[Studies](../studies/index.md) has the i7-12700K results and the bugs found while
-building this.
+[The memory hierarchy](../studies/memory-hierarchy.md) is the study done with this program, with
+results from four machines.
