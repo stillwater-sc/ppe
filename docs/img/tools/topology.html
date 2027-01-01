@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPE topology -- AMD Ryzen 7 8845HS w/ Radeon 780M Graphics</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1a1a19;--mut:#6b6b68;--line:#dcdcd8;--card:#fff;--accent:#1f7a58;--warn:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#e8e8e6;--mut:#9a9a97;--line:#2e3034;--card:#1d1f23;--accent:#2fa37a;--warn:#d1a04a}}
+*{box-sizing:border-box}body{margin:0;padding:2rem 1.25rem;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.wrap{max-width:60rem;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 .25rem}
+.sub{color:var(--mut);margin:0 0 1.5rem;font-size:.9rem}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:0 0 1.5rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.fact b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.pkg{border:1px solid var(--line);border-radius:10px;padding:1rem;background:var(--card)}
+.clusters{display:flex;flex-wrap:wrap;gap:.75rem;margin:.75rem 0}
+.cl{flex:1 1 15rem;border:1px solid var(--line);border-radius:8px;padding:.75rem .9rem;background:var(--bg)}
+.cl h3{margin:0 0 .5rem;font-size:.95rem;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.role{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.cores{display:flex;flex-wrap:wrap;gap:3px;margin:.4rem 0 .6rem}
+.core{width:1.35rem;height:1.35rem;border-radius:4px;background:var(--accent);opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td{padding:.15rem 0;vertical-align:top}
+td.k{color:var(--mut);padding-right:.75rem;white-space:nowrap}
+.l3{margin-top:.75rem;padding:.6rem .9rem;border:1px dashed var(--line);border-radius:8px;font-size:.88rem}
+.meas{margin-top:.6rem;padding-top:.5rem;border-top:1px dashed var(--line);font-size:.82rem}
+.meas b{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:.25rem}
+.warnnote{margin:.35rem 0 0;color:var(--warn);font-size:.78rem}
+.note{margin-top:1.25rem;padding:.75rem 1rem;border-left:3px solid var(--warn);background:var(--card);font-size:.88rem}
+footer{margin-top:2rem;color:var(--mut);font-size:.78rem;border-top:1px solid var(--line);padding-top:.75rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>AMD Ryzen 7 8845HS w/ Radeon 780M Graphics</h1>
+<p class="sub">Platform topology, detected via <code>sysfs</code></p>
+<div class="facts">
+<div class="fact"><b>packages</b>1</div>
+<div class="fact"><b>physical cores</b>8</div>
+<div class="fact"><b>logical processors</b>16</div>
+<div class="fact"><b>NUMA domains</b>1</div>
+<div class="fact"><b>cache line</b>64 bytes</div>
+<div class="fact"><b>clusters</b>8</div>
+</div>
+<div class="pkg">
+<div class="clusters">
+<div class="cl">
+<h3><span>8 x cluster</span></h3>
+<div class="cores"><div class="core"></div><div class="core"></div><div class="core"></div><div class="core"></div><div class="core"></div><div class="core"></div><div class="core"></div><div class="core"></div></div>
+<table>
+<tr><td class="k">cores</td><td>1 (2 threads)</td></tr>
+<tr><td class="k">L1d</td><td>32 KiB (private)</td></tr>
+<tr><td class="k">L1i</td><td>32 KiB</td></tr>
+<tr><td class="k">L2</td><td>1 MiB (private)</td></tr>
+<tr><td class="k">capacity</td><td>1024 (cpu_capacity)</td></tr>
+</table>
+<div class="meas"><b>measured</b><table>
+<tr><td class="k">L1d @ 16 KiB</td><td>1.09 ns &middot; 102.41 GB/s</td></tr>
+<tr><td class="k">L2 @ 512 KiB</td><td>4.18 ns &middot; 98.50 GB/s</td></tr>
+<tr><td class="k">DRAM @ 64 MiB</td><td>105.91 ns &middot; 29.33 GB/s</td></tr>
+</table></div>
+</div>
+</div>
+<div class="l3">L3 16 MiB (shared by 8 cores)</div>
+</div>
+<footer>PPE 0.1.0 &middot; commit 2840765978a4 &middot; GCC &middot; build ISA x86-64 AVX-512 &middot; 2026-12-31T23:57:37Z</footer>
+</div>
+</body>
+</html>

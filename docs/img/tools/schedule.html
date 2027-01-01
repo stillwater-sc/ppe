@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPE schedule -- AMD Ryzen 7 8845HS w/ Radeon 780M Graphics</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1a1a19;--mut:#6b6b68;--line:#dcdcd8;--card:#fff;--accent:#1f7a58;--warn:#8a5a00;--grid:#ececea}
+@media(prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#e8e8e6;--mut:#9a9a97;--line:#2e3034;--card:#1d1f23;--accent:#2fa37a;--warn:#d1a04a;--grid:#26282c}}
+*{box-sizing:border-box}body{margin:0;padding:2rem 1.25rem;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto}h1{font-size:1.4rem;margin:0 0 .25rem}
+.sub{color:var(--mut);margin:0 0 1.25rem;font-size:.9rem}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:0 0 1.25rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.fact b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:1rem;margin-bottom:1.25rem;overflow-x:auto}
+.panel h2{font-size:1rem;margin:0 0 .15rem}
+.panel p{margin:0 0 .75rem;color:var(--mut);font-size:.85rem}
+text{fill:var(--mut);font:11px ui-sans-serif,system-ui,sans-serif}
+.lane-label{font-size:11px}
+.note{padding:.75rem 1rem;border-left:3px solid var(--warn);background:var(--card);font-size:.86rem;margin-bottom:1.25rem}
+footer{margin-top:1.5rem;color:var(--mut);font-size:.78rem;border-top:1px solid var(--line);padding-top:.75rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Schedule and occupancy</h1>
+<p class="sub">AMD Ryzen 7 8845HS w/ Radeon 780M Graphics</p>
+<div class="facts">
+<div class="fact"><b>lanes</b>16</div>
+<div class="fact"><b>spans</b>73</div>
+<div class="fact"><b>wall time</b>1.9 s</div>
+<div class="fact"><b>peak occupancy</b>56%</div>
+<div class="fact"><b>mean occupancy</b>7%</div>
+</div>
+<div class="panel">
+<h2>Schedule</h2>
+<p>One row per thread that recorded a span. Colour identifies the span name.</p>
+<svg width="960" height="444" role="img">
+<rect x="120.000000" y="3.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="17.000000" text-anchor="end">main</text>
+<rect x="120.000000" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.16 ms</title></rect>
+<rect x="120.500950" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 760 ns</title></rect>
+<rect x="120.507724" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.14 ms</title></rect>
+<rect x="121.002792" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 992 ns</title></rect>
+<rect x="121.005152" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.14 ms</title></rect>
+<rect x="121.497126" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 959 ns</title></rect>
+<rect x="121.498556" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.17 ms</title></rect>
+<rect x="122.005885" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 1.49 us</title></rect>
+<rect x="122.009441" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.14 ms</title></rect>
+<rect x="122.503817" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 1.68 us</title></rect>
+<rect x="122.505557" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.16 ms</title></rect>
+<rect x="123.005564" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 2.54 us</title></rect>
+<rect x="123.008529" y="4.000000" width="1.000000" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 1.23 ms</title></rect>
+<rect x="123.539192" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 3.11 us</title></rect>
+<rect x="123.541404" y="4.000000" width="1.513005" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.5 ms</title></rect>
+<rect x="125.054438" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 4.77 us</title></rect>
+<rect x="125.059591" y="4.000000" width="1.500444" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.47 ms</title></rect>
+<rect x="126.560063" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 6.15 us</title></rect>
+<rect x="126.565803" y="4.000000" width="1.498470" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.46 ms</title></rect>
+<rect x="128.064297" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 9.3 us</title></rect>
+<rect x="128.074665" y="4.000000" width="1.530209" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.54 ms</title></rect>
+<rect x="129.604913" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 22.1 us</title></rect>
+<rect x="129.617669" y="4.000000" width="1.514616" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.5 ms</title></rect>
+<rect x="131.132319" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 18.3 us</title></rect>
+<rect x="131.143336" y="4.000000" width="1.528069" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 3.53 ms</title></rect>
+<rect x="132.671453" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 106 us</title></rect>
+<rect x="132.720721" y="4.000000" width="1.751638" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 4.05 ms</title></rect>
+<rect x="134.472412" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 99 us</title></rect>
+<rect x="134.517609" y="4.000000" width="1.926321" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 4.45 ms</title></rect>
+<rect x="136.443963" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 47.9 us</title></rect>
+<rect x="136.468032" y="4.000000" width="2.222737" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 5.14 ms</title></rect>
+<rect x="138.690817" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 123 us</title></rect>
+<rect x="138.747646" y="4.000000" width="3.352997" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 7.75 ms</title></rect>
+<rect x="142.100696" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 159 us</title></rect>
+<rect x="142.173152" y="4.000000" width="4.805760" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 11.1 ms</title></rect>
+<rect x="146.978969" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 265 us</title></rect>
+<rect x="147.096865" y="4.000000" width="5.193672" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 12 ms</title></rect>
+<rect x="152.290575" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 308 us</title></rect>
+<rect x="152.427249" y="4.000000" width="5.770024" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 13.3 ms</title></rect>
+<rect x="158.197311" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 557 us</title></rect>
+<rect x="158.441818" y="4.000000" width="6.251925" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 14.5 ms</title></rect>
+<rect x="164.693790" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 645 us</title></rect>
+<rect x="164.976792" y="4.000000" width="9.483116" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 21.9 ms</title></rect>
+<rect x="174.460018" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 1.11 ms</title></rect>
+<rect x="174.951148" y="4.000000" width="13.058550" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 30.2 ms</title></rect>
+<rect x="188.009831" y="4.000000" width="1.000000" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 1.43 ms</title></rect>
+<rect x="188.638783" y="4.000000" width="29.492506" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 68.2 ms</title></rect>
+<rect x="218.131513" y="4.000000" width="1.104151" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 2.55 ms</title></rect>
+<rect x="219.247863" y="4.000000" width="72.182792" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 167 ms</title></rect>
+<rect x="291.430793" y="4.000000" width="1.370148" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 3.17 ms</title></rect>
+<rect x="292.814404" y="4.000000" width="212.206197" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 491 ms</title></rect>
+<rect x="505.020720" y="4.000000" width="2.371062" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 5.48 ms</title></rect>
+<rect x="507.404410" y="4.000000" width="324.946502" height="18.000000" fill="hsl(316 62% 52%)" rx="2"><title>latency_probe -- 751 ms</title></rect>
+<rect x="832.351145" y="4.000000" width="6.337814" height="18.000000" fill="hsl(155 62% 52%)" rx="2"><title>bandwidth_probe -- 14.7 ms</title></rect>
+<rect x="838.725972" y="4.000000" width="6.984344" height="18.000000" fill="hsl(266 62% 52%)" rx="2"><title>threaded_bandwidth -- 16.1 ms</title></rect>
+<rect x="845.721876" y="4.000000" width="12.694598" height="18.000000" fill="hsl(266 62% 52%)" rx="2"><title>threaded_bandwidth -- 29.3 ms</title></rect>
+<rect x="858.427404" y="4.000000" width="23.535353" height="18.000000" fill="hsl(266 62% 52%)" rx="2"><title>threaded_bandwidth -- 54.4 ms</title></rect>
+<rect x="881.973741" y="4.000000" width="58.026259" height="18.000000" fill="hsl(266 62% 52%)" rx="2"><title>threaded_bandwidth -- 134 ms</title></rect>
+<rect x="120.000000" y="29.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="43.000000" text-anchor="end">bandwidth worker</text>
+<rect x="843.071650" y="30.000000" width="1.816081" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 4.2 ms</title></rect>
+<rect x="120.000000" y="55.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="69.000000" text-anchor="end">bandwidth worker</text>
+<rect x="854.526404" y="56.000000" width="2.170890" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 5.02 ms</title></rect>
+<rect x="120.000000" y="81.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="95.000000" text-anchor="end">bandwidth worker</text>
+<rect x="854.545759" y="82.000000" width="2.173054" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 5.02 ms</title></rect>
+<rect x="120.000000" y="107.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="121.000000" text-anchor="end">bandwidth worker</text>
+<rect x="876.187461" y="108.000000" width="3.126673" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 7.23 ms</title></rect>
+<rect x="120.000000" y="133.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="147.000000" text-anchor="end">bandwidth worker</text>
+<rect x="876.195736" y="134.000000" width="3.195925" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 7.39 ms</title></rect>
+<rect x="120.000000" y="159.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="173.000000" text-anchor="end">bandwidth worker</text>
+<rect x="876.224711" y="160.000000" width="3.123107" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 7.22 ms</title></rect>
+<rect x="120.000000" y="185.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="199.000000" text-anchor="end">bandwidth worker</text>
+<rect x="876.280057" y="186.000000" width="2.975049" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 6.88 ms</title></rect>
+<rect x="120.000000" y="211.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="225.000000" text-anchor="end">bandwidth worker</text>
+<rect x="927.687889" y="212.000000" width="6.927085" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 16 ms</title></rect>
+<rect x="120.000000" y="237.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="251.000000" text-anchor="end">bandwidth worker</text>
+<rect x="927.691370" y="238.000000" width="7.036996" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 16.3 ms</title></rect>
+<rect x="120.000000" y="263.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="277.000000" text-anchor="end">bandwidth worker</text>
+<rect x="927.721236" y="264.000000" width="6.962433" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 16.1 ms</title></rect>
+<rect x="120.000000" y="289.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="303.000000" text-anchor="end">bandwidth worker</text>
+<rect x="927.724229" y="290.000000" width="6.913975" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 16 ms</title></rect>
+<rect x="120.000000" y="315.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="329.000000" text-anchor="end">bandwidth worker</text>
+<rect x="928.093297" y="316.000000" width="6.420457" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 14.8 ms</title></rect>
+<rect x="120.000000" y="341.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="355.000000" text-anchor="end">bandwidth worker</text>
+<rect x="928.284592" y="342.000000" width="6.229171" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 14.4 ms</title></rect>
+<rect x="120.000000" y="367.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="381.000000" text-anchor="end">bandwidth worker</text>
+<rect x="928.395664" y="368.000000" width="6.194275" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 14.3 ms</title></rect>
+<rect x="120.000000" y="393.000000" width="820.000000" height="20.000000" fill="var(--grid)"/>
+<text class="lane-label" x="112.000000" y="407.000000" text-anchor="end">bandwidth worker</text>
+<rect x="930.092306" y="394.000000" width="4.594647" height="18.000000" fill="hsl(22 62% 52%)" rx="2"><title>stream_read -- 10.6 ms</title></rect>
+<text x="120.000000" y="434.000000">0</text>
+<text x="940.000000" y="434.000000" text-anchor="end">1.9 s</text>
+</svg>
+</div>
+<div class="panel">
+<h2>Occupancy</h2>
+<p>Fraction of the 16 instrumented lane(s) inside a span at each instant. This is a fraction of <em>traced lanes</em>, not of the machine's cores &mdash; the idle here is idle among the threads that recorded, and time in uninstrumented code reads as idle.</p>
+<svg width="960" height="150" role="img">
+<line x1="120.000000" y1="6.000000" x2="940.000000" y2="6.000000" stroke="var(--grid)"/>
+<text x="112.000000" y="10.000000" text-anchor="end">100%</text>
+<line x1="120.000000" y1="36.000000" x2="940.000000" y2="36.000000" stroke="var(--grid)"/>
+<text x="112.000000" y="40.000000" text-anchor="end">75%</text>
+<line x1="120.000000" y1="66.000000" x2="940.000000" y2="66.000000" stroke="var(--grid)"/>
+<text x="112.000000" y="70.000000" text-anchor="end">50%</text>
+<line x1="120.000000" y1="96.000000" x2="940.000000" y2="96.000000" stroke="var(--grid)"/>
+<text x="112.000000" y="100.000000" text-anchor="end">25%</text>
+<line x1="120.000000" y1="126.000000" x2="940.000000" y2="126.000000" stroke="var(--grid)"/>
+<text x="112.000000" y="130.000000" text-anchor="end">0%</text>
+<path d="M 120.000000 126.000000 L 121.708333 118.500000 L 125.125000 118.500000 L 128.541667 118.500000 L 131.958333 118.500000 L 135.375000 118.500000 L 138.791667 118.500000 L 142.208333 118.500000 L 145.625000 118.500000 L 149.041667 118.500000 L 152.458333 118.500000 L 155.875000 118.500000 L 159.291667 118.500000 L 162.708333 118.500000 L 166.125000 118.500000 L 169.541667 118.500000 L 172.958333 118.500000 L 176.375000 118.500000 L 179.791667 118.500000 L 183.208333 118.500000 L 186.625000 118.500000 L 190.041667 118.500000 L 193.458333 118.500000 L 196.875000 118.500000 L 200.291667 118.500000 L 203.708333 118.500000 L 207.125000 118.500000 L 210.541667 118.500000 L 213.958333 118.500000 L 217.375000 118.500000 L 220.791667 118.500000 L 224.208333 118.500000 L 227.625000 118.500000 L 231.041667 118.500000 L 234.458333 118.500000 L 237.875000 118.500000 L 241.291667 118.500000 L 244.708333 118.500000 L 248.125000 118.500000 L 251.541667 118.500000 L 254.958333 118.500000 L 258.375000 118.500000 L 261.791667 118.500000 L 265.208333 118.500000 L 268.625000 118.500000 L 272.041667 118.500000 L 275.458333 118.500000 L 278.875000 118.500000 L 282.291667 118.500000 L 285.708333 118.500000 L 289.125000 118.500000 L 292.541667 118.500000 L 295.958333 118.500000 L 299.375000 118.500000 L 302.791667 118.500000 L 306.208333 118.500000 L 309.625000 118.500000 L 313.041667 118.500000 L 316.458333 118.500000 L 319.875000 118.500000 L 323.291667 118.500000 L 326.708333 118.500000 L 330.125000 118.500000 L 333.541667 118.500000 L 336.958333 118.500000 L 340.375000 118.500000 L 343.791667 118.500000 L 347.208333 118.500000 L 350.625000 118.500000 L 354.041667 118.500000 L 357.458333 118.500000 L 360.875000 118.500000 L 364.291667 118.500000 L 367.708333 118.500000 L 371.125000 118.500000 L 374.541667 118.500000 L 377.958333 118.500000 L 381.375000 118.500000 L 384.791667 118.500000 L 388.208333 118.500000 L 391.625000 118.500000 L 395.041667 118.500000 L 398.458333 118.500000 L 401.875000 118.500000 L 405.291667 118.500000 L 408.708333 118.500000 L 412.125000 118.500000 L 415.541667 118.500000 L 418.958333 118.500000 L 422.375000 118.500000 L 425.791667 118.500000 L 429.208333 118.500000 L 432.625000 118.500000 L 436.041667 118.500000 L 439.458333 118.500000 L 442.875000 118.500000 L 446.291667 118.500000 L 449.708333 118.500000 L 453.125000 118.500000 L 456.541667 118.500000 L 459.958333 118.500000 L 463.375000 118.500000 L 466.791667 118.500000 L 470.208333 118.500000 L 473.625000 118.500000 L 477.041667 118.500000 L 480.458333 118.500000 L 483.875000 118.500000 L 487.291667 118.500000 L 490.708333 118.500000 L 494.125000 118.500000 L 497.541667 118.500000 L 500.958333 118.500000 L 504.375000 118.500000 L 507.791667 118.500000 L 511.208333 118.500000 L 514.625000 118.500000 L 518.041667 118.500000 L 521.458333 118.500000 L 524.875000 118.500000 L 528.291667 118.500000 L 531.708333 118.500000 L 535.125000 118.500000 L 538.541667 118.500000 L 541.958333 118.500000 L 545.375000 118.500000 L 548.791667 118.500000 L 552.208333 118.500000 L 555.625000 118.500000 L 559.041667 118.500000 L 562.458333 118.500000 L 565.875000 118.500000 L 569.291667 118.500000 L 572.708333 118.500000 L 576.125000 118.500000 L 579.541667 118.500000 L 582.958333 118.500000 L 586.375000 118.500000 L 589.791667 118.500000 L 593.208333 118.500000 L 596.625000 118.500000 L 600.041667 118.500000 L 603.458333 118.500000 L 606.875000 118.500000 L 610.291667 118.500000 L 613.708333 118.500000 L 617.125000 118.500000 L 620.541667 118.500000 L 623.958333 118.500000 L 627.375000 118.500000 L 630.791667 118.500000 L 634.208333 118.500000 L 637.625000 118.500000 L 641.041667 118.500000 L 644.458333 118.500000 L 647.875000 118.500000 L 651.291667 118.500000 L 654.708333 118.500000 L 658.125000 118.500000 L 661.541667 118.500000 L 664.958333 118.500000 L 668.375000 118.500000 L 671.791667 118.500000 L 675.208333 118.500000 L 678.625000 118.500000 L 682.041667 118.500000 L 685.458333 118.500000 L 688.875000 118.500000 L 692.291667 118.500000 L 695.708333 118.500000 L 699.125000 118.500000 L 702.541667 118.500000 L 705.958333 118.500000 L 709.375000 118.500000 L 712.791667 118.500000 L 716.208333 118.500000 L 719.625000 118.500000 L 723.041667 118.500000 L 726.458333 118.500000 L 729.875000 118.500000 L 733.291667 118.500000 L 736.708333 118.500000 L 740.125000 118.500000 L 743.541667 118.500000 L 746.958333 118.500000 L 750.375000 118.500000 L 753.791667 118.500000 L 757.208333 118.500000 L 760.625000 118.500000 L 764.041667 118.500000 L 767.458333 118.500000 L 770.875000 118.500000 L 774.291667 118.500000 L 777.708333 118.500000 L 781.125000 118.500000 L 784.541667 118.500000 L 787.958333 118.500000 L 791.375000 118.500000 L 794.791667 118.500000 L 798.208333 118.500000 L 801.625000 118.500000 L 805.041667 118.500000 L 808.458333 118.500000 L 811.875000 118.500000 L 815.291667 118.500000 L 818.708333 118.500000 L 822.125000 118.500000 L 825.541667 118.500000 L 828.958333 118.500000 L 832.375000 118.500000 L 835.791667 118.500000 L 839.208333 118.500000 L 842.625000 118.500000 L 846.041667 118.500000 L 849.458333 118.500000 L 852.875000 118.500000 L 856.291667 103.500000 L 859.708333 118.500000 L 863.125000 118.500000 L 866.541667 118.500000 L 869.958333 118.500000 L 873.375000 118.500000 L 876.791667 88.500000 L 880.208333 118.500000 L 883.625000 118.500000 L 887.041667 118.500000 L 890.458333 118.500000 L 893.875000 118.500000 L 897.291667 118.500000 L 900.708333 118.500000 L 904.125000 118.500000 L 907.541667 118.500000 L 910.958333 118.500000 L 914.375000 118.500000 L 917.791667 118.500000 L 921.208333 118.500000 L 924.625000 118.500000 L 928.041667 88.500000 L 931.458333 58.500000 L 934.875000 118.500000 L 938.291667 118.500000 L 940.000000 126.000000 Z" fill="var(--accent)" fill-opacity="0.35" stroke="var(--accent)" stroke-width="1.5"/>
+</svg>
+</div>
+<footer>PPE 0.1.0 &middot; commit 2840765978a4 &middot; GCC &middot; build ISA x86-64 AVX-512 &middot; 2026-12-31T23:57:47Z</footer>
+</div>
+</body>
+</html>

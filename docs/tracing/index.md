@@ -90,6 +90,9 @@ first run. The fix keys the cache on a never-reused instance id.
 
 ## Sampling profiler
 
+**To record and view a profile, see [Profiling with speedscope](../tools/profiling.md).**
+This section explains how the sampler works and where it can mislead.
+
 `include/ppe/probe/sampler.hpp`. The counter backend answers *how many cycles*;
 this answers *where they went*. `perf_event` delivers a sample every N cycles
 carrying the instruction pointer and the call stack that led to it.

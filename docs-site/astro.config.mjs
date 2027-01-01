@@ -38,6 +38,23 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'getting-started' } }],
         },
         {
+          // Listed by hand: pipeline order, which autogenerate cannot give.
+          label: 'Tools',
+          items: [
+            'tools',
+            'tools/topology',
+            'tools/memory-hierarchy',
+            'tools/profiling',
+            'tools/layer-bandwidth',
+            'tools/roofline',
+            'tools/blocking-study',
+            'tools/storage-hierarchy',
+            'tools/network-hierarchy',
+            'tools/power-viruses',
+            'tools/platform-includes',
+          ],
+        },
+        {
           label: 'Architecture',
           items: [{ autogenerate: { directory: 'architecture' } }],
         },

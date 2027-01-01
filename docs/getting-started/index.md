@@ -3,10 +3,7 @@
 PPE is a C++20 CMake project. Everything builds with the standard preset flow —
 no dependencies beyond a compiler and CMake 3.22+.
 
-> **Status: early.** `memory_hierarchy` is a real measurement — it resolves the
-> cache hierarchy on the machine it runs on. `blocking_study` and
-> `tool_topology` are still placeholders and say so in their own output;
-> populating the latter is [phase 2](../plans/first-application.md).
+Each program has its own page under [Tools](../tools/index.md), with examples.
 
 ## Build and run
 
@@ -16,7 +13,7 @@ cmake --build --preset ci
 ctest --preset ci          # smoke tests: every executable answers --help
 ```
 
-Then run any of the placeholders:
+Then run one:
 
 ```bash
 ./build-ci/tools/tool_topology                 # what does the OS claim?
@@ -24,6 +21,9 @@ Then run any of the placeholders:
 ./build-ci/applications/app_memory_hierarchy   # what does it actually do?
 ./build-ci/applications/app_blocking_study     # GEMM blocking sweep
 ```
+
+To see where a program's time goes, as a flame graph:
+[Profiling with speedscope](../tools/profiling.md).
 
 For measurements you intend to keep, use the `release` preset and pin the
 process:

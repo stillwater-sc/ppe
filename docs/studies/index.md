@@ -1,5 +1,8 @@
 # Studies
 
+This page records results and lessons. To run a program, see its page under
+[Tools](../tools/index.md).
+
 A study is an executable that emits a table. It lives in
 `applications/<study>/`, alongside whatever data, plotting scripts and write-up
 it accumulates.
