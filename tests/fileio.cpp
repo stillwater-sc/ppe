@@ -11,6 +11,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -37,8 +38,17 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < kBytes; ++i) data[i] = static_cast<char>((i * 31 + i / 4096) & 0xff);
 
     std::error_code ec;
-    const std::filesystem::path path =
-        std::filesystem::temp_directory_path(ec) / "ppe_test_fileio.bin";
+    // A directory of its own, so that runs from two build directories do not share a file.
+    std::random_device seed;
+    std::filesystem::path dir;
+    bool created = false;
+    for (int i = 0; i < 16 && !created; ++i) {
+        dir = std::filesystem::temp_directory_path(ec) / ("ppe_test_fileio_" + std::to_string(seed()));
+        created = std::filesystem::create_directory(dir, ec);
+    }
+    expect_true("create a directory for the test", created);
+    if (!created) return 1;
+    const std::filesystem::path path = dir / "probe.bin";
     {
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         out.write(data.data(), static_cast<std::streamsize>(kBytes));
@@ -51,7 +61,10 @@ int main(int argc, char** argv) {
     std::printf("  mode: %s%s%s\n", f.mode.c_str(), f.note.empty() ? "" : ", ", f.note.c_str());
     expect_true("either the cache is bypassed or a note says why not",
                 f.direct_io == f.note.empty());
-    const double cached = ppe::cached_share(f, false);  // known on macOS only
+    const double cached = ppe::cached_share(f, false);
+#if defined(__APPLE__)
+    expect_true("the system says how much of the file is in memory", cached >= 0.0);
+#endif
     if (cached >= 0.0) {
         std::printf("  share of the file in memory: %.3f\n", cached);
         expect_true("the system dropped the file from memory", cached <= 0.01);
@@ -68,6 +81,7 @@ int main(int argc, char** argv) {
     if (buf != nullptr) ppe::aligned_free_bytes(buf);
     ppe::close_file(f);
     std::filesystem::remove(path, ec);
+    std::filesystem::remove(dir, ec);
 
     std::printf(failures == 0 ? "\nPASS\n" : "\n%d FAILED\n", failures);
     return failures == 0 ? 0 : 1;
