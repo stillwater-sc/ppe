@@ -120,9 +120,6 @@ Each kind of core gets one entry. Every measured value says where it came from:
 - **The plain summary follows the process's CPU mask; the other views do not.** Without
   pinning on a hybrid processor, the summary describes the smaller core type. Use
   `--ascii` for the whole machine.
-- **Hybrid Intel processors lose their performance and efficiency labels** on recent
-  Linux kernels ([#49](https://github.com/stillwater-sc/ppe/issues/49)). The two kinds
-  of core are still listed separately.
 - **An empty GPU list does not prove there is no GPU.** Windows detection finds only
   CUDA devices today ([#52](https://github.com/stillwater-sc/ppe/issues/52)).
 - **GPU and KPU figures are claims** from the driver or configuration, not measurements.

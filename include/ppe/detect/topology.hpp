@@ -70,7 +70,7 @@ struct core_cluster {
     std::size_t l1d_sharing_cores = 0;
     std::size_t l2_sharing_cores = 0;
 
-    /// Linux cpu_capacity, or a synthesized rank elsewhere. 0 = unknown.
+    /// From platform_topology::capacity_source, so the unit depends on it. 0 = unknown.
     /// Higher is faster; it is what separates big from LITTLE.
     std::size_t capacity = 0;
 
@@ -144,35 +144,57 @@ inline void assign_roles(platform_topology& t) {
     }
 }
 
+/// One source of capability values, with one value per cluster. 0 = unreadable.
+struct capacity_source_values {
+    std::string name;
+    std::vector<std::size_t> values;
+    /// Identical cores can have different values here, so a difference is not
+    /// evidence of a second kind of core. Used only when nothing else is complete.
+    bool last_resort = false;
+};
+
+/// Choose ONE source for the whole machine; returns its index, or -1 for none.
+///
+/// The first source whose values differ between clusters wins. Taking the first
+/// that merely EXISTS lost the labels of an i7-12700K when its kernel began to
+/// provide cpu_capacity on x86: the file reads 1024 on every core, while CPPC
+/// reads 45 on a P-core and 27 on an E-core (#49). When no source tells the
+/// clusters apart, the first complete one is used and the machine is uniform.
+///
+/// A source with a missing value is skipped. Filling the gap from another source
+/// would compare numbers in different units.
+///
+/// The maximum clock is a last resort: two P-cores of that same CPU read 4.9 and
+/// 5.0 GHz, and would be labelled as different kinds of core.
+inline int choose_capacity_source(const std::vector<capacity_source_values>& sources) {
+    int uniform = -1, last = -1;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const std::vector<std::size_t>& v = sources[i].values;
+        if (v.empty() || std::find(v.begin(), v.end(), std::size_t{0}) != v.end()) continue;
+        if (sources[i].last_resort) {
+            if (last < 0) last = static_cast<int>(i);
+            continue;
+        }
+        if (std::any_of(v.begin(), v.end(), [&](std::size_t x) { return x != v[0]; })) {
+            return static_cast<int>(i);
+        }
+        if (uniform < 0) uniform = static_cast<int>(i);
+    }
+    return uniform >= 0 ? uniform : last;
+}
+
 #if defined(__linux__)
 
-/// A CPU's relative capability, from the best source available.
+/// Every source that may rank a CPU's capability, best first. 0 = not available.
 ///
-/// The canonical file is cpu_capacity, but it is an ARM/EAS thing and is absent
-/// on x86 -- including on the hybrid x86 parts where the distinction matters
-/// most. Falling back through ACPI CPPC and then cpufreq covers those: measured
-/// on an i7-12700K, nominal_perf reads 45 on a P-core against 27 on an E-core,
-/// and cpuinfo_max_freq 4.9 GHz against 3.8.
-///
-/// Writes the source it used into `src` so the report can say what the role
-/// labels rest on rather than presenting an inference as a fact.
-inline std::size_t cpu_capacity_of(int cpu, std::string& src) {
+///   cpu_capacity   the scheduler's own ranking, canonical on ARM
+///   acpi_cppc      nominal_perf, which ranks the cores of hybrid x86 parts
+///   cpufreq        the maximum clock, see choose_capacity_source()
+inline std::vector<std::size_t> read_capacity_sources(int cpu) {
     const std::string base = "/sys/devices/system/cpu/cpu" + std::to_string(cpu) + "/";
-    if (const std::size_t v = parse_size(read_sysfs(base + "cpu_capacity")); v != 0) {
-        src = "cpu_capacity";
-        return v;
-    }
-    if (const std::size_t v = parse_size(read_sysfs(base + "acpi_cppc/nominal_perf"));
-        v != 0) {
-        src = "acpi_cppc";
-        return v;
-    }
-    if (const std::size_t v = parse_size(read_sysfs(base + "cpufreq/cpuinfo_max_freq"));
-        v != 0) {
-        src = "cpufreq";
-        return v;
-    }
-    return 0;
+    return {parse_size(read_sysfs(base + "cpu_capacity")),
+            parse_size(read_sysfs(base + "acpi_cppc/nominal_perf")),
+            parse_size(read_sysfs(base + "cpufreq/cpuinfo_max_freq"))};
 }
 
 /// Every online CPU, from sysfs -- NOT the affinity mask.
@@ -239,6 +261,8 @@ inline platform_topology topology_sysfs() {
     // private L2 IS a cluster of one.
     std::vector<std::string> keys;
     std::vector<core_cluster> clusters;
+    std::vector<capacity_source_values> sources = {
+        {"cpu_capacity", {}, false}, {"acpi_cppc", {}, false}, {"cpufreq", {}, true}};
 
     for (const int cpu : cpus) {
         const cpu_caches cc = read_cpu_caches(cpu);
@@ -268,7 +292,10 @@ inline platform_topology topology_sysfs() {
             nc.l2_bytes = cc.l2;
             nc.l1d_sharing_cores = cc.l1d_share;
             nc.l2_sharing_cores = cc.l2_share;
-            nc.capacity = cpu_capacity_of(cpu, t.capacity_source);
+            const std::vector<std::size_t> values = read_capacity_sources(cpu);
+            for (std::size_t i = 0; i < sources.size(); ++i) {
+                sources[i].values.push_back(values[i]);
+            }
             clusters.push_back(nc);
         }
         clusters[idx].cpu_ids.push_back(cpu);
@@ -278,6 +305,12 @@ inline platform_topology topology_sysfs() {
             t.l3_bytes = cc.l3;
             t.l3_sharing_cores = cc.l3_share;
         }
+    }
+
+    if (const int chosen = choose_capacity_source(sources); chosen >= 0) {
+        const capacity_source_values& s = sources[static_cast<std::size_t>(chosen)];
+        t.capacity_source = s.name;
+        for (std::size_t i = 0; i < clusters.size(); ++i) clusters[i].capacity = s.values[i];
     }
 
     for (core_cluster& c : clusters) {

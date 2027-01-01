@@ -75,11 +75,14 @@ Unlike `detect_cpu()`, topology describes the **whole machine** rather than the
 affinity mask: a report that changed under `taskset` would be describing the
 scheduler's permissions, not the hardware.
 
-Core capability comes from the best available source, recorded so the role
-labels can be traced: `cpu_capacity` (ARM/EAS), then ACPI CPPC `nominal_perf`,
-then `cpufreq`. The canonical file is absent on x86 — including the hybrid parts
-where the distinction matters most — where CPPC reads 45 on a P-core against 27
-on an E-core.
+Core capability comes from one source for the whole machine, recorded so the role
+labels can be traced: the first of `cpu_capacity` (ARM/EAS) and ACPI CPPC
+`nominal_perf` whose values differ between clusters. If neither differs, the cores
+are reported as uniform. Existing is not enough: recent kernels provide
+`cpu_capacity` on x86 too, and on an i7-12700K it reads 1024 on every core, where
+CPPC reads 45 on a P-core against 27 on an E-core. `cpufreq` is used only when
+neither of the others is there, because identical cores can have different maximum
+clocks.
 
 Rendered by `include/ppe/report/topology_report.hpp` as an ASCII tree, a
 self-contained HTML page, and JSON, so the page and any future visualization

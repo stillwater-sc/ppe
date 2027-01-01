@@ -127,6 +127,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hybrid Intel CPUs have their performance and efficiency labels again on recent
+  Linux kernels (#49). Those kernels provide `cpu_capacity` on x86 with the same value
+  for every core, and the search stopped there. It now uses the first source whose
+  values differ between clusters.
 - The sampling profiler reported no loss when its buffer filled and stayed full,
   which any sweep of more than a few seconds could cause. It now reports the loss,
   and `memory_hierarchy` empties the buffer between working sets.
