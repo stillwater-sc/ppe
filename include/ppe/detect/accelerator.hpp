@@ -36,11 +36,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <istream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 // The vendor runtime is opened at run time, which needs the platform's dynamic
@@ -486,6 +489,63 @@ inline std::vector<dxgi_adapter> read_dxgi_adapters() {
 // ---------------------------------------------------------------------------
 // NVIDIA, through the CUDA driver API loaded at runtime
 // ---------------------------------------------------------------------------
+// What the driver's clocks mean is decided outside the platform guard, so it is
+// tested with recorded values on every platform (tests/accelerators.cpp).
+
+/// The CUDA attributes that describe clocks and the memory bus. 0 = not reported.
+struct cuda_clocks {
+    double clock_khz = 0.0;
+    double mem_clock_khz = 0.0;
+    double bus_bits = 0.0;
+    bool   integrated = false;   ///< the GPU is part of an SoC, such as a Jetson's
+};
+
+/// The highest clock the system allows a Jetson's GPU, in MHz. 0 = not found.
+///
+/// The power mode sets it, and CUDA does not know it. "gk20a" is the name of
+/// NVIDIA's driver for the GPU in its SoCs, whatever the GPU's generation.
+inline double tegra_gpu_limit_mhz(const std::string& root = "/sys/class/devfreq") {
+    std::error_code ec;
+    std::filesystem::directory_iterator it(root, ec);
+    for (; !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        std::ifstream uevent(it->path() / "device" / "uevent");
+        bool gpu = false;
+        for (std::string line; !gpu && std::getline(uevent, line);) gpu = line == "DRIVER=gk20a";
+        if (!gpu) continue;
+        std::ifstream max_freq(it->path() / "max_freq");
+        double hz = 0.0;
+        if (max_freq >> hz && hz > 0.0) return hz / 1e6;
+    }
+    return 0.0;
+}
+
+/// Set the clock, and return the peak memory bandwidth in GB/s, 0 = unknown.
+///
+/// An integrated GPU's two CUDA clocks mislead. CLOCK_RATE is the chip's highest,
+/// which the power mode may not allow. MEMORY_CLOCK_RATE is not the memory's: a
+/// Jetson Orin Nano in its 25 W mode gives 918 MHz, the GPU's own limit. The
+/// 29.4 GB/s calculated from it is less than the CPU alone writes (#71).
+inline double apply_cuda_clocks(const cuda_clocks& c, double limit_mhz, accelerator& a) {
+    a.clock_mhz = c.clock_khz / 1000.0;
+    if (!c.integrated) {
+        // The theoretical figure the hardware is specified at, not a measurement:
+        // the same distinction the CPU peak model draws. The factor 2 is for DDR.
+        if (c.mem_clock_khz <= 0.0 || c.bus_bits <= 0.0) return 0.0;
+        return c.mem_clock_khz * 1e3 * 2.0 * c.bus_bits / 8.0 / 1e9;
+    }
+    if (limit_mhz > 0.0 && (a.clock_mhz <= 0.0 || limit_mhz < a.clock_mhz)) {
+        if (a.clock_mhz > 0.0) {
+            char note[96];
+            std::snprintf(note, sizeof(note),
+                          "the system limits the clock; the chip's highest is %.0f MHz",
+                          a.clock_mhz);
+            a.note = note;
+        }
+        a.clock_mhz = limit_mhz;
+    }
+    return 0.0;
+}
+
 #if defined(__linux__) || defined(_WIN32)
 
 /// CUdevice_attribute values used below. Taken from the CUDA driver API's
@@ -496,6 +556,7 @@ enum : int {
     kCuAttrWarpSize = 10,
     kCuAttrClockRate = 13,          // kHz
     kCuAttrMultiprocessorCount = 16,
+    kCuAttrIntegrated = 18,
     kCuAttrMemoryClockRate = 36,    // kHz
     kCuAttrGlobalMemoryBusWidth = 37,
     kCuAttrL2CacheSize = 38,
@@ -572,7 +633,13 @@ inline std::vector<accelerator> gpus_from_cuda() {
         c.count = static_cast<unsigned>(attr(kCuAttrMultiprocessorCount));
         a.compute.push_back(c);
 
-        a.clock_mhz = attr(kCuAttrClockRate) / 1000.0;
+        cuda_clocks clocks;
+        clocks.clock_khz = attr(kCuAttrClockRate);
+        clocks.mem_clock_khz = attr(kCuAttrMemoryClockRate);
+        clocks.bus_bits = attr(kCuAttrGlobalMemoryBusWidth);
+        clocks.integrated = attr(kCuAttrIntegrated) != 0;
+        const double peak_bw = apply_cuda_clocks(
+            clocks, clocks.integrated ? tegra_gpu_limit_mhz() : 0.0, a);
 
         const int major = attr(kCuAttrComputeCapabilityMajor);
         const int minor = attr(kCuAttrComputeCapabilityMinor);
@@ -581,17 +648,6 @@ inline std::vector<accelerator> gpus_from_cuda() {
         if (cu_mem != nullptr) {
             std::size_t bytes = 0;
             if (cu_mem(&bytes, dev) == 0) a.total_memory_bytes = bytes;
-        }
-
-        // Peak DRAM bandwidth from the memory clock and bus width. This is the
-        // theoretical figure the hardware is specified at, not a measurement --
-        // the same distinction the CPU peak model draws, and worth keeping
-        // visible for the same reason.
-        const double mem_clock_khz = attr(kCuAttrMemoryClockRate);
-        const double bus_bits = attr(kCuAttrGlobalMemoryBusWidth);
-        double peak_bw = 0.0;
-        if (mem_clock_khz > 0.0 && bus_bits > 0.0) {
-            peak_bw = mem_clock_khz * 1e3 * 2.0 * bus_bits / 8.0 / 1e9;  // DDR
         }
 
         accel_memory_level dram;
