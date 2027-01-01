@@ -382,12 +382,25 @@ inline std::vector<accelerator> gpus_from_drm() {
 /// The fields of a DXGI_ADAPTER_DESC1 this reader consumes.
 struct dxgi_adapter {
     std::string name;
-    std::uint32_t vendor = 0;
+    std::uint32_t vendor = 0;            ///< PCI id, or an ACPI id above 0xFFFF
     std::uint32_t device = 0;
     std::uint64_t dedicated_bytes = 0;   ///< reserved for the GPU
     std::uint64_t shared_bytes = 0;      ///< system memory it may use at most
     bool software = false;               ///< DXGI_ADAPTER_FLAG_SOFTWARE
 };
+
+/// Vendor of a DXGI adapter. A GPU that is not on a PCI bus has an ACPI id: four
+/// characters, first one lowest, so Qualcomm's "QCOM" is 0x4D4F4351.
+inline std::string dxgi_vendor_name(std::uint32_t id) {
+    if (id <= 0xFFFFu) return pci_vendor_name(static_cast<std::uint16_t>(id));
+    std::string s;
+    for (int shift = 0; shift < 32; shift += 8) {
+        const char c = static_cast<char>((id >> shift) & 0xFFu);
+        if (c < ' ' || c > '~') return "unknown";
+        s += c;
+    }
+    return s == "QCOM" ? "Qualcomm" : s;
+}
 
 /// The hardware among the adapters Windows lists.
 ///
@@ -404,9 +417,11 @@ inline std::vector<accelerator> gpus_from_dxgi_adapters(
         a.kind = device_kind::gpu;
         a.source = "dxgi";
         a.name = d.name;
-        a.vendor = pci_vendor_name(static_cast<std::uint16_t>(d.vendor));
-        a.pci_vendor = static_cast<std::uint16_t>(d.vendor);
-        a.pci_device = static_cast<std::uint16_t>(d.device);
+        a.vendor = dxgi_vendor_name(d.vendor);
+        if (d.vendor <= 0xFFFFu && d.device <= 0xFFFFu) {
+            a.pci_vendor = static_cast<std::uint16_t>(d.vendor);
+            a.pci_device = static_cast<std::uint16_t>(d.device);
+        }
         a.total_memory_bytes = static_cast<std::size_t>(d.dedicated_bytes);
         if (d.dedicated_bytes > 0) {
             accel_memory_level m;

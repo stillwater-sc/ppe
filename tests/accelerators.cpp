@@ -54,6 +54,16 @@ int main() {
     expect_true("another vendor's software adapter is dropped",
                 ppe::detect::gpus_from_dxgi_adapters({{"WARP", 0x1234, 1, 0, 0, true}}).empty());
 
+    // Windows on ARM: a GPU without PCI ids. The vendor id is the one Qualcomm uses;
+    // the rest is made up.
+    const std::vector<ppe::accelerator> arm =
+        ppe::detect::gpus_from_dxgi_adapters({{"Adreno", 0x4D4F4351, 0x36334630, 0, 1, false}});
+    expect_true("an ACPI vendor id is named, and is not cut to a PCI id",
+                arm.size() == 1 && arm[0].vendor == "Qualcomm" && arm[0].pci_vendor == 0 &&
+                    arm[0].pci_device == 0);
+    expect_true("an id that is neither is unknown",
+                ppe::detect::dxgi_vendor_name(0x00010000u) == "unknown");
+
     std::printf("\nnothing detected:\n");
     const std::string none = ppe::report::accelerators_to_ascii({});
     expect_true("the report does not claim there is no GPU",

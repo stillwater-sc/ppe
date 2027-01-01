@@ -121,8 +121,8 @@ Each kind of core gets one entry. Every measured value says where it came from:
   pinning on a hybrid processor, the summary describes the smaller core type. Use
   `--ascii` for the whole machine.
 - **An empty GPU list does not prove there is no GPU**, and the report says where it looked.
-  Under WSL2, for example, the Windows GPU is not visible to it. On macOS GPUs are not
-  looked for.
+  Under WSL2, for example, it does not find a Radeon 780M that Windows lists. On macOS
+  GPUs are not looked for.
 - **On Windows a GPU other than NVIDIA's has a name and memory sizes only.** DXGI, where
   they come from, does not publish clocks or compute units.
 - **GPU and KPU figures are claims** from the driver or configuration, not measurements.
