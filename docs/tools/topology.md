@@ -144,4 +144,9 @@ Each kind of core gets one entry. Every measured value says where it came from:
   GPUs are not looked for.
 - **On Windows a GPU other than NVIDIA's has a name and memory sizes only.** DXGI, where
   they come from, does not publish clocks or compute units.
+- **An NVIDIA Jetson's GPU has no memory bandwidth.** CUDA does not report the memory's clock
+  there. The GPU clock is the lower of the chip's highest, which CUDA reports, and the limit that
+  Linux reports for the power mode. If only one of them is known, it is that one. A note gives the
+  chip's highest when the limit is lower. Without a limit from Linux, the power mode may allow less
+  than the clock shown.
 - **GPU and KPU figures are claims** from the driver or configuration, not measurements.

@@ -175,20 +175,22 @@ This is the kernel's network stack, not a network adapter.
 ```
 +-- [GPU] Orin  (via cuda)
 |      capability sm_87
-|      clock 1020 MHz
+|      clock 918 MHz
 |      8 SM
-|      device memory  7.441 GiB   29.4 GB/s
+|      device memory  7.441 GiB
 |      L2             2 MiB
 |      shared/block   48 KiB     across 8
+|      note: the system limits the clock; the chip's highest is 1020 MHz
 ```
 
-Everything in this box is **claimed**. It comes from the CUDA driver, and two figures do not hold:
+Everything in this box is **claimed**. The clock limit comes from Linux, and the rest from the CUDA
+driver.
 
-- **The GPU does not reach 1020 MHz in the 25 W mode,** which caps it at 918 MHz
-  ([power page](../power/jetson-orin-nano.md)).
-- **29.4 GB/s is not the limit of the memory.** The tool calculates it from the memory clock and bus
-  width that the driver reports. The six CPU cores alone write to the same memory at
-  38.5 GB/s, measured.
+- **The clock is the limit of the 25 W mode** ([power page](../power/jetson-orin-nano.md)). CUDA knows
+  only the chip's highest, 1020 MHz.
+- **The memory bandwidth is unknown.** CUDA's "memory clock" is 918 MHz here, the same as the GPU's
+  limit. The 29.4 GB/s calculated from it cannot be right: the six CPU cores alone write to the same
+  memory at 38.5 GB/s, measured. Versions before #71 showed both wrong figures.
 
 "Device memory" is the same LPDDR5 the CPU uses.
 

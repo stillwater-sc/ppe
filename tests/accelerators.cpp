@@ -1,4 +1,5 @@
-// test_accelerators -- the GPUs taken from a DXGI listing, and the empty report (#52).
+// test_accelerators -- the GPUs taken from a DXGI listing, the empty report (#52),
+// and the clocks of an NVIDIA GPU (#71).
 //
 // The listing below is what a Ryzen 7 8845HS with a Radeon 780M returned. Using it
 // as data checks the selection on every platform, whatever GPU the runner has.
@@ -8,6 +9,8 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -63,6 +66,44 @@ int main() {
                     arm[0].pci_device == 0);
     expect_true("an id that is neither is unknown",
                 ppe::detect::dxgi_vendor_name(0x00010000u) == "unknown");
+
+    // What CUDA and devfreq returned on a Jetson Orin Nano in its 25 W mode.
+    std::printf("\nNVIDIA clocks:\n");
+    namespace fs = std::filesystem;
+    const fs::path root = "test_accelerators_devfreq";
+    fs::remove_all(root);
+    const auto add = [&root](const char* name, const char* uevent, const char* max_freq) {
+        fs::create_directories(root / name / "device");
+        std::ofstream(root / name / "device" / "uevent") << uevent;
+        std::ofstream(root / name / "max_freq") << max_freq;
+    };
+    expect_true("no devfreq: no limit", ppe::detect::tegra_gpu_limit_mhz(root.string()) == 0.0);
+    add("15340000.vic", "DRIVER=tegra-vic\nOF_NAME=vic\n", "435200000\n");
+    expect_true("another engine's limit is not the GPU's",
+                ppe::detect::tegra_gpu_limit_mhz(root.string()) == 0.0);
+    add("17000000.gpu", "DRIVER=gk20a\nOF_NAME=gpu\n", "918000000\n");
+    const double limit = ppe::detect::tegra_gpu_limit_mhz(root.string());
+    expect_true("the GPU's limit is found", limit == 918.0);
+    fs::remove_all(root);
+
+    const ppe::detect::cuda_clocks orin = {1020000.0, 918000.0, 128.0, true};
+    ppe::accelerator jetson;
+    const double jetson_bw = ppe::detect::apply_cuda_clocks(orin, limit, jetson);
+    expect_true("an integrated GPU has the clock the system allows", jetson.clock_mhz == 918.0);
+    expect_true("the note gives the chip's highest",
+                jetson.note.find("1020 MHz") != std::string::npos);
+    expect_true("its memory bandwidth is unknown", jetson_bw == 0.0);
+    ppe::accelerator unlimited;
+    ppe::detect::apply_cuda_clocks(orin, 0.0, unlimited);
+    expect_true("without a limit it keeps CUDA's clock",
+                unlimited.clock_mhz == 1020.0 && unlimited.note.empty());
+
+    // A discrete GPU, with made-up round numbers: 10 GHz x 2 x 256 bits = 640 GB/s.
+    ppe::accelerator discrete;
+    const double discrete_bw =
+        ppe::detect::apply_cuda_clocks({2000000.0, 10000000.0, 256.0, false}, 0.0, discrete);
+    expect_true("a discrete GPU keeps its clock and bandwidth",
+                discrete.clock_mhz == 2000.0 && discrete_bw > 639.9 && discrete_bw < 640.1);
 
     std::printf("\nnothing detected:\n");
     const std::string none = ppe::report::accelerators_to_ascii({});

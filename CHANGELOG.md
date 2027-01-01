@@ -201,6 +201,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The IQ-8275 power virus's NPU load could hang when stopped on the IQ-8275 EVK,
   because the stop signal interrupted a running NPU call. It now stops between
   calls. `heat_all.sh` no longer returns 1 after a successful run.
+- `tool_topology` shows a Jetson's GPU clock as the limit its power mode sets, 918 MHz and not
+  1020 MHz on an Orin Nano at 25 W (#71). It no longer shows a memory bandwidth for that GPU,
+  because CUDA does not report the memory's clock there. Discrete GPUs are unchanged.
 - Docs builds of different pull requests no longer cancel each other, or a deployment from
   `main`. Each branch, tag and pull request has its own queue.
 - Docs build: Astro 7.4 no longer installs `@astrojs/markdown-remark`, which
