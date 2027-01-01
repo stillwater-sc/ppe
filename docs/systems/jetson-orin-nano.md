@@ -20,7 +20,7 @@ cmake --preset release && cmake --build --preset release
 taskset -c 2 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
 taskset -c 2 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 6 --no-storage
-taskset -c 2 ./build-release/applications/app_roofline
+taskset -c 2 ./build-release/applications/app_roofline --sweep --svg roofline.svg
 taskset -c 2 ./build-release/applications/app_blocking_study --size 2048
 ```
 

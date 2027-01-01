@@ -2,8 +2,8 @@
 
 A GEEKOM A8 mini PC with a Ryzen 9 8945HS (Zen 4): eight identical cores with AVX-512,
 and 2 x 16 GB of DDR5-5600. Every figure was produced by the tools in this
-repository and is labelled **measured** or **claimed**. The bandwidth per level is from
-2027-01-01, and everything else from 2026-12-31.
+repository and is labelled **measured** or **claimed**. The bandwidth per level and the
+roofline are from 2027-01-01, and everything else from 2026-12-31.
 
 The machine runs Windows 11 Pro. Hardware counters are not available there, so
 the processor and memory figures come from **Ubuntu 24.04 under WSL2** (GCC 13.3,
@@ -19,7 +19,7 @@ taskset -c 4 ./build-release/tools/tool_topology --ascii --measure
 taskset -c 4 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 taskset -c 0,2,4,6,8,10,12,14 ./build-release/applications/app_layer_bandwidth --threads 8 --no-storage
 taskset -c 4 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
-taskset -c 4 ./build-release/applications/app_roofline
+taskset -c 4 ./build-release/applications/app_roofline --sweep --svg roofline.svg
 ```
 
 ## Topology

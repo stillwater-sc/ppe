@@ -21,7 +21,7 @@ taskset -c 2 ./arm_fma
 taskset -c 2 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
 taskset -c 2 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 taskset -c 0-3 ./build-release/applications/app_layer_bandwidth --threads 4 --no-storage
-taskset -c 2 ./build-release/applications/app_roofline --ghz 2.346 --fma-units 2
+taskset -c 2 ./build-release/applications/app_roofline --ghz 2.346 --fma-units 2 --sweep --svg roofline.svg
 taskset -c 2 ./build-release/applications/app_blocking_study --size 2048
 ```
 

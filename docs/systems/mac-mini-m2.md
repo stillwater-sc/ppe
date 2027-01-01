@@ -17,7 +17,7 @@ c++ -O2 -std=c++20 -o arm_fma docs/studies/arm_fma.cpp && ./arm_fma
 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 4 --no-storage
-./build-release/applications/app_roofline --ghz 3.50 --fma-units 4
+./build-release/applications/app_roofline --ghz 3.50 --fma-units 4 --sweep --svg roofline.svg
 ./build-release/applications/app_blocking_study --size 2048
 ./build-release/applications/app_storage_hierarchy --dir ~/scratch
 # the same on the efficiency cores, at a reduced clock:
