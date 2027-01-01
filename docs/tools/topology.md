@@ -36,7 +36,23 @@ pipeline: the others detect the machine with the same code.
 | `--profile-json PATH` | Measures each kind of core and writes a machine profile |
 | `--json`, `--csv-header` | The text summary's attributes as JSON, or its provenance as CSV comments |
 
-A **cluster** is the set of cores that share one L2 cache.
+A **cluster** is the set of cores that share one L2 cache. A machine with several L3
+caches gets one line for each, with the CPUs under it.
+
+`topology via` names the source of the attributes:
+
+| Source | Meaning |
+|---|---|
+| `sysfs`, `sysctl`, `win32` | Linux, macOS or Windows reported them |
+| `cpuid` | Read from the x86 processor, when Linux has no cache information |
+| `sysfs+table` | Linux reported the caches and who shares them, but not every size. At least one of the missing sizes is from a table in `include/ppe/detect/soc_caches.hpp`, which gives the origin of each. A size that the table lacks as well is "not detected" |
+
+The table has one chip so far, the Qualcomm IQ-8275. Qualcomm publishes its L2 sizes and
+the 512 KiB L3 of the Cortex-A55 cores. For the Cortex-A78C cores it gives 1 MB of L3 per
+cluster. The table has one L3 of 2 MiB instead, because Linux reports that all four cores
+share it, and latency stays level up to that size. The L1 data cache size (32 KiB) is not
+published and is inferred from a latency measurement. On any
+other chip a size that the system does not report stays "not detected".
 
 ## How to use it
 
@@ -120,6 +136,10 @@ Each kind of core gets one entry. Every measured value says where it came from:
 - **The plain summary follows the process's CPU mask; the other views do not.** Without
   pinning on a hybrid processor, the summary describes the smaller core type. Use
   `--ascii` for the whole machine.
+- **macOS cannot pin a process to a core.** The plain summary describes the performance
+  cores. Under `taskpolicy -b`, which keeps a process on the efficiency cores, it
+  describes those. macOS also lowers their clock then, to 0.91 GHz on an M2, so a
+  measurement made that way does not show what those cores can do.
 - **An empty GPU list does not prove there is no GPU**, and the report says where it looked.
   Under WSL2, for example, it does not find a Radeon 780M that Windows lists. On macOS
   GPUs are not looked for.

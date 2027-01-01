@@ -88,18 +88,26 @@ struct core_cluster {
     }
 };
 
+/// One L3 instance. A machine can have several, of different sizes.
+struct l3_cache {
+    std::size_t bytes = 0;
+    std::size_t sharing_cores = 0;
+    std::string cpus;  ///< logical processors under it, as "0-3". "" = unknown
+};
+
 struct platform_topology {
     std::string name;        ///< CPU brand
     std::string vendor;
-    std::string source;      ///< "sysfs", "sysctl", "win32", or ""
+    std::string source;      ///< "sysfs", "sysfs+table", "sysctl", "win32", or ""
 
     unsigned packages = 0;
     unsigned numa_domains = 0;
     unsigned physical_cores = 0;
     unsigned logical_processors = 0;
 
-    std::size_t l3_bytes = 0;
+    std::size_t l3_bytes = 0;          ///< the first L3; see l3_caches for the rest
     std::size_t l3_sharing_cores = 0;
+    std::vector<l3_cache> l3_caches;   ///< empty when no L3 was detected
     std::size_t cache_line_bytes = 0;
 
     /// Where cluster `capacity` came from, since the role labels are only as
@@ -183,6 +191,21 @@ inline int choose_capacity_source(const std::vector<capacity_source_values>& sou
     return uniform >= 0 ? uniform : last;
 }
 
+/// The set bits of an affinity mask as a cpu list, in the form Linux uses: "0-3,8".
+inline std::string cpu_list_from_mask(unsigned long long mask) {
+    std::string s;
+    for (int first = 0; first < 64; ++first) {
+        if (((mask >> first) & 1u) == 0) continue;
+        int last = first;
+        while (last < 63 && ((mask >> (last + 1)) & 1u) != 0) ++last;
+        if (!s.empty()) s += ",";
+        s += std::to_string(first);
+        if (last > first) s += "-" + std::to_string(last);
+        first = last;
+    }
+    return s;
+}
+
 #if defined(__linux__)
 
 /// Every source that may rank a CPU's capability, best first. 0 = not available.
@@ -214,7 +237,9 @@ struct cpu_caches {
     std::size_t l1d = 0, l1i = 0, l2 = 0, l3 = 0;
     std::size_t l1d_share = 0, l2_share = 0, l3_share = 0;
     std::string l2_shared_list;  ///< identity of this CPU's L2 instance
+    std::string l3_shared_list;  ///< and of its L3 instance
     std::size_t line = 0;
+    bool from_table = false;     ///< a size came from soc_caches.hpp
 };
 
 inline cpu_caches read_cpu_caches(int cpu) {
@@ -226,10 +251,15 @@ inline cpu_caches read_cpu_caches(int cpu) {
         const std::string lvl = read_sysfs(dir + "/level");
         if (lvl.empty()) break;
         const std::string type = read_sysfs(dir + "/type");
-        const std::size_t size = parse_size(read_sysfs(dir + "/size"));
+        std::size_t size = parse_size(read_sysfs(dir + "/size"));
         const std::string shared = read_sysfs(dir + "/shared_cpu_list");
         const std::size_t sharers = distinct_cores(parse_cpu_list(shared));
         const int level = std::atoi(lvl.c_str());
+        // The table has no instruction caches: their size is left unknown.
+        if (size == 0 && type != "Instruction") {
+            size = cache_size_from_table(cpu, level);
+            if (size != 0) c.from_table = true;
+        }
         if (c.line == 0) {
             c.line = parse_size(read_sysfs(dir + "/coherency_line_size"));
         }
@@ -242,6 +272,7 @@ inline cpu_caches read_cpu_caches(int cpu) {
         } else if (level == 3 && type != "Instruction") {
             c.l3 = size;
             c.l3_share = sharers;
+            c.l3_shared_list = shared;
         }
     }
     return c;
@@ -266,6 +297,7 @@ inline platform_topology topology_sysfs() {
 
     for (const int cpu : cpus) {
         const cpu_caches cc = read_cpu_caches(cpu);
+        if (cc.from_table) t.source = "sysfs+table";
         const std::string topo =
             "/sys/devices/system/cpu/cpu" + std::to_string(cpu) + "/topology/";
         const std::string pkg_s = read_sysfs(topo + "physical_package_id");
@@ -301,9 +333,10 @@ inline platform_topology topology_sysfs() {
         clusters[idx].cpu_ids.push_back(cpu);
 
         if (t.cache_line_bytes == 0 && cc.line != 0) t.cache_line_bytes = cc.line;
-        if (cc.l3 != 0 && t.l3_bytes == 0) {
-            t.l3_bytes = cc.l3;
-            t.l3_sharing_cores = cc.l3_share;
+        if (cc.l3 != 0 &&
+            std::none_of(t.l3_caches.begin(), t.l3_caches.end(),
+                         [&](const l3_cache& x) { return x.cpus == cc.l3_shared_list; })) {
+            t.l3_caches.push_back({cc.l3, cc.l3_share, cc.l3_shared_list});
         }
     }
 
@@ -317,6 +350,12 @@ inline platform_topology topology_sysfs() {
         c.logical_processors = static_cast<unsigned>(c.cpu_ids.size());
         c.physical_cores = static_cast<unsigned>(distinct_cores(c.cpu_ids));
         t.physical_cores += c.physical_cores;
+    }
+
+    if (t.cache_line_bytes == 0) t.cache_line_bytes = cache_line_from_cpu();
+    if (!t.l3_caches.empty()) {
+        t.l3_bytes = t.l3_caches[0].bytes;
+        t.l3_sharing_cores = t.l3_caches[0].sharing_cores;
     }
 
     t.clusters = std::move(clusters);
@@ -349,6 +388,7 @@ inline platform_topology topology_sysctl() {
     t.physical_cores = static_cast<unsigned>(sysctl_size("hw.physicalcpu"));
     t.cache_line_bytes = sysctl_size("hw.cachelinesize");
     t.l3_bytes = sysctl_size("hw.l3cachesize");
+    if (t.l3_bytes != 0) t.l3_caches.push_back({t.l3_bytes, 0, ""});
     t.packages = static_cast<unsigned>(std::max<std::size_t>(1, sysctl_size("hw.packages")));
     t.numa_domains = 1;
 
@@ -404,7 +444,7 @@ inline platform_topology topology_win32() {
     std::vector<std::pair<KAFFINITY, std::size_t>> l1ds;
     std::vector<std::pair<KAFFINITY, std::size_t>> l1is;
     std::vector<std::pair<KAFFINITY, std::size_t>> l2s;
-    KAFFINITY l3_mask = 0;
+    std::vector<std::pair<KAFFINITY, std::size_t>> l3s;
     std::set<int> nodes;
 
     for (const LOGICAL_PROCESSOR_RELATIONSHIP rel :
@@ -443,9 +483,8 @@ inline platform_topology topology_win32() {
                 } else if (c.Type == CacheInstruction) { /* higher-level I-cache */ }
                 else if (c.Level == 2) {
                     l2s.emplace_back(c.GroupMask.Mask, static_cast<std::size_t>(c.CacheSize));
-                } else if (c.Level == 3 && t.l3_bytes == 0) {
-                    t.l3_bytes = c.CacheSize;
-                    l3_mask = c.GroupMask.Mask;
+                } else if (c.Level == 3) {
+                    l3s.emplace_back(c.GroupMask.Mask, static_cast<std::size_t>(c.CacheSize));
                 }
                 if (t.cache_line_bytes == 0 && c.LineSize != 0) t.cache_line_bytes = c.LineSize;
             } else if (info->Relationship == RelationNumaNode) {
@@ -517,7 +556,13 @@ inline platform_topology topology_win32() {
 
     // L3 sharing, from the same mask arithmetic. Previously left at 0, which
     // renders as "sharing unknown" on a machine where it is perfectly knowable.
-    if (l3_mask != 0) t.l3_sharing_cores = cores_under(l3_mask);
+    for (const auto& l3 : l3s) {
+        t.l3_caches.push_back({l3.second, cores_under(l3.first), cpu_list_from_mask(l3.first)});
+    }
+    if (!t.l3_caches.empty()) {
+        t.l3_bytes = t.l3_caches[0].bytes;
+        t.l3_sharing_cores = t.l3_caches[0].sharing_cores;
+    }
     return t;
 }
 
