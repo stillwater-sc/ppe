@@ -41,7 +41,7 @@ void print_help() {
         "      --profile-json PATH  measure each kind of core and write a machine\n"
         "                   profile for other programs to read\n"
         "      --measure    measure latency and bandwidth per cluster (slow)\n"
-        "      --devices    with --ascii: also report GPUs and KPUs\n"
+        "      --devices    with --ascii: also report GPUs, NPUs and KPUs\n"
         "      --kpu-config PATH  with --ascii --devices: a kpu-sim system\n"
         "                   configuration to read\n"
         "      --dram-mib N working set for the measured DRAM rows (default 64)\n"

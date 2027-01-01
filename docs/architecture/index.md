@@ -284,7 +284,7 @@ unpinned process.
 This surfaced as a test that failed once under load and would not reproduce in 24
 attempts. Running unpinned across all 20 CPUs reproduced it every time.
 
-### GPU and KPU
+### GPU, NPU and KPU
 
 **An empty list means "not found", and the report says where it looked.** Under
 WSL2, for example, a GPU that Windows lists does not appear in `/sys/class/drm`.
@@ -307,6 +307,17 @@ and nothing else, and detecting a GPU must not change that:
   failing to build. The CUDA driver API is wired this way
   (`cuDeviceGetAttribute` for SM count, clocks, L2, bus width, compute
   capability).
+
+**Qualcomm's engines are not on a PCI bus.** Linux describes them in the device tree, and lists
+them in `/sys/bus/platform/devices`:
+
+- **Adreno GPU:** the device tree holds the model and `devfreq` the clock limit. The `msm` driver
+  gives the chip id and the on-chip memory, through `DRM_IOCTL_MSM_GET_PARAM`. The driver's name
+  is checked first, because the same request number means something else to another driver.
+- **Hexagon NPU:** the compute DSP, `cdsp`. Qualcomm's FastRPC library, opened at run time, gives
+  the version, the vector units and the tightly coupled memory. A compute DSP older than V68 has no
+  matrix unit and is not listed. The library says nothing useful about the matrix unit itself: on
+  a V75, both of its matrix attributes read 0.
 
 **The KPU is not probed, it is configured.** A KPU exists today as the `kpu-sim`
 simulator and as RTL, not as a device on a bus, so its attributes come from a
@@ -355,6 +366,7 @@ kpu-sim configs actually contain and the failure modes.
 | Intel execution-unit count | Level Zero — clocks are read from i915/xe sysfs, but no driver publishes the EU count |
 | AMD on a machine without amdkfd | VRAM only; compute geometry needs the KFD topology |
 | Apple GPU | Metal / IORegistry — needs Objective-C++ |
+| NPUs of Apple, AMD and Intel | Not looked for; only Qualcomm's are found |
 | KPU hardware | `kpu-hw` interfaces, once a device exists to probe |
 
 Two rules keep this tractable:

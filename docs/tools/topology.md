@@ -1,7 +1,7 @@
 # tool_topology: what is this machine?
 
 Reports the processor's cores, clusters, caches, vector width and clock, and
-optionally its GPUs and KPUs. It can also measure each kind of core and write the
+optionally its GPUs, NPUs and KPUs. It can also measure each kind of core and write the
 result as a file that other programs read.
 
 ## Why
@@ -29,7 +29,7 @@ pipeline: the others detect the machine with the same code.
 | `--html PATH` | The same as a self-contained web page |
 | `--topo-json` | The same as JSON |
 | `--measure` | Adds measured latency and bandwidth per cluster to `--ascii` and `--html` |
-| `--devices` | Adds GPUs and KPUs to `--ascii`. It does nothing without `--ascii` |
+| `--devices` | Adds GPUs, NPUs and KPUs to `--ascii`. It does nothing without `--ascii` |
 | `--kpu-config PATH` | With `--ascii --devices`: a `kpu-sim` system configuration to read the KPU from |
 | `--dram-mib N` | Working set for the measured DRAM rows, 64 MiB by default |
 | `--profile-json PATH` | Measures each kind of core and writes a machine profile |
@@ -80,7 +80,7 @@ AMD Ryzen 7 8845HS w/ Radeon 780M Graphics
 
 `--html` draws the same thing as a page: [see one](../img/tools/topology.html).
 
-### List the GPUs and KPUs
+### List the GPUs, NPUs and KPUs
 
 ```
 $ tool_topology --ascii --devices
@@ -93,6 +93,22 @@ Accelerators:
 ```
 
 (From an i7-12700K on native Linux.)
+
+On an Arduino VENTUNO Q with a Qualcomm IQ-8275:
+
+```
++-- [GPU] Qualcomm Adreno 623  (via msm)
+|      capability chip 6.2.3.0
+|      clock 877 MHz
+|      GMEM           512 KiB
+|      note: the driver does not publish the shader-core count
+
++-- [NPU] Qualcomm Hexagon NPU  (via fastrpc)
+|      capability Hexagon V75
+|      4 HVX units, 1024-bit
+|      VTCM           8 MiB
+|      note: the clock and the size of the matrix unit are not published
+```
 
 ### Give the machine to another program
 
@@ -149,4 +165,9 @@ Each kind of core gets one entry. Every measured value says where it came from:
   Linux reports for the power mode. If only one of them is known, it is that one. A note gives the
   chip's highest when the limit is lower. Without a limit from Linux, the power mode may allow less
   than the clock shown.
-- **GPU and KPU figures are claims** from the driver or configuration, not measurements.
+- **Qualcomm is the only maker whose NPUs are found,** and only on Linux. An NPU from Apple, AMD
+  or Intel does not appear. The NPU's attributes need Qualcomm's FastRPC library and access to
+  `/dev/fastrpc-cdsp`. The GPU's on-chip memory needs access to `/dev/dri/renderD*`. Without them
+  both are still listed, with a note. The NPU is then listed as a DSP that is not confirmed as
+  an NPU, because older chips have one without a matrix unit.
+- **GPU, NPU and KPU figures are claims** from the driver or configuration, not measurements.

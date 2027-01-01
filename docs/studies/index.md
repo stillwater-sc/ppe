@@ -46,8 +46,8 @@ These belong in the sequence, but nothing in the repository measures them today:
   do not isolate them.
 - **Address translation:** the reach of the TLB and the cost of a miss. Study 2 has a
   first experiment.
-- **Engines other than CPUs:** GPUs and KPUs are identified from what a driver or a
-  configuration file says, and are not measured. DSPs, NPUs and TPUs are not detected.
+- **Engines other than CPUs:** GPUs, KPUs and Qualcomm's NPUs are identified from what a driver or a
+  configuration file says, and are not measured. DSPs, TPUs and other NPUs are not detected.
 
 Sustained power and temperature with all engines loaded has its own section,
 [Power](../power/index.md).

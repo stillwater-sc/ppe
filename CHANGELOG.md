@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `tool_topology --ascii --devices` lists Qualcomm's Adreno GPU and Hexagon NPU on Linux (#73).
+  On an IQ-8275 it shows the GPU's model, clock and on-chip memory, and the NPU's version, vector
+  units and tightly coupled memory. NPUs are a new kind of device. Those of other makers are
+  not detected yet.
 - System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275), a Mac mini (Apple M2) and the
   Jetson Orin Nano (#68, #69), with topology, clocks, memory hierarchy, roofline, blocking,
   storage and loopback network.

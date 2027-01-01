@@ -196,10 +196,27 @@ The round trips for large messages varied a lot between runs: 270 to 569 us for 
 
 ## Accelerators
 
-`tool_topology --devices` finds neither of them:
+```
++-- [GPU] Qualcomm Adreno 623  (via msm)
+|      capability chip 6.2.3.0
+|      clock 877 MHz
+|      GMEM           512 KiB
+|      note: the driver does not publish the shader-core count
 
-- **Adreno 623 GPU.** Linux lists a graphics device, but the tool does not recognize it.
-- **Hexagon NPU.** PPE has no NPU detection.
++-- [NPU] Qualcomm Hexagon NPU  (via fastrpc)
+|      capability Hexagon V75
+|      4 HVX units, 1024-bit
+|      VTCM           8 MiB
+|      note: the clock and the size of the matrix unit are not published
+```
+
+Everything in this box is **claimed**, by Linux, the GPU's driver and Qualcomm's FastRPC library.
+
+- **GMEM** is the GPU's on-chip memory, in which it renders a picture tile by tile.
+- **VTCM** is the NPU's tightly coupled memory, which software manages. Work has to be cut into
+  pieces that fit it.
+- **The NPU is the chip's compute DSP.** Its audio DSP and general-purpose DSP are Hexagon
+  processors too, but not NPUs, and are not listed.
 
 The [power virus](../power/iq8275.md) runs on both and reports what they sustain.
 

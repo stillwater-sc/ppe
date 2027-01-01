@@ -169,7 +169,7 @@ Eight connections at 64 KiB messages reached 12.5 GB/s, 5.5x one connection.
 
 - **Under WSL2 the GPU is not found.** It does not appear in `/sys/class/drm`, and the
   tool reports "none detected" and where it looked.
-- **Windows also lists an NPU.** PPE has no NPU detection.
+- **Windows also lists an NPU.** PPE finds only Qualcomm's NPUs.
 
 ## Environment caveats
 
