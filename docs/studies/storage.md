@@ -60,7 +60,7 @@ requests in flight. Both vertical scales are logarithmic.*
 | Ryzen 7 | 0.150 GB/s | 3.14 GB/s | 81 us | 54 MB/s | 522 MB/s | 9.7x |
 | Ryzen 9 | 0.124 GB/s | 3.28 GB/s | 84 us | 50 MB/s | 633 MB/s | 12.7x |
 | Jetson | 0.137 GB/s | 2.23 GB/s | 64 us | 54 MB/s | 367 MB/s | 6.7x |
-| VENTUNO Q | 0.006 GB/s | 0.271 GB/s | 756 us | 3.6 MB/s | 127 MB/s | 35x |
+| VENTUNO Q | 0.006 GB/s | 0.271 GB/s | 756 us | 3.6 MB/s | 126 MB/s | 35x |
 | Mac mini | 0.169 GB/s | 1.61 GB/s | 91 us | 43 MB/s | 381 MB/s | 8.9x |
 
 *Table 1. Median of three runs.*
