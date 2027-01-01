@@ -24,10 +24,8 @@
 #include <new>
 #include <vector>
 
-#if defined(__AVX__)
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 #  include <immintrin.h>
-#elif defined(__SSE2__) || defined(_M_X64)
-#  include <emmintrin.h>
 #elif defined(__aarch64__) || defined(_M_ARM64)
 #  include <arm_neon.h>
 #endif
