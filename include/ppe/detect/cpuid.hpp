@@ -13,17 +13,20 @@
 #endif
 
 #if PPE_HAS_X86_CPUID
-#  if defined(_MSC_VER)
+#  if defined(_MSC_VER) && !defined(__clang__)
 #    include <intrin.h>
-#  else
-#    include <cpuid.h>
 #  endif
 
 namespace ppe::detect {
 
 /// Fill regs[eax, ebx, ecx, edx] for CPUID `leaf`/`subleaf`.
+///
+/// Not __cpuid_count from Clang's <cpuid.h>. It keeps rbx in another register
+/// around the instruction, without telling the compiler that the register is in
+/// use before the inputs are read. Clang 18 chose rax when eax was not needed;
+/// cpuid overwrote it, and rbx, which held a live pointer, came back wrong.
 inline void cpuidex(int leaf, int subleaf, unsigned regs[4]) {
-#  if defined(_MSC_VER)
+#  if defined(_MSC_VER) && !defined(__clang__)
     int r[4];
     __cpuidex(r, leaf, subleaf);
     regs[0] = static_cast<unsigned>(r[0]);
@@ -32,7 +35,8 @@ inline void cpuidex(int leaf, int subleaf, unsigned regs[4]) {
     regs[3] = static_cast<unsigned>(r[3]);
 #  else
     unsigned a, b, c, d;
-    __cpuid_count(leaf, subleaf, a, b, c, d);
+    __asm__ __volatile__("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d)
+                                 : "a"(leaf), "c"(subleaf));
     regs[0] = a; regs[1] = b; regs[2] = c; regs[3] = d;
 #  endif
 }

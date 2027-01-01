@@ -326,8 +326,10 @@ int main(int argc, char** argv) {
     s.start();
     volatile double acc = 0;
     for (int r = 0; r < 20; ++r) {
-        acc += busy_hot(1.0, 1000000);
-        acc += busy_cold(1.0, 1000000);
+        // A new argument each time, as in check_stacks(). With the same one, Clang 21
+        // calls each function once, and the profile is too short to hold the ratio.
+        acc += busy_hot(1.0 + r, 1000000);
+        acc += busy_cold(1.0 + r, 1000000);
     }
     s.stop();
     (void)acc;
