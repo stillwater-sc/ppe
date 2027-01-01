@@ -27,7 +27,7 @@ Windows). Otherwise the program would measure main memory. The file is flushed b
 first read, because pending writes would compete with the reads.
 
 ```bash
-./build-release/applications/app_storage_hierarchy --dir <directory on the device>
+./build-release/applications/app_storage_hierarchy --dir path/on/the/device
 ```
 
 | Machine | Device | System |

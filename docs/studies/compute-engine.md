@@ -39,7 +39,7 @@ fixed matrix unit with programmable cores.
 
 ```bash
 ./build-release/tools/tool_topology --ascii --devices
-./build-release/tools/tool_topology --ascii --devices --kpu-config <system.json>
+./build-release/tools/tool_topology --ascii --devices --kpu-config path/to/system.json
 ```
 
 The tool has no detection for DSPs, NPUs or TPUs. Nor does it classify an engine: it
