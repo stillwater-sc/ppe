@@ -191,6 +191,21 @@ inline int choose_capacity_source(const std::vector<capacity_source_values>& sou
     return uniform >= 0 ? uniform : last;
 }
 
+/// The set bits of an affinity mask as a cpu list, in the form Linux uses: "0-3,8".
+inline std::string cpu_list_from_mask(unsigned long long mask) {
+    std::string s;
+    for (int first = 0; first < 64; ++first) {
+        if (((mask >> first) & 1u) == 0) continue;
+        int last = first;
+        while (last < 63 && ((mask >> (last + 1)) & 1u) != 0) ++last;
+        if (!s.empty()) s += ",";
+        s += std::to_string(first);
+        if (last > first) s += "-" + std::to_string(last);
+        first = last;
+    }
+    return s;
+}
+
 #if defined(__linux__)
 
 /// Every source that may rank a CPU's capability, best first. 0 = not available.
@@ -541,7 +556,9 @@ inline platform_topology topology_win32() {
 
     // L3 sharing, from the same mask arithmetic. Previously left at 0, which
     // renders as "sharing unknown" on a machine where it is perfectly knowable.
-    for (const auto& l3 : l3s) t.l3_caches.push_back({l3.second, cores_under(l3.first), ""});
+    for (const auto& l3 : l3s) {
+        t.l3_caches.push_back({l3.second, cores_under(l3.first), cpu_list_from_mask(l3.first)});
+    }
     if (!t.l3_caches.empty()) {
         t.l3_bytes = t.l3_caches[0].bytes;
         t.l3_sharing_cores = t.l3_caches[0].sharing_cores;

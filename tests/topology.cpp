@@ -96,6 +96,15 @@ int main() {
                     physical_core_key("", "", "3") == physical_core_key("", "0", "3"));
     expect_true("no topology at all gives no core", physical_core_key("", "0", "").empty());
 
+    std::printf("\naffinity masks as cpu lists:\n");
+    using ppe::detect::cpu_list_from_mask;
+    expect_true("two L3 caches of four CPUs each",
+                cpu_list_from_mask(0x0f) == "0-3" && cpu_list_from_mask(0xf0) == "4-7");
+    expect_true("gaps and single CPUs", cpu_list_from_mask(0x10d) == "0,2-3,8");
+    expect_true("the last bit, all bits, and none",
+                cpu_list_from_mask(1ull << 63) == "63" && cpu_list_from_mask(~0ull) == "0-63" &&
+                    cpu_list_from_mask(0).empty());
+
     std::printf("\nnaming the processor:\n");
     const auto brand = [](const char* text) {
         std::istringstream in(text);

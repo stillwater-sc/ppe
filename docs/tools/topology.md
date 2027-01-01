@@ -45,10 +45,13 @@ caches gets one line for each, with the CPUs under it.
 |---|---|
 | `sysfs`, `sysctl`, `win32` | Linux, macOS or Windows reported them |
 | `cpuid` | Read from the x86 processor, when Linux has no cache information |
-| `sysfs+table` | Linux reported the caches and who shares them, but not every size. The missing sizes are from a table in `include/ppe/detect/soc_caches.hpp`, which gives the origin of each |
+| `sysfs+table` | Linux reported the caches and who shares them, but not every size. At least one of the missing sizes is from a table in `include/ppe/detect/soc_caches.hpp`, which gives the origin of each. A size that the table lacks as well is "not detected" |
 
-The table has one chip so far, the Qualcomm IQ-8275. Its L2 and L3 sizes are published by
-Qualcomm. Its L1 data cache size (32 KiB) is inferred from a latency measurement. On any
+The table has one chip so far, the Qualcomm IQ-8275. Qualcomm publishes its L2 sizes and
+the 512 KiB L3 of the Cortex-A55 cores. For the Cortex-A78C cores it gives 1 MB of L3 per
+cluster. The table has one L3 of 2 MiB instead, because Linux reports that all four cores
+share it, and latency stays level up to that size. The L1 data cache size (32 KiB) is not
+published and is inferred from a latency measurement. On any
 other chip a size that the system does not report stays "not detected".
 
 ## How to use it
@@ -135,7 +138,8 @@ Each kind of core gets one entry. Every measured value says where it came from:
   `--ascii` for the whole machine.
 - **macOS cannot pin a process to a core.** The plain summary describes the performance
   cores. Under `taskpolicy -b`, which keeps a process on the efficiency cores, it
-  describes those.
+  describes those. macOS also lowers their clock then, to 0.91 GHz on an M2, so a
+  measurement made that way does not show what those cores can do.
 - **An empty GPU list does not prove there is no GPU**, and the report says where it looked.
   Under WSL2, for example, it does not find a Radeon 780M that Windows lists. On macOS
   GPUs are not looked for.
