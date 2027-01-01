@@ -60,6 +60,8 @@ Sustained power and temperature with all engines loaded has its own section,
 | Ryzen 7 | AMD Ryzen 7 8845HS, 8 cores (Zen 4) | 2 x 16 GB DDR5-5600 | Windows 11; Ubuntu 24.04 in WSL2, GCC 13.3 |
 | Ryzen 9 | AMD Ryzen 9 8945HS, 8 cores (Zen 4) | 2 x 16 GB DDR5-5600 | Windows 11; Ubuntu 24.04 in WSL2, GCC 13.3 |
 | Jetson | NVIDIA Jetson Orin Nano, 6 Cortex-A78AE cores and a GPU | 8 GB LPDDR5, shared with the GPU | Ubuntu 22.04, GCC 11.4, 25 W mode |
+| VENTUNO Q | Qualcomm IQ-8275, 4 Cortex-A78C and 4 Cortex-A55 cores, a GPU and an NPU | 16 GB, shared with the GPU | Arduino VENTUNO Q, Ubuntu 24.04, GCC 13.3 |
+| Mac mini | Apple M2, 4 performance and 4 efficiency cores, a GPU and an NPU | 8 GB, shared with the GPU | macOS 26.4, Apple Clang 21 |
 
 The reference pages for three of them are under Systems: [i7-12700K](../systems/i7-12700k.md),
 [Ryzen 7 8845HS](../systems/ryzen-7-8845hs.md) and
@@ -70,16 +72,24 @@ can differ from the ones here.
 
 Unless a report says otherwise:
 
-- **Build:** commit `89bde94`, `-O3 -march=native`, one binary per machine.
+- **Build:** `-O3 -march=native`, one binary per machine, from commit `89bde94`. The VENTUNO Q
+  and the Mac mini used the code of [#64](https://github.com/stillwater-sc/ppe/pull/64)
+  (`fe863ff`), which detects their cores and caches, and `-mcpu=native` on the Mac.
 - **Pinning:** single-core runs are pinned to one core with `taskset`: CPU 4 on the i7
   (performance core) and the Ryzens, CPU 16 for the i7's efficiency core, and CPU 2 on the
-  Jetson.
-- **Repetition:** every program ran three times on December 31, 2026. Tables give the
+  Jetson. On the VENTUNO Q it is CPU 2, one of the two faster Cortex-A78C cores, and CPU 7, a
+  Cortex-A55.
+- **The Mac mini is not pinned,** because macOS has no way to do it. Its scheduler put these
+  single-threaded runs on a performance core: every clock measured was 3.50 GHz. Efficiency
+  cores were reached with `taskpolicy -b`, which also **holds them at 0.91 GHz**. Those rows
+  describe a background process, not what the cores can do, and the figures leave them out.
+- **Repetition:** every program ran three times on December 31, 2026, and on January 1, 2027
+  on the VENTUNO Q and the Mac mini. Tables give the
   median of the three. Ranges, in tables or as bands and bars in figures, run from the
   lowest to the highest.
 - **Warm-up:** each probe runs its loop once before timing it, so that page faults and
   cold caches are not counted.
-- **Quiet machine:** the Ryzens and the Jetson were idle. The i7 is a workstation, so a
+- **Quiet machine:** all machines but the i7 were idle. The i7 is a workstation, so a
   script waited for it to be idle and repeated any run during which other programs used
   more than 0.6 of a core.
 
