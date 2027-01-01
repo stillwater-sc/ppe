@@ -145,11 +145,15 @@ if (prof.ok()) {
     if (p.samples_lost > 0 || p.loss_unknown) {
         std::fprintf(stderr, "warning: the profile is incomplete\n");
     }
+    if (p.migrated_across_pmus) {        // the thread changed core type
+        std::fprintf(stderr, "warning: %s\n", p.migration_note.c_str());
+    }
     std::ofstream("my.folded") << ppe::probe::folded_stacks(p);
 }
 ```
 
-The folded file does not record lost samples, so check for them as above.
+The folded file records neither lost samples nor a move to another kind of core, so check
+for both as above.
 
 ## Limits
 
