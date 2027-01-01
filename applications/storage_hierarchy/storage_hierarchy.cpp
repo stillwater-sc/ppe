@@ -418,7 +418,11 @@ int main(int argc, char** argv) {
         }
         if (d == 1) single = gbs;
         rows.push_back({"rand_bandwidth", depth_block, d, gbs, "GB/s"});
-        std::printf("%-10u %16.3f %13.2fx\n", d, gbs, single > 0.0 ? gbs / single : 0.0);
+        if (single > 0.0) {
+            std::printf("%-10u %16.3f %13.2fx\n", d, gbs, gbs / single);
+        } else {
+            std::printf("%-10u %16.3f %14s\n", d, gbs, "n/a");  // depth 1 not measured
+        }
         std::fflush(stdout);
     }
 
