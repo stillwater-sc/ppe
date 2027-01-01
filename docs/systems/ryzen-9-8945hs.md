@@ -2,7 +2,8 @@
 
 A GEEKOM A8 mini PC with a Ryzen 9 8945HS (Zen 4): eight identical cores with AVX-512,
 and 2 x 16 GB of DDR5-5600. Every figure was produced by the tools in this
-repository on 2026-12-31 and is labelled **measured** or **claimed**.
+repository and is labelled **measured** or **claimed**. The bandwidth per level is from
+2027-01-01, and everything else from 2026-12-31.
 
 The machine runs Windows 11 Pro. Hardware counters are not available there, so
 the processor and memory figures come from **Ubuntu 24.04 under WSL2** (GCC 13.3,
@@ -75,29 +76,30 @@ tool's own column is higher, because under WSL2 it falls back to the claimed one
 
 | layer | read GB/s | read B/cycle | write GB/s | copy GB/s |
 |---|---:|---:|---:|---:|
-| L1d (16 KiB) | 118.7 | 23.2 | 81.1 | 290.6 |
-| L2 (512 KiB) | 108.7 | 21.3 | 63-76 | 135.0 |
-| L3 (8 MiB) | 104.2 | 20.4 | 46.3 | 64.2 |
-| DRAM (64 MiB) | 31.2 | 6.1 | 10.1 | 29.4 |
+| L1d (16 KiB) | 287 | 56.1 | 163 | 293 |
+| L2 (512 KiB) | 160 | 31.2 | 157 | 137 |
+| L3 (8 MiB) | 136 | 26.6 | 136 | 70.7 |
+| DRAM (64 MiB) | 38.9 | 7.6 | 32.7 | 31.6 |
 
-L2 write did not settle: its samples spread by up to 21% within a run, so the table gives the
-range. Write and copy count the bytes the program moved (STREAM convention).
+Write and copy count the bytes the program moved (STREAM convention). The DRAM read row did not
+settle within a run: its first samples are slower, because the memory takes about 8 ms of traffic to
+reach full speed.
 
-Read bandwidth with eight threads, one per core, over three runs:
+Read bandwidth with one thread per core, over three runs. Eight threads would not measure L3: each
+one's share fits in its own L2.
 
-| layer | 8 cores, GB/s | one core, GB/s |
-|---|---:|---:|
-| L1d | 407-449 | 118.7 |
-| L2 | 401-747 | 108.7 |
-| L3 | 349-449 | 104.2 |
-| DRAM | 48.5-51.1 | 31.2 |
+| layer | threads | together, GB/s | one core, GB/s |
+|---|---:|---:|---:|
+| L1d | 8 | 1920-1920 | 287 |
+| L2 | 8 | 873-1040 | 160 |
+| L3 | 4 | 436-522 | 136 |
+| DRAM | 8 | 55.2-55.6 | 38.9 |
 
-**DRAM is the shared limit:** eight cores read only about 1.6x as fast as one.
-The cache rows vary too much between runs to be more than a rough guide.
+**DRAM is the shared limit:** eight cores read only about 1.4x as fast as one, and write more
+slowly than one (26.4 GB/s against 32.7). The cause of the slower writes is not known.
 
-DRAM write is 10.1 GB/s here against 17.9 on the Ryzen 7 machine, and L3 write 46
-against 58, although its cache reads are faster. Both
-differences repeat in every run. The cause is not known.
+These figures are from January 1, 2027. Older results from this program are lower, because its loops
+were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.md).
 
 ## Roofline, one pinned core
 

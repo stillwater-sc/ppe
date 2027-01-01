@@ -109,7 +109,7 @@ def latency():
 
 def bandwidth():
     chains = rows("read-chains")
-    d = [r for r in chains if r["sums"] == "8"]
+    d = [r for r in rows("layer-bandwidth") if r["kernel"] == "read" and r["threads"] == "1"]
     layers, ms = ["L1d", "L2", "L3", "DRAM"], [m for m in COLOR if any(r["machine"] == m for r in d)]
     fig, ax = plt.subplots(figsize=(8, 4.2))
     w = 0.16
