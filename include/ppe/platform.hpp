@@ -65,7 +65,8 @@ struct device_attributes {
     std::size_t l3_sharing_cores = 0;
 
     /// Where the numbers came from, so a disagreement with measurement can be
-    /// attributed. "sysfs", "cpuid", "sysctl", "win32", or "" if nothing ran.
+    /// attributed. "sysfs", "sysfs+table" (sizes from detect/soc_caches.hpp),
+    /// "cpuid", "sysctl", "win32", or "" if nothing ran.
     std::string source;
 };
 

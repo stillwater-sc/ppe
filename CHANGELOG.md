@@ -140,6 +140,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     assumed or given. A clock from `--ghz` was printed as measured.
   - The help of `tool_topology` no longer calls it a placeholder.
   - "Edit page" on the docs site opens the page's source, not a 404.
+- CPUID is read without the macro in Clang's `<cpuid.h>`, which could corrupt a register.
+  Built with Clang 18, this crashed the machine profile's test.
+- Detection on the Qualcomm IQ-8275 (Arduino VENTUNO Q) and the Apple M2:
+  - Eight IQ-8275 cores were counted as four, because its clusters number their cores
+    from 0 each. A core is now identified by its list of hyperthreads.
+  - The IQ-8275's cache sizes, which its kernel does not report, come from a table that
+    states the origin of each. The source then reads `sysfs+table`.
+  - `tool_topology` lists every L3 cache. It showed only the first, which also hid the
+    Jetson Orin Nano's second one. The JSON has them in `l3_caches`.
+  - Arm processors without a useful name are named after their cores, such as
+    "Arm Cortex-A78C + Cortex-A55".
+  - On macOS the L1 and L2 sharing is reported, and under `taskpolicy -b` the
+    efficiency cores' caches are.
 - `app_layer_bandwidth` measures the memory and not its own loops (#62). Reads and writes
   use explicit vectors, so L1 on an i7-12700K reads at 313 GB/s where the program used to
   show 79 to 162. Samples are longer, because two Ryzens need 8 ms to reach full memory speed.

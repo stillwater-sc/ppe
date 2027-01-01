@@ -611,7 +611,7 @@ int main(int argc, char** argv) {
     // Affinity-aware detection plus more than one visible core means an
     // unpinned run can detect one core type and measure another.
     const bool hybrid_risk =
-        (prov.cpu.source == "sysfs" || prov.cpu.source == "win32") &&
+        (prov.cpu.source.rfind("sysfs", 0) == 0 || prov.cpu.source == "win32") &&
         prov.cpu.physical_cores > 1;
     report_comparison(prov.cpu, knees, hybrid_risk);
 

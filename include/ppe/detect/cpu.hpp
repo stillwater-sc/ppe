@@ -32,12 +32,14 @@
 #pragma once
 
 #include <ppe/detect/cpuid.hpp>
+#include <ppe/detect/soc_caches.hpp>
 #include <ppe/platform.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <istream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -47,8 +49,8 @@
 #  include <fstream>
 #  include <sched.h>
 #  include <set>
-#  include <utility>
 #elif defined(__APPLE__)
+#  include <sys/resource.h>
 #  include <sys/sysctl.h>
 #elif defined(_WIN32)
 #  ifndef WIN32_LEAN_AND_MEAN
@@ -68,6 +70,72 @@
 
 namespace ppe {
 namespace detect {
+
+/// Name of a core designed by Arm, from its part number. Empty when not listed.
+inline const char* arm_core_name(unsigned part) {
+    switch (part) {
+        case 0xd03: return "Cortex-A53";
+        case 0xd05: return "Cortex-A55";
+        case 0xd07: return "Cortex-A57";
+        case 0xd08: return "Cortex-A72";
+        case 0xd0b: return "Cortex-A76";
+        case 0xd0c: return "Neoverse N1";
+        case 0xd40: return "Neoverse V1";
+        case 0xd41: return "Cortex-A78";
+        case 0xd42: return "Cortex-A78AE";
+        case 0xd49: return "Neoverse N2";
+        case 0xd4b: return "Cortex-A78C";
+        case 0xd4f: return "Neoverse V2";
+        default: return "";
+    }
+}
+
+/// The processor's name from the text of /proc/cpuinfo: "model name" on x86,
+/// "Model" or "Hardware" on some Arm boards.
+///
+/// Most Arm kernels give no name, or only "ARMv8 Processor rev 1 (v8l)", which
+/// every Armv8 part shares. The kinds of core are named instead, as in
+/// "Arm Cortex-A78C + Cortex-A55".
+inline std::string cpuinfo_brand(std::istream& in) {
+    std::string line, kernel_name, cores;
+    bool arm = false;
+    while (std::getline(in, line)) {
+        const std::size_t colon = line.find(':');
+        if (colon == std::string::npos) continue;
+        const std::size_t first = line.find_first_not_of(" \t", colon + 1);
+        if (first == std::string::npos) continue;
+        const std::string value = line.substr(first);
+        const auto is = [&](const char* key) { return line.rfind(key, 0) == 0; };
+
+        if (is("model name") || is("Model") || is("Hardware")) {
+            if (value.rfind("ARMv", 0) != 0) return value;
+            if (kernel_name.empty()) kernel_name = value;
+        } else if (is("CPU implementer")) {
+            arm = std::strtoul(value.c_str(), nullptr, 16) == 0x41;
+        } else if (is("CPU part") && arm) {
+            const std::string core =
+                arm_core_name(static_cast<unsigned>(std::strtoul(value.c_str(), nullptr, 16)));
+            if (core.empty() || (cores + " + ").find(" " + core + " + ") != std::string::npos) {
+                continue;
+            }
+            cores += (cores.empty() ? "Arm " : " + ") + core;
+        }
+    }
+    return cores.empty() ? kernel_name : cores;
+}
+
+/// What identifies the physical core of a cpu: the list of its SMT siblings,
+/// itself included. Empty when the topology is unavailable.
+///
+/// Not core_id, which is unique only within a cluster on Arm: two clusters of a
+/// Qualcomm IQ-8275 both number their cores from 0, and eight cores were counted
+/// as four. (package, core_id) remains the fallback.
+inline std::string physical_core_key(const std::string& siblings, const std::string& package,
+                                     const std::string& core_id) {
+    if (!siblings.empty()) return siblings;
+    if (core_id.empty()) return {};
+    return "core " + (package.empty() ? std::string("0") : package) + ":" + core_id;
+}
 
 // ---------------------------------------------------------------------------
 // x86 CPUID
@@ -198,19 +266,55 @@ inline std::vector<int> parse_cpu_list(const std::string& s) {
 }
 
 /// How many distinct PHYSICAL cores appear in a cpu list. SMT siblings collapse
-/// to one; a 4-core cluster counts 4. Identity is (package, core_id), because
-/// core_id is only unique within a package.
+/// to one; a 4-core cluster counts 4.
 inline std::size_t distinct_cores(const std::vector<int>& cpus) {
-    std::set<std::pair<int, int>> cores;
+    std::set<std::string> cores;
     for (int cpu : cpus) {
         const std::string topo =
             "/sys/devices/system/cpu/cpu" + std::to_string(cpu) + "/topology/";
-        const std::string core = read_sysfs(topo + "core_id");
-        if (core.empty()) continue;  // topology unavailable
-        const std::string pkg = read_sysfs(topo + "physical_package_id");
-        cores.insert({pkg.empty() ? 0 : std::atoi(pkg.c_str()), std::atoi(core.c_str())});
+        const std::string key = physical_core_key(read_sysfs(topo + "thread_siblings_list"),
+                                                  read_sysfs(topo + "physical_package_id"),
+                                                  read_sysfs(topo + "core_id"));
+        if (!key.empty()) cores.insert(key);
     }
     return cores.size();
+}
+
+/// The `compatible` entries of the device tree. Empty on a machine without one.
+inline std::vector<std::string> devicetree_compatible() {
+    std::ifstream in("/proc/device-tree/compatible", std::ios::binary);
+    std::vector<std::string> out;
+    std::string s;
+    while (in && std::getline(in, s, '\0')) {
+        if (!s.empty()) out.push_back(s);
+    }
+    return out;
+}
+
+/// Size of a cache that sysfs lists without one, from soc_caches.hpp. 0 = unknown.
+inline std::size_t cache_size_from_table(int cpu, int level) {
+    static const std::vector<std::string> socs = devicetree_compatible();
+    if (socs.empty()) return 0;
+    const std::string midr = read_sysfs("/sys/devices/system/cpu/cpu" + std::to_string(cpu) +
+                                        "/regs/identification/midr_el1");
+    const unsigned part =
+        static_cast<unsigned>(std::strtoull(midr.c_str(), nullptr, 16) >> 4) & 0xfffu;
+    for (const std::string& soc : socs) {
+        if (const std::size_t v = soc_cache_bytes(soc, part, level)) return v;
+    }
+    return 0;
+}
+
+/// Data cache line from the processor itself, for when sysfs has none. Arm lets
+/// user space read this register, unlike those with the cache sizes. 0 = unknown.
+inline std::size_t cache_line_from_cpu() {
+#if defined(__aarch64__)
+    unsigned long long ctr = 0;
+    __asm__("mrs %0, ctr_el0" : "=r"(ctr));
+    return std::size_t{4} << ((ctr >> 16) & 0xf);  // DminLine: log2 of 4-byte words
+#else
+    return 0;
+#endif
 }
 
 /// CPUs this process may actually be scheduled on. Under `taskset` that is the
@@ -258,7 +362,10 @@ inline std::vector<int> allowed_cpus() {
 /// pinned set; unpinned on a hybrid machine it is the whole machine. Either way
 /// it is a property of the machine and the affinity mask, not of the scheduler's
 /// whim.
-inline void fill_caches_sysfs(device_attributes& a) {
+///
+/// Returns true when a size it kept came from the table in soc_caches.hpp.
+inline bool fill_caches_sysfs(device_attributes& a) {
+    bool l1_from_table = false, l2_from_table = false, l3_from_table = false;
     std::size_t best_l1 = static_cast<std::size_t>(-1);
     std::size_t best_l2 = static_cast<std::size_t>(-1);
     std::size_t best_l3 = static_cast<std::size_t>(-1);
@@ -273,9 +380,12 @@ inline void fill_caches_sysfs(device_attributes& a) {
             const std::string lvl = read_sysfs(dir + "/level");
             if (lvl.empty()) break;  // no more index<N> entries
             const std::string type = read_sysfs(dir + "/type");
-            const std::size_t size = parse_size(read_sysfs(dir + "/size"));
+            std::size_t size = parse_size(read_sysfs(dir + "/size"));
             const std::size_t line = parse_size(read_sysfs(dir + "/coherency_line_size"));
             const int level = std::atoi(lvl.c_str());
+            const bool is_instruction = (type == "Instruction");
+            const bool from_table = (size == 0 && !is_instruction);
+            if (from_table) size = cache_size_from_table(cpu, level);
             if (size == 0) continue;
 
             // 0 is STORED as 0 when the topology could not be read: reporting an
@@ -287,10 +397,10 @@ inline void fill_caches_sysfs(device_attributes& a) {
             const std::size_t per_core = size / (sharers ? sharers : 1);
 
             if (a.cache_line_bytes == 0 && line != 0) a.cache_line_bytes = line;
-            const bool is_instruction = (type == "Instruction");
             if (level == 1 && type == "Data") {
                 if (per_core < best_l1) {
                     best_l1 = per_core;
+                    l1_from_table = from_table;
                     a.l1d_bytes = size;
                     a.l1d_sharing_cores = sharers;
                     a.l1d_assoc = parse_size(read_sysfs(dir + "/ways_of_associativity"));
@@ -298,18 +408,22 @@ inline void fill_caches_sysfs(device_attributes& a) {
             } else if (level == 2 && !is_instruction) {
                 if (per_core < best_l2) {
                     best_l2 = per_core;
+                    l2_from_table = from_table;
                     a.l2_bytes = size;
                     a.l2_sharing_cores = sharers;
                 }
             } else if (level == 3 && !is_instruction) {
                 if (per_core < best_l3) {
                     best_l3 = per_core;
+                    l3_from_table = from_table;
                     a.l3_bytes = size;
                     a.l3_sharing_cores = sharers;
                 }
             }
         }
     }
+
+    if (a.cache_line_bytes == 0) a.cache_line_bytes = cache_line_from_cpu();
 
     // Physical cores among the CPUs this process may run on -- consistent with
     // the cache scan above, so both describe the same set of hardware.
@@ -325,26 +439,13 @@ inline void fill_caches_sysfs(device_attributes& a) {
         ++nodes;
     }
     a.numa_domains = nodes;
+    return l1_from_table || l2_from_table || l3_from_table;
 }
 
-/// Brand from /proc/cpuinfo. "model name" on x86, "Model" or "CPU part" on ARM.
+/// The processor's name, from /proc/cpuinfo.
 inline std::string brand_proc_cpuinfo() {
     std::ifstream in("/proc/cpuinfo");
-    if (!in) return {};
-    std::string line;
-    while (std::getline(in, line)) {
-        for (const char* key : {"model name", "Model", "Hardware"}) {
-            const std::size_t klen = std::strlen(key);
-            if (line.compare(0, klen, key) == 0) {
-                const std::size_t colon = line.find(':');
-                if (colon == std::string::npos) continue;
-                const std::size_t first = line.find_first_not_of(" \t", colon + 1);
-                if (first == std::string::npos) continue;
-                return line.substr(first);
-            }
-        }
-    }
-    return {};
+    return in ? cpuinfo_brand(in) : std::string();
 }
 
 #endif  // __linux__
@@ -369,24 +470,38 @@ inline std::string sysctl_string(const char* name) {
     return buf;
 }
 
+/// True when this process runs in the background band (`taskpolicy -b`). Apple
+/// silicon keeps such a process on its efficiency cores.
+inline bool darwin_background() {
+    return ::getpriority(PRIO_DARWIN_PROCESS, 0) == 1;
+}
+
 /// Apple Silicon reports per-performance-level caches; hw.l*cachesize is the
-/// Intel-era spelling and is absent or zero on M-series.
+/// Intel-era spelling and describes the efficiency cores on M-series.
 ///
-/// perflevel0 is the PERFORMANCE core cluster. Taking it rather than the
-/// efficiency cluster matches the sysfs backend's intent only loosely -- that one
-/// takes the smallest per-core budget. The asymmetry is deliberate: macOS gives
-/// no portable way to pin to a cluster, so a measurement here lands wherever the
-/// scheduler puts it, and reporting the P-core figures at least names a real
-/// configuration rather than a blend of two.
+/// perflevel0 is the PERFORMANCE cluster, and the last level the efficiency one.
+/// macOS cannot pin a thread, but it does keep a background process on the
+/// efficiency cores. So detection reports those caches under `taskpolicy -b`, as
+/// it follows `taskset` on Linux, and the performance cores' otherwise. Without
+/// that flag the scheduler can still move a run between the two.
 inline void fill_caches_apple(device_attributes& a) {
-    a.l1d_bytes = sysctl_size("hw.perflevel0.l1dcachesize");
+    const std::size_t levels = sysctl_size("hw.nperflevels");
+    const bool efficiency = levels > 1 && darwin_background();
+    const std::string level =
+        "hw.perflevel" + std::to_string(efficiency ? levels - 1 : 0) + ".";
+    const auto get = [&](const char* name) { return sysctl_size((level + name).c_str()); };
+
+    a.l1d_bytes = get("l1dcachesize");
+    a.l2_bytes = get("l2cachesize");
+    if (a.l1d_bytes != 0) a.l1d_sharing_cores = 1;  // documented as the size per CPU
+    a.l2_sharing_cores = get("cpusperl2");          // Apple silicon has no SMT: CPUs are cores
     if (a.l1d_bytes == 0) a.l1d_bytes = sysctl_size("hw.l1dcachesize");
-    a.l2_bytes = sysctl_size("hw.perflevel0.l2cachesize");
     if (a.l2_bytes == 0) a.l2_bytes = sysctl_size("hw.l2cachesize");
     a.l3_bytes = sysctl_size("hw.l3cachesize");  // typically absent on M-series
     a.cache_line_bytes = sysctl_size("hw.cachelinesize");
 
-    a.physical_cores = static_cast<unsigned>(sysctl_size("hw.physicalcpu"));
+    a.physical_cores = static_cast<unsigned>(efficiency ? get("physicalcpu")
+                                                        : sysctl_size("hw.physicalcpu"));
     // macOS exposes no NUMA interface; every shipping Mac is single-domain.
     a.numa_domains = 1;
 }
@@ -532,8 +647,7 @@ inline device_attributes detect_cpu() {
     device_attributes a = minimal_cpu_attributes();
 
 #if defined(__linux__)
-    detect::fill_caches_sysfs(a);
-    a.source = "sysfs";
+    a.source = detect::fill_caches_sysfs(a) ? "sysfs+table" : "sysfs";
 #  if PPE_HAS_X86_CPUID
     // Last resort if sysfs is unavailable (a stripped container). Per-current-
     // core and sharing-blind, which is why it is the fallback and not the

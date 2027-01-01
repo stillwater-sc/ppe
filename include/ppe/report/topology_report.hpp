@@ -149,6 +149,25 @@ inline std::string sharing_note(std::size_t sharers) {
     return "shared by " + std::to_string(sharers) + " cores";
 }
 
+/// "2 MiB (shared by 4 cores)", and which CPUs when there is more than one L3.
+inline std::string l3_note(const platform_topology& t, std::size_t i) {
+    const l3_cache& c = t.l3_caches[i];
+    std::string s = bytes_human(c.bytes) + " (" + sharing_note(c.sharing_cores);
+    if (t.l3_caches.size() > 1 && !c.cpus.empty()) s += ", CPUs " + c.cpus;
+    return s + ")";
+}
+
+/// How to keep a run on one kind of core, on this operating system.
+inline const char* pin_hint() {
+#if defined(__APPLE__)
+    return "macOS cannot pin. `taskpolicy -b` keeps a run on the efficiency cores.\n";
+#elif defined(_WIN32)
+    return "On Windows: `start /affinity MASK`.\n";
+#else
+    return "On Linux: `taskset -c CPU`.\n";
+#endif
+}
+
 struct run {
     const core_cluster* cluster;
     unsigned count;
@@ -282,7 +301,7 @@ inline std::string to_ascii(const platform_topology& t,
 
     for (std::size_t i = 0; i < runs.size(); ++i) {
         const core_cluster& c = *runs[i].cluster;
-        const bool last = (i + 1 == runs.size()) && t.l3_bytes == 0;
+        const bool last = (i + 1 == runs.size()) && t.l3_caches.empty();
         const char* stem = last ? "\\--" : "+--";
         const char* pipe = last ? "   " : "|  ";
 
@@ -359,16 +378,15 @@ inline std::string to_ascii(const platform_topology& t,
         if (!last) s += "|\n";
     }
 
-    if (t.l3_bytes != 0) {
-        std::snprintf(buf, sizeof(buf), "\\-- L3  %s (%s)\n",
-                      detail::bytes_human(t.l3_bytes).c_str(),
-                      detail::sharing_note(t.l3_sharing_cores).c_str());
-        s += buf;
+    for (std::size_t i = 0; i < t.l3_caches.size(); ++i) {
+        s += (i + 1 == t.l3_caches.size()) ? "\\-- L3  " : "+-- L3  ";
+        s += detail::l3_note(t, i) + "\n";
     }
 
     if (t.heterogeneous()) {
         s += "\nHETEROGENEOUS: clusters differ. A measurement that does not say which\n";
-        s += "cluster it ran on describes neither of them -- pin with taskset.\n";
+        s += "cluster it ran on describes neither of them -- pin it.\n";
+        s += detail::pin_hint();
     }
     return s;
 }
@@ -509,9 +527,8 @@ inline std::string to_html(const platform_topology& t, const provenance& prov,
     }
     h += "</div>\n";
 
-    if (t.l3_bytes) {
-        h += "<div class=\"l3\">L3 " + html_escape(detail::bytes_human(t.l3_bytes)) +
-             " (" + html_escape(detail::sharing_note(t.l3_sharing_cores)) + ")</div>\n";
+    for (std::size_t i = 0; i < t.l3_caches.size(); ++i) {
+        h += "<div class=\"l3\">L3 " + html_escape(detail::l3_note(t, i)) + "</div>\n";
     }
     h += "</div>\n";
 
@@ -545,6 +562,14 @@ inline std::string to_json(const platform_topology& t) {
     j += "  \"cache_line_bytes\": " + std::to_string(t.cache_line_bytes) + ",\n";
     j += "  \"l3_bytes\": " + std::to_string(t.l3_bytes) + ",\n";
     j += "  \"l3_sharing_cores\": " + std::to_string(t.l3_sharing_cores) + ",\n";
+    j += "  \"l3_caches\": [";
+    for (std::size_t i = 0; i < t.l3_caches.size(); ++i) {
+        const l3_cache& c = t.l3_caches[i];
+        j += std::string(i ? ", " : "") + "{\"bytes\": " + std::to_string(c.bytes) +
+             ", \"sharing_cores\": " + std::to_string(c.sharing_cores) + ", \"cpus\": \"" +
+             c.cpus + "\"}";
+    }
+    j += "],\n";
     j += "  \"heterogeneous\": " + std::string(t.heterogeneous() ? "true" : "false") + ",\n";
     j += "  \"clusters\": [\n";
     for (std::size_t i = 0; i < t.clusters.size(); ++i) {
