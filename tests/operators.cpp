@@ -153,7 +153,17 @@ int main() {
     d.levels = {{"L1", 256.0}, {"DRAM", 16.0}};
     d.points = {{"fma", 4, "L1", 1024, 1.125, 60.0, 59.0, 61.0},
                 {"gemm", 96, "DRAM", 4096, 8.0, 50.0, 49.0, 51.0}};
+    expect_true("csv: no clock or FMA rate that was not recorded",
+                ppe::report::roofline_to_csv(d).find("clock") == std::string::npos &&
+                    ppe::report::roofline_to_csv(d).find("fma_rate") == std::string::npos);
+    d.clock_ghz = 4.0;
+    d.clock_source = "claimed";
+    d.fma_per_cycle = 2.0;
+    d.fma_source = "measured";
     const std::string csv = ppe::report::roofline_to_csv(d);
+    expect_true("csv: the clock and the FMA rate, with their source",
+                csv.find("clock,claimed,,,,,4,,,GHz\n") != std::string::npos &&
+                    csv.find("fma_rate,measured,,,,,2,,,1/cycle\n") != std::string::npos);
     expect_true("csv: ceilings and points",
                 csv.find("peak,,,,,,64,,,GFLOP/s\n") != std::string::npos &&
                     csv.find("bandwidth,,,DRAM,,,16,,,GB/s\n") != std::string::npos &&

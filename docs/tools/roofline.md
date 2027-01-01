@@ -106,7 +106,7 @@ operators and compares six machines.
 | `--ghz X` | Set the clock when it cannot be measured |
 | `--mib N` | Working set for the bandwidth. Keep it well above the L3 size |
 | `--sweep` | Also run the operators. Takes about half a minute, and up to ten minutes on a small core |
-| `--csv FILE`, `--svg FILE` | Write the sweep as data or as a graph. Both imply `--sweep` |
+| `--csv FILE`, `--svg FILE` | Write the sweep as data or as a graph. Both imply `--sweep`. The data includes the clock and the FMA rate, and says where each came from |
 
 ## Limits
 

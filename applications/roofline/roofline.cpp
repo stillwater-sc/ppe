@@ -335,6 +335,10 @@ int main(int argc, char** argv) {
                     fma.note.c_str());
     }
 
+    const char* fma_source = fma_override > 0 ? "given" : (fma.ok ? "measured" : "assumed");
+    const char* ghz_source =
+        ghz_override > 0.0 ? "given" : (clk.measured ? "measured" : "claimed");
+
     const ppe::peak_model model = ppe::make_peak_model(isa, fma_units, ghz);
 
     std::printf("Measuring streaming bandwidth at %zu MiB ...\n", bytes / kMiB);
@@ -369,8 +373,7 @@ int main(int argc, char** argv) {
         "x clock (%s). The bandwidth is measured. Treat a measured rate\n"
         "above 100%% of a modelled peak as evidence the model is wrong, not as a\n"
         "superhuman kernel.\n",
-        fma_units, fma_override > 0 ? "given" : (fma.ok ? "measured" : "assumed"),
-        ghz_override > 0.0 ? "given" : (clk.measured ? "measured" : "claimed"));
+        fma_units, fma_source, ghz_source);
 
     const char* csv = ppe::flag_value(argc, argv, "--csv");
     const char* svg = ppe::flag_value(argc, argv, "--svg");
@@ -380,6 +383,10 @@ int main(int argc, char** argv) {
     ppe::report::roofline_data data;
     data.title = prov.cpu.name;
     data.peak_gflops = ppe::peak_gops<double>(model);
+    data.clock_ghz = ghz;
+    data.clock_source = ghz_source;
+    data.fma_per_cycle = fma_override <= 0 && fma.ok ? fma.fmas_per_cycle : fma_units;
+    data.fma_source = fma_source;
     const std::size_t block_limit =
         std::max(prov.cpu.l2_bytes / 2, static_cast<std::size_t>(128 * 1024));
     for (const target& t : sweep_targets(prov.cpu)) sweep_level(t, block_limit, data);

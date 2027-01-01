@@ -36,11 +36,25 @@ struct roofline_data {
     double peak_gflops = 0.0;
     std::vector<roof_level> levels;   ///< nearest to the core first
     std::vector<roof_point> points;
+    /// What the peak was calculated from, and where each factor came from:
+    /// "measured", "given", "claimed" or "assumed". 0 = not recorded.
+    double clock_ghz = 0.0, fma_per_cycle = 0.0;
+    std::string clock_source, fma_source;
 };
 
 inline std::string roofline_to_csv(const roofline_data& d) {
     std::string s = "kind,op,parameter,level,working_set_bytes,flop_per_byte,median,min,max,unit\n";
     char buf[256];
+    if (d.clock_ghz > 0.0) {
+        std::snprintf(buf, sizeof(buf), "clock,%s,,,,,%.5g,,,GHz\n", d.clock_source.c_str(),
+                      d.clock_ghz);
+        s += buf;
+    }
+    if (d.fma_per_cycle > 0.0) {
+        std::snprintf(buf, sizeof(buf), "fma_rate,%s,,,,,%.5g,,,1/cycle\n", d.fma_source.c_str(),
+                      d.fma_per_cycle);
+        s += buf;
+    }
     std::snprintf(buf, sizeof(buf), "peak,,,,,,%.5g,,,GFLOP/s\n", d.peak_gflops);
     s += buf;
     for (const roof_level& l : d.levels) {
