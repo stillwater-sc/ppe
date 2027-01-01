@@ -32,7 +32,7 @@ int main() {
         double want = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
             double x = a[i] = static_cast<double>(i % 7);
-            for (std::size_t r = 0; r < k; ++r) x = 0.5 * x + 0.5;
+            x += 0.25 * static_cast<double>(k);
             want += x;
         }
         fma = fma && near(op_fma(a.data(), n, k), want);

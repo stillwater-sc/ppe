@@ -74,21 +74,27 @@ inline constexpr std::size_t op_step = simd::chains * simd::lanes;
 
 namespace detail {
 
+/// Sum of v[First .. First + N), as a tree: a chain would take its full latency for
+/// every vector.
+template <std::size_t First, std::size_t N>
+inline simd::vec tree_sum(const simd::vec* v) {
+    if constexpr (N == 1) {
+        return v[First];
+    } else {
+        return simd::add(tree_sum<First, N / 2>(v), tree_sum<First + N / 2, N - N / 2>(v));
+    }
+}
+
+/// The step of the synthetic kernel is x += a * b, with x as the sum: AArch64's FMA
+/// overwrites that operand. With x as a factor each step needed a copy as well,
+/// and the kernel stayed at a quarter of a Cortex-A78's peak.
 template <std::size_t... J>
-inline simd::vec fma_block(const double* a, std::size_t k, simd::vec m, simd::vec c,
+inline simd::vec fma_block(const double* p, std::size_t k, simd::vec a, simd::vec b,
                            std::index_sequence<J...>) {
     using namespace simd;
-    vec v[] = {load(a + J * lanes)...};
-    for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(v[J], m, c)), ...);
-    // Add up in a tree: a chain would take its full latency for every vector.
-    constexpr std::size_t third = sizeof...(J) / 3;
-    for (std::size_t j = 0; j < third; ++j) {
-        v[j] = add(add(v[j], v[j + third]), v[j + 2 * third]);
-    }
-    for (std::size_t w = third / 2; w > 0; w /= 2) {
-        for (std::size_t j = 0; j < w; ++j) v[j] = add(v[j], v[j + w]);
-    }
-    return v[0];
+    vec v[] = {load(p + J * lanes)...};
+    for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(a, b, v[J])), ...);
+    return tree_sum<0, sizeof...(J)>(v);
 }
 
 template <std::size_t... J>
@@ -114,34 +120,41 @@ using block = std::make_index_sequence<simd::chains>;
 
 namespace detail {
 
+/// 1/2, read in a way that hides the value: with a constant the compiler could
+/// calculate a * b once and turn every FMA into an addition.
+inline double opaque_half() {
+    static const volatile double half = 0.5;
+    return half;
+}
+
 /// A few operations per element: each vector gets its own sum, since adding up in a
 /// tree would hold the loop back. Half as many vectors at a time leave room for them.
 template <std::size_t... J>
-inline double fma_few(const double* a, std::size_t n, std::size_t k, std::index_sequence<J...>) {
+inline double fma_few(const double* p, std::size_t n, std::size_t k, std::index_sequence<J...>) {
     using namespace simd;
-    const vec half = set1(0.5);
+    const vec a = set1(opaque_half()), b = set1(opaque_half());
     vec s[] = {set1(0.0 * static_cast<double>(J))...};
     for (std::size_t i = 0; i < n; i += sizeof...(J) * lanes) {
-        vec v[] = {load(a + i + J * lanes)...};
-        for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(v[J], half, half)), ...);
+        vec v[] = {load(p + i + J * lanes)...};
+        for (std::size_t r = 0; r < k; ++r) ((v[J] = fmadd(a, b, v[J])), ...);
         ((s[J] = add(s[J], v[J])), ...);
     }
     return (reduce(s[J]) + ...);
 }
 
-inline double fma_many(const double* a, std::size_t n, std::size_t k) {
-    const simd::vec half = simd::set1(0.5);
+inline double fma_many(const double* p, std::size_t n, std::size_t k) {
+    const simd::vec a = simd::set1(opaque_half()), b = simd::set1(opaque_half());
     simd::vec s = simd::set1(0.0);
     for (std::size_t i = 0; i < n; i += op_step) {
-        s = simd::add(s, fma_block(a + i, k, half, half, block{}));
+        s = simd::add(s, fma_block(p + i, k, a, b, block{}));
     }
     return simd::reduce(s);
 }
 
 }  // namespace detail
 
-/// Reads each element, applies x = x/2 + 1/2 to it k times, and adds it up.
-/// k = 0 is a plain sum. An array of ones gives n.
+/// Reads each element, adds 1/2 * 1/2 to it k times with an FMA, and adds it all up.
+/// k = 0 is a plain sum. An array of ones gives n * (1 + k / 4).
 PPE_NOINLINE inline double op_fma(const double* a, std::size_t n, std::size_t k) {
     using few = std::make_index_sequence<simd::chains / 2>;
     // Constants, so that the compiler can unroll the short loops over k.
@@ -300,7 +313,11 @@ inline op_count count_fft(std::size_t n) {
 // ---------------------------------------------------------------------------
 
 /// The part of C computed at a time: gemm_rows x gemm_cols, all in registers.
+#if defined(__aarch64__) || defined(_M_ARM64)
+inline constexpr std::size_t gemm_rows = 6;   // 18 sums, 3 vectors of B, 6 of A: 27 of 32
+#else
 inline constexpr std::size_t gemm_rows = simd::chains / 3;
+#endif
 inline constexpr std::size_t gemm_cols = 3 * simd::lanes;
 
 namespace detail {
@@ -312,6 +329,31 @@ inline void gemm_tile(std::size_t depth, const double* A, std::size_t lda, const
     vec c0[] = {load(C + R * ldc)...};
     vec c1[] = {load(C + R * ldc + lanes)...};
     vec c2[] = {load(C + R * ldc + 2 * lanes)...};
+#if defined(__aarch64__) || defined(_M_ARM64)
+    // Copying an element of A into a whole vector takes one of the units that do
+    // FMAs, which cost a Cortex-A78 a quarter of its peak. So take two elements with a
+    // plain load and let the FMA pick one. `depth` is even.
+    for (std::size_t k = 0; k < depth; k += 2, B += 2 * gemm_cols) {
+        const vec a[] = {load(A + R * lda + k)...};
+        vec b0 = load(B), b1 = load(B + lanes), b2 = load(B + 2 * lanes);
+        // Lambdas, because these intrinsics are macros in Clang.
+        const auto even = [&](std::size_t r) {
+            c0[r] = vfmaq_laneq_f64(c0[r], b0, a[r], 0);
+            c1[r] = vfmaq_laneq_f64(c1[r], b1, a[r], 0);
+            c2[r] = vfmaq_laneq_f64(c2[r], b2, a[r], 0);
+        };
+        const auto odd = [&](std::size_t r) {
+            c0[r] = vfmaq_laneq_f64(c0[r], b0, a[r], 1);
+            c1[r] = vfmaq_laneq_f64(c1[r], b1, a[r], 1);
+            c2[r] = vfmaq_laneq_f64(c2[r], b2, a[r], 1);
+        };
+        (even(R), ...);
+        b0 = load(B + gemm_cols);
+        b1 = load(B + gemm_cols + lanes);
+        b2 = load(B + gemm_cols + 2 * lanes);
+        (odd(R), ...);
+    }
+#else
     for (std::size_t k = 0; k < depth; ++k, B += gemm_cols) {
         const vec b0 = load(B), b1 = load(B + lanes), b2 = load(B + 2 * lanes);
         const auto row = [&](std::size_t r) {
@@ -322,6 +364,7 @@ inline void gemm_tile(std::size_t depth, const double* A, std::size_t lda, const
         };
         (row(R), ...);
     }
+#endif
     ((store(C + R * ldc, c0[R]), store(C + R * ldc + lanes, c1[R]),
       store(C + R * ldc + 2 * lanes, c2[R])), ...);
 }
@@ -329,7 +372,7 @@ inline void gemm_tile(std::size_t depth, const double* A, std::size_t lda, const
 }  // namespace detail
 
 /// C += A B for n x n matrices stored by rows, with a b x b block of B copied and kept
-/// in cache. n must be a multiple of b, and b of gemm_rows and gemm_cols.
+/// in cache. n must be a multiple of b, and b of gemm_rows, gemm_cols and 2.
 /// `pack` holds b * b doubles.
 PPE_NOINLINE inline void op_gemm(std::size_t n, std::size_t b, const double* A, const double* B,
                                  double* C, double* pack) {
