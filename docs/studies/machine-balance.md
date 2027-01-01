@@ -88,7 +88,7 @@ memory holds it to between 4% and 11% of the peak.
   be reached.
 - **The bandwidth is that of this program's loop.** The loop of [Study 3](layer-bandwidth.md)
   reads main memory faster, at 33.4 GB/s on the i7's performance core. That would put its ridge
-  point at 2.3 instead of 3.2.
+  point at 2.2 instead of 3.2.
 - The Jetson's FMA rate is an assumption. If it were 1, its peak and ridge point would
   halve.
 - One core was measured. With all cores active the clock can drop, and the cores share the
