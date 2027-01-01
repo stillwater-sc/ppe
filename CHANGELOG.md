@@ -132,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CPUID is read without the macro in Clang's `<cpuid.h>`, which could corrupt a register.
+  Built with Clang 18, this crashed the machine profile's test.
 - Detection on the Qualcomm IQ-8275 (Arduino VENTUNO Q) and the Apple M2:
   - Eight IQ-8275 cores were counted as four, because its clusters number their cores
     from 0 each. A core is now identified by its list of hyperthreads.
