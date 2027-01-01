@@ -25,8 +25,10 @@
 // PRIVATE VERSUS SHARED. L1d and usually L2 are private, so aggregate bandwidth
 // scales with cores; L3 and DRAM are shared, so it saturates. The two numbers
 // answer different questions and both are reported. For a shared level the
-// per-thread working set is divided by the thread count, or the threads would
-// collectively overflow the level they are supposed to be measuring.
+// working set is divided by the thread count, or the threads would collectively
+// overflow the level they are supposed to be measuring. Divided too far, each
+// part fits in the private level below and the row would describe THAT level, so
+// it is left out with the reason (share_level in ppe/probe/stream.hpp).
 //
 // Prefetchers are an ally here, unlike in the latency probe: sequential
 // streaming is the access pattern that measures bandwidth.
@@ -38,6 +40,7 @@
 #include <ppe/detect/isa.hpp>
 #include <ppe/harness.hpp>
 #include <ppe/platform.hpp>
+#include <ppe/probe/stream.hpp>
 #include <ppe/provenance.hpp>
 #include <ppe/trace.hpp>
 #include <ppe/version.hpp>
@@ -148,55 +151,26 @@ std::string human(std::size_t bytes) {
 // Kernels. Each returns the timing for ONE pass over `n` doubles.
 // ---------------------------------------------------------------------------
 
-/// Read: LANE-WISE accumulation into an array, not scalar accumulators.
-///
-/// One accumulator serializes the loop on the adder's latency and measures the
-/// FPU. But four scalar accumulators are not enough either, and the reason is
-/// subtle: floating-point addition is not associative, so a compiler may not
-/// combine independent scalar chains into a vector without -ffast-math. Four
-/// scalar chains therefore stay scalar, and the loop retires two 8-byte loads
-/// per cycle regardless of the ISA -- which is why an earlier version of this
-/// tool reported L1d read and L2 read as both 16 B/cycle. That is not a
-/// hierarchy; it is a load-issue limit measured twice.
-///
-/// Accumulating into s[j] where j is the lane index preserves each lane's
-/// summation order, so vectorizing it needs no reassociation and the compiler
-/// is free to do it. Measured on this machine: 16 B/cycle scalar against
-/// 32 B/cycle lane-wise, on the identical buffer.
-ppe::timing read_pass(std::vector<double>& a, std::size_t reps, std::size_t passes) {
-    const std::size_t n = a.size();
+/// Read: sums the buffer with twelve independent vector sums. See stream_read for
+/// why that many, and why the compiler is not left to choose.
+ppe::timing read_pass(const ppe::probe::stream_buffer& a, std::size_t reps,
+                      std::size_t passes) {
     double sink = 0.0;
     const ppe::timing t = ppe::time_with_spread(
-        [&] {
-            for (std::size_t p = 0; p < passes; ++p) {
-                alignas(64) double s[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-                for (std::size_t i = 0; i + 7 < n; i += 8) {
-                    for (int j = 0; j < 8; ++j) s[j] += a[i + j];
-                }
-                for (int j = 0; j < 8; ++j) sink += s[j];
-            }
-        },
-        reps);
+        [&] { sink += ppe::probe::stream_read(a.data(), a.size(), passes); }, reps);
     keep(sink);
     return t;
 }
 
 /// Write: store a constant across the buffer.
-ppe::timing write_pass(std::vector<double>& a, std::size_t reps, std::size_t passes) {
-    const std::size_t n = a.size();
-    const ppe::timing t = ppe::time_with_spread(
-        [&] {
-            for (std::size_t p = 0; p < passes; ++p) {
-                for (std::size_t i = 0; i < n; ++i) a[i] = static_cast<double>(p);
-            }
-        },
-        reps);
-    keep(a.empty() ? 0.0 : a[n / 2]);
-    return t;
+ppe::timing write_pass(ppe::probe::stream_buffer& a, std::size_t reps,
+                       std::size_t passes) {
+    return ppe::time_with_spread(
+        [&] { ppe::probe::stream_write(a.data(), a.size(), passes); }, reps);
 }
 
 /// Copy: a[i] = b[i]. Traffic is 2x n doubles under the STREAM convention.
-ppe::timing copy_pass(std::vector<double>& dst, std::vector<double>& src,
+ppe::timing copy_pass(ppe::probe::stream_buffer& dst, const ppe::probe::stream_buffer& src,
                       std::size_t reps, std::size_t passes) {
     const std::size_t n = std::min(dst.size(), src.size());
     const ppe::timing t = ppe::time_with_spread(
@@ -227,8 +201,8 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
     const std::size_t n = bytes_per_thread / sizeof(double);
     if (n < 64 || threads == 0) return 0.0;
 
-    std::vector<std::vector<double>> bufs(threads);
-    std::vector<std::vector<double>> srcs(k == kernel::copy ? threads : 0);
+    std::vector<ppe::probe::stream_buffer> bufs(threads);
+    std::vector<ppe::probe::stream_buffer> srcs(k == kernel::copy ? threads : 0);
     for (unsigned t = 0; t < threads; ++t) {
         bufs[t].assign(n, 1.0);
         if (k == kernel::copy) srcs[t].assign(n, 2.0);
@@ -242,7 +216,7 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
 
     for (unsigned t = 0; t < threads; ++t) {
         pool.emplace_back([&, t] {
-            std::vector<double>& a = bufs[t];
+            ppe::probe::stream_buffer& a = bufs[t];
 
             // Warm up before the barrier: first touch faults the pages in, and a
             // thread still faulting while the others are timed drags the
@@ -255,19 +229,14 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
             while (!go.load(std::memory_order_acquire)) { /* spin */ }
 
             double acc = 0.0;
-            for (unsigned p = 0; p < passes; ++p) {
-                if (k == kernel::read) {
-                    // Lane-wise, for the reason documented on read_pass.
-                    alignas(64) double s[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-                    for (std::size_t i = 0; i + 7 < n; i += 8) {
-                        for (int j = 0; j < 8; ++j) s[j] += a[i + j];
-                    }
-                    for (int j = 0; j < 8; ++j) acc += s[j];
-                } else if (k == kernel::write) {
-                    for (std::size_t i = 0; i < n; ++i) a[i] = 1.0;
-                    acc += a[n / 2];
-                } else {
-                    std::vector<double>& s = srcs[t];
+            if (k == kernel::read) {
+                acc = ppe::probe::stream_read(a.data(), n, passes);
+            } else if (k == kernel::write) {
+                ppe::probe::stream_write(a.data(), n, passes);
+                acc = a[n / 2];
+            } else {
+                const ppe::probe::stream_buffer& s = srcs[t];
+                for (unsigned p = 0; p < passes; ++p) {
                     for (std::size_t i = 0; i < n; ++i) a[i] = s[i];
                     acc += a[n / 2];
                 }
@@ -450,7 +419,7 @@ int main(int argc, char** argv) {
     }
 
     std::printf("\nWorking sets are %.0f%% of each level's capacity. For a SHARED level the\n"
-                "aggregate columns divide that between threads, or the threads would\n"
+                "aggregate column divides that between threads, or the threads would\n"
                 "collectively overflow the level they are measuring.\n\n",
                 kOccupancy * 100.0);
 
@@ -458,6 +427,9 @@ int main(int argc, char** argv) {
                 "GB/s", "B/cycle", "spread", "aggregate");
 
     std::vector<result> rows;
+    std::string omitted;              // aggregate rows left out, and why
+    const char* below_name = "";      // the last cache level handled
+    std::size_t below_capacity = 0;
 
     for (const layer& l : layers) {
         ppe::trace::scope span("layer", "bandwidth");
@@ -471,16 +443,30 @@ int main(int argc, char** argv) {
         // one sub-microsecond pass at a time.
         const std::size_t inner = passes_for(l.working_set);
 
-        std::vector<double> a(n, 1.0);
-        std::vector<double> b(n, 2.0);
+        ppe::probe::stream_buffer a(n, 1.0);
+        ppe::probe::stream_buffer b(n, 2.0);
 
         // For a shared level the aggregate run must divide the level between
         // threads. For a private level each thread gets the full working set,
         // because each has its own copy of that cache.
-        const std::size_t agg_ws =
-            l.shared && !l.is_dram
-                ? std::max<std::size_t>(l.working_set / (threads ? threads : 1), 4096)
-                : l.working_set;
+        std::size_t agg_ws = l.working_set;
+        bool agg_valid = true;
+        if (l.shared && !l.is_dram) {
+            const ppe::probe::level_share share =
+                ppe::probe::share_level(l.capacity, below_capacity, threads);
+            agg_ws = share.bytes_per_thread;
+            agg_valid = share.measures_level;
+            if (!agg_valid) {
+                omitted += std::string("\nNo aggregate for ") + l.name + ": divided between " +
+                           std::to_string(threads) + " threads, each buffer is " +
+                           human(agg_ws) + ".\nThat is less than twice " + below_name + " (" +
+                           human(below_capacity) + "), which would serve part or all of it.\n";
+                if (share.max_threads > 0) {
+                    omitted += "Use --threads " + std::to_string(share.max_threads) +
+                               " or fewer to measure it.\n";
+                }
+            }
+        }
 
         // Same reasoning for the aggregate run, sized against its own
         // per-thread working set.
@@ -500,17 +486,26 @@ int main(int argc, char** argv) {
 
             const double gbs = to_gbs(t, kn.bytes * static_cast<double>(inner));
             const double bpc = clk.ghz > 0.0 ? gbs / clk.ghz : 0.0;
-            const double agg = aggregate_gbs(agg_ws, threads, kn.k, passes);
+            const double agg =
+                agg_valid ? aggregate_gbs(agg_ws, threads, kn.k, passes) : 0.0;
 
             print_row(l.name, kn.label, l.working_set, gbs, bpc, t.relative_spread(),
                       agg);
 
             rows.push_back({l.name, kn.label, l.working_set, 1, gbs, bpc,
                             t.relative_spread()});
-            rows.push_back({l.name, std::string(kn.label) + "_aggregate", agg_ws,
-                            threads, agg, 0.0, 0.0});
+            if (agg_valid) {
+                rows.push_back({l.name, std::string(kn.label) + "_aggregate", agg_ws,
+                                threads, agg, 0.0, 0.0});
+            }
+        }
+        if (!l.is_dram) {
+            below_name = l.name;
+            below_capacity = l.capacity;
         }
     }
+
+    std::fputs(omitted.c_str(), stdout);
 
     std::printf(
         "\nWrite and copy count the bytes the PROGRAM moved (the STREAM convention).\n"
