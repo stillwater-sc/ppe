@@ -15,6 +15,10 @@ how many requests the drive can work on at once.
   method of [`app_memory_hierarchy`](memory-hierarchy.md) one level further from the core.
 - An early version read while its own test file was still being written out, and reported
   40 MB/s for a disk that `dd` read at 213. It now waits for the write to finish.
+- On macOS, versions before January 2027 read their own test file from memory while reporting
+  `cache bypassed`: 0.9 us for a random 4 KiB read on a Mac mini, against about 72 us from
+  its SSD. The program now drops the cached pages first, and reports the bypass only if they
+  are gone.
 - [fio](https://github.com/axboe/fio) is the standard tool for detailed storage testing.
   This one gives a quick answer in the same form as the other levels.
 

@@ -139,6 +139,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `app_storage_hierarchy` and the storage row of `app_layer_bandwidth` read their test file
+  from memory on macOS while reporting the cache as bypassed. `F_NOCACHE` does not drop
+  pages that are already cached. They are now dropped first, and the bypass is reported
+  only when they are gone.
 - CPUID is read without the macro in Clang's `<cpuid.h>`, which could corrupt a register.
   Built with Clang 18, this crashed the machine profile's test.
 - Detection on the Qualcomm IQ-8275 (Arduino VENTUNO Q) and the Apple M2:
