@@ -76,10 +76,10 @@ tool's own column is higher, because under WSL2 it falls back to the claimed one
 
 | layer | read GB/s | read B/cycle | write GB/s | copy GB/s |
 |---|---:|---:|---:|---:|
-| L1d (16 KiB) | 271 | 58.4 | 154 | 280 |
-| L2 (512 KiB) | 151 | 32.5 | 153 | 130 |
-| L3 (8 MiB) | 130 | 28.0 | 129 | 68.3 |
-| DRAM (64 MiB) | 39.0 | 8.4 | 31.5 | 31.5 |
+| L1d (16 KiB) | 271 | 58.4 | 155 | 275 |
+| L2 (512 KiB) | 154 | 33.2 | 153 | 135 |
+| L3 (8 MiB) | 129 | 27.9 | 129 | 80.5 |
+| DRAM (64 MiB) | 43.1 | 9.3 | 33.3 | 33.7 |
 
 Write and copy count the bytes the program moved (STREAM convention). The DRAM read row did not
 settle within a run: its first samples are slower, because the memory takes about 8 ms of traffic to
@@ -90,13 +90,13 @@ one's share fits in its own L2.
 
 | layer | threads | together, GB/s | one core, GB/s |
 |---|---:|---:|---:|
-| L1d | 8 | 1350-1850 | 271 |
-| L2 | 8 | 858-945 | 151 |
-| L3 | 4 | 506-510 | 130 |
-| DRAM | 8 | 56.4-57.1 | 39.0 |
+| L1d | 8 | 1840-1910 | 271 |
+| L2 | 8 | 1000-1080 | 154 |
+| L3 | 4 | 479-502 | 129 |
+| DRAM | 8 | 52.6-52.8 | 43.1 |
 
-**DRAM is the shared limit:** eight cores read only about 1.5x as fast as one, and write more
-slowly than one (25.5 GB/s against 31.5). The cause of the slower writes is not known.
+**DRAM is the shared limit:** eight cores read only about 1.2x as fast as one, and write more
+slowly than one (25.2 GB/s against 33.3). The cause of the slower writes is not known.
 
 These figures are from January 1, 2027. Older results from this program are lower, because its loops
 were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.md).

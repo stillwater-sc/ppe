@@ -26,7 +26,7 @@ there.
 | `GB/s` | One thread |
 | `B/cycle` | The same divided by the clock, to compare machines at different speeds |
 | `spread` | How far the repeated samples were apart. Over 20% the row is marked `UNRESOLVED` |
-| `aggregate` | All `--threads` together: the sum of their rates while all of them run. A shared level's data is divided between them |
+| `aggregate` | All `--threads` together: what they moved in one window of 50 ms, divided by its length. A shared level's data is divided between them |
 
 ## How to use it
 
@@ -37,21 +37,21 @@ build ISA   : x86-64 AVX-512
 clock       : 3.793 GHz (proc, a claim) -- bytes/cycle derived from it
 
 layer  kernel        set       GB/s    B/cycle   spread    aggregate
-L1d    read       16 KiB     271.09      71.48     5.6%       270.92
-L1d    write      16 KiB     153.43      40.46     1.9%       153.96
-L1d    copy       16 KiB     278.39      73.40     1.1%       207.55
-L2     read      512 KiB     153.45      40.46     1.4%       153.50
-L2     write     512 KiB     152.87      40.31     2.9%       152.36
+L1d    read       16 KiB     273.06      72.00     5.1%       269.55
+L1d    write      16 KiB     153.95      40.59     1.5%       153.70
+L1d    copy       16 KiB     272.60      71.88     2.5%       249.54
+L2     read      512 KiB     153.88      40.57     2.1%       153.28
+L2     write     512 KiB     153.25      40.41     1.5%       152.10
 ...
-DRAM   read       64 MiB      37.01       9.76    25.9%        41.40   UNRESOLVED
-DRAM   write      64 MiB      30.65       8.08     4.3%        33.28
-DRAM   copy       64 MiB      29.70       7.83     0.5%        32.65
+DRAM   read       64 MiB      44.86      11.83    27.2%        43.13   UNRESOLVED
+DRAM   write      64 MiB      33.38       8.80     3.3%        33.38
+DRAM   copy       64 MiB      29.94       7.90     0.8%        33.11
 
-store  read       64 MiB       1.82          -     1.1%            -   (O_DIRECT)
+store  read       64 MiB       1.76          -    12.7%            -   (O_DIRECT)
 ```
 
-**Reading it.** One core reads L1 at 271 GB/s and DRAM at 37 GB/s. The DRAM read row is
-marked `UNRESOLVED`: its samples were 25.9% apart, so run it again before using it.
+**Reading it.** One core reads L1 at 273 GB/s and DRAM at 45 GB/s. The DRAM read row is
+marked `UNRESOLVED`: its samples were 27.2% apart, so run it again before using it.
 With `--threads 1` the aggregate column is a second, separately timed run of the same
 kernels, so ignore it here.
 

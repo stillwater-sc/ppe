@@ -19,13 +19,14 @@ it fits with room to spare. The main-memory buffer is four times the L3, and at 
 64 MiB. Three loops run over it: **read** sums the elements, **write** stores a constant,
 and **copy** moves one buffer to another.
 
-- Each timed sample repeats the loop until it has moved 256 MiB, and each row is the median of
-  nine samples. One pass over an L1-sized buffer takes less than a microsecond, too short to time.
+- With one thread, each timed sample repeats the loop until it has moved 256 MiB, and each row is
+  the median of nine samples. One pass over an L1-sized buffer takes less than a microsecond, too short to time.
 - Write and copy count the bytes the program moved, as STREAM does [1]. The hardware may
   move more: a cache that fetches a line before writing to it reads what the program only
   writes.
-- With several threads, each has its own buffer and runs for at least 50 ms. The result is the sum
-  of their rates, each taken from a common start and while all the others run.
+- With several threads, each has its own buffer and counts what it moves, in steps of about 1 MiB.
+  The result is the total after one window of 50 ms that all threads share. Each program run takes
+  one such window per row.
 - The program marks a row as unresolved when its samples spread by more than 20%.
 
 **The loops must not be the limit.** A processor can start several additions per cycle, but each
@@ -63,14 +64,14 @@ range.*
 
 | Core | Vector | L1 | L2 | L3 | Main memory |
 |---|---|---|---|---|---|
-| i7, P-core | 32 bytes | 313 [277-313] | 210 [176-210] | 95.2 [93.3-97.0] | 33.4 [32.3-33.9] |
-| i7, E-core | 32 bytes | 117 [117-117] | 91.9 [91.8-92.0] | 43.3 [43.1-43.4] | 19.4 [19.3-19.4] |
-| Ryzen 7 | 64 bytes | 271 [266-272] | 151 [146-154] | 130 [129-130] | 39.0\* [38.1-39.8] |
-| Ryzen 9 | 64 bytes | 284 [280-286] | 161 [160-164] | 136 [132-137] | 40.1\* [38.6-41.0] |
-| Jetson | 16 bytes | 41.9 [41.9-41.9] | 28.0 [26.5-28.0] | 18.7 [18.5-19.8] | 9.14 [9.12-9.14] |
+| i7, P-core | 32 bytes | 313\* [233-313] | 204 [190-210] | 95.1 [95.1-97.6] | 33.4 [33.0-33.7] |
+| i7, E-core | 32 bytes | 117\* [117-117] | 91.9 [91.8-91.9] | 43.1 [42.3-43.3] | 19.4 [19.4-19.4] |
+| Ryzen 7 | 64 bytes | 271 [269-271] | 154 [153-154] | 129 [129-130] | 43.1\* [43.0-43.2] |
+| Ryzen 9 | 64 bytes | 287 [286-290] | 160 [134-162] | 136 [135-137] | 38.9\* [38.5-39.3] |
+| Jetson | 16 bytes | 41.9 [41.8-41.9] | 28.0 [28.0-28.0] | 18.8 [18.7-18.8] | 9.11 [9.11-9.12] |
 
 *Table 1. Read bandwidth of one core in GB/s: median and range of three runs. An asterisk marks
-rows that the program called unresolved in every run.*
+rows that the program called unresolved in at least one run. For the Ryzens it was every run.*
 
 Read bandwidth falls at every level. From L1 to main memory it drops by a factor of 9 on the i7's
 performance core, 6 to 7 on its efficiency core and the Ryzens, and 5 on the Jetson.
@@ -100,16 +101,16 @@ sums, Table 1 is within 8% of Table 2 on every core.
 
 | Core | Loop | L1 | L2 | L3 | Main memory |
 |---|---|---|---|---|---|
-| i7, P-core | write | 318 | 80.3 | 49.0 | 18.7 |
-| i7, P-core | copy | 422 | 95.7 | 50.6 | 26.3 |
-| i7, E-core | write | 87.7\* | 34.1 | 26.8 | 14.1 |
-| i7, E-core | copy | 151 | 54.8 | 26.7 | 21.6 |
-| Ryzen 7 | write | 154 | 153 | 129\* | 31.5 |
-| Ryzen 7 | copy | 280 | 130 | 68.3 | 31.5 |
-| Ryzen 9 | write | 163 | 157 | 134 | 33.0 |
-| Ryzen 9 | copy | 294 | 137 | 70.7 | 31.0 |
-| Jetson | write | 42.4 | 42.5 | 24.5 | 19.4 |
-| Jetson | copy | 41.4 | 33.2 | 20.0 | 13.2 |
+| i7, P-core | write | 319 | 80.1 | 49.2 | 18.8 |
+| i7, P-core | copy | 426\* | 97.5 | 50.8\* | 26.3 |
+| i7, E-core | write | 89.7\* | 34.2 | 26.7 | 14.1 |
+| i7, E-core | copy | 150 | 56.3 | 26.7 | 21.6 |
+| Ryzen 7 | write | 155 | 153 | 129 | 33.3 |
+| Ryzen 7 | copy | 275 | 135 | 80.5\* | 33.7 |
+| Ryzen 9 | write | 163 | 157 | 136 | 32.7 |
+| Ryzen 9 | copy | 293 | 137 | 70.7 | 31.6 |
+| Jetson | write | 42.3 | 42.4 | 24.5 | 19.4 |
+| Jetson | copy | 41.5 | 32.9 | 21.9 | 13.2 |
 
 *Table 3. Write and copy bandwidth of one core in GB/s. Medians of three runs. An asterisk marks
 rows that the program called unresolved in at least one run.*
@@ -121,14 +122,14 @@ at a little over half their L1 read speed, but keep it through L2 and most of it
 
 | Machine | Loop | L1 | L2 | L3 | Main memory |
 |---|---|---|---|---|---|
-| i7, 8 cores | read | 2400, 7.7x | 1530, 7.3x | 427, 4.5x of 5 | 82.2, 2.5x |
-| i7, 8 cores | write | 2400, 7.5x | 603, 7.5x | 241, 4.9x of 5 | 49.6, 2.6x |
-| Ryzen 7, 8 cores | read | 1730, 6.4x | 941, 6.2x | 510, 3.9x of 4 | 56.6, 1.5x |
-| Ryzen 7, 8 cores | write | 1060, 6.9x | 976, 6.4x | 504, 3.9x of 4 | 25.5, 0.8x |
-| Ryzen 9, 8 cores | read | 1940, 6.8x | 1040, 6.5x | 412, 3.0x of 4 | 59.1, 1.5x |
-| Ryzen 9, 8 cores | write | 1120, 6.8x | 1000, 6.4x | 485, 3.6x of 4 | 26.7, 0.8x |
-| Jetson, 6 cores | read | 251, 6.0x | 166, 5.9x | 33.5, 1.8x of 2 | 28.6, 3.1x |
-| Jetson, 6 cores | write | 254, 6.0x | 254, 6.0x | 50.7, 2.1x of 2 | 38.7, 2.0x |
+| i7, 8 cores | read | 2210, 7.1x | 1530, 7.5x | 411, 4.3x of 5 | 81.4, 2.4x |
+| i7, 8 cores | write | 2370, 7.4x | 604, 7.5x | 240, 4.9x of 5 | 49.4, 2.6x |
+| Ryzen 7, 8 cores | read | 1840, 6.8x | 1030, 6.7x | 500, 3.9x of 4 | 52.7, 1.2x |
+| Ryzen 7, 8 cores | write | 997, 6.4x | 981, 6.4x | 499, 3.9x of 4 | 25.2, 0.8x |
+| Ryzen 9, 8 cores | read | 1920, 6.7x | 973, 6.1x | 516, 3.8x of 4 | 55.3, 1.4x |
+| Ryzen 9, 8 cores | write | 1110, 6.8x | 974, 6.2x | 467, 3.4x of 4 | 26.4, 0.8x |
+| Jetson, 6 cores | read | 247, 5.9x | 164, 5.9x | 34.0, 1.8x of 2 | 28.4, 3.1x |
+| Jetson, 6 cores | write | 251, 5.9x | 250, 5.9x | 52.7, 2.1x of 2 | 38.5, 2.0x |
 
 *Table 4. Bandwidth in GB/s with one thread per core, and the gain over one core. L3 was measured
 with fewer threads, as "of 5" shows. Medians of three runs; the ranges are in the data file.*
@@ -136,16 +137,16 @@ with fewer threads, as "of 5" shows. Medians of three runs; the ranges are in th
 The private caches add up, as expected. So does the L3, up to the number of threads that could be
 tested. Main memory does not.
 
-Two channels of DDR5-5600 can carry 89.6 GB/s. The i7 reads at 92% of that, the Ryzen 7 at 63%
-and the Ryzen 9 at 66%. On both Ryzens, eight cores write to main memory more slowly than one
+Two channels of DDR5-5600 can carry 89.6 GB/s. The i7 reads at 91% of that, the Ryzen 7 at 59%
+and the Ryzen 9 at 62%. On both Ryzens, eight cores write to main memory more slowly than one
 does, in every run.
 
 ## Conclusions
 
 1. **Main memory is the level to avoid.** One core reads L3 two to three times as fast as main
    memory, and L1 five to nine times as fast.
-2. **On the Ryzens, more cores add little memory bandwidth.** Eight read 1.5 times as fast as one,
-   and write at 0.8 times its speed. The i7 gains about 2.5 times for both, and the Jetson two to
+2. **On the Ryzens, more cores add little memory bandwidth.** Eight read 1.2 to 1.4 times as fast as
+   one, and write at 0.8 times its speed. The i7 gains about 2.5 times for both, and the Jetson two to
    three times.
 3. **The caches do scale.** Work that fits in L1 or L2 gains nearly the full number of cores,
    which is the reason for blocking it ([Study 5](cache-blocking.md)).
@@ -155,7 +156,7 @@ does, in every run.
 ## Limitations
 
 - **The Ryzens ran under WSL2,** where two virtual processors can share one physical core. That may
-  be why their caches gain 6.2 to 6.9 times with eight threads and not 8.
+  be why their caches gain 6.1 to 6.8 times with eight threads and not 8.
 - **Memory needs time to reach full speed on the Ryzens.** In a separate test their first 8 ms or so
   of reading ran at about 31 GB/s before rising to 40 or more. Some samples of the one-core memory
   reads fall in that period, so the program calls them unresolved.
