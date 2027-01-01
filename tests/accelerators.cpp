@@ -69,8 +69,10 @@ int main() {
     expect_true("the report does not claim there is no GPU",
                 none.find("no GPU") == std::string::npos &&
                     none.find("none detected") != std::string::npos);
-    expect_true("it names where it looked",
-                none.find(ppe::gpu_sources_searched()) != std::string::npos);
+    const std::string where = ppe::gpu_sources_searched();
+    expect_true("it names where it looked, or says that it did not look",
+                none.find(where.empty() ? "not implemented on this platform" : where) !=
+                    std::string::npos);
 
     std::printf("\ndetected here:\n%s", ppe::report::accelerators_to_ascii(
                                             ppe::detect_accelerators()).c_str());
