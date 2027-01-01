@@ -8,8 +8,10 @@
 #include <ppe/cli.hpp>
 #include <ppe/probe/stream.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <mutex>
 
 namespace {
 
@@ -66,6 +68,24 @@ int main(int argc, char** argv) {
         aligned = aligned && reinterpret_cast<std::uintptr_t>(a.data()) % 64 == 0;
     }
     expect_true("buffers start on a cache line", aligned);
+
+    std::printf("\nOne window for all threads:\n");
+    {
+        // The threads take turns, so they never overlap. Adding up their own
+        // rates would report more than was moved.
+        std::mutex turn;
+        std::atomic<std::size_t> done{0};
+        const window_result w = run_window(3, 0.02, [&](unsigned) -> std::size_t {
+            const std::lock_guard<std::mutex> hold(turn);
+            done += 1000;
+            return 1000;
+        });
+        expect_true("never more than was moved, also without overlap",
+                    w.bytes > 0.0 && w.bytes <= static_cast<double>(done.load()));
+        expect_true("the window is at least as long as asked", w.seconds >= 0.02);
+        expect_true("the rate is bytes over that window",
+                    w.gbs() == w.bytes / w.seconds / 1e9);
+    }
 
     std::printf("\nSharing a level between threads:\n");
     const level_share ryzen8 = share_level(16 * MiB, 1 * MiB, 8);

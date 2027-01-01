@@ -20,8 +20,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <new>
+#include <thread>
 #include <vector>
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
@@ -170,6 +172,63 @@ struct line_allocator {
 };
 
 using stream_buffer = std::vector<double, line_allocator<double>>;
+
+/// What `threads` threads moved together during one window.
+struct window_result {
+    double bytes = 0.0;
+    double seconds = 0.0;
+    double gbs() const { return seconds > 0.0 ? bytes / seconds / 1e9 : 0.0; }
+};
+
+/// Runs `piece(t)` over and over on each thread t and counts the bytes it
+/// returns, from a common start until at least `seconds` have passed.
+///
+/// One window for all threads, and only finished pieces count, so the result
+/// cannot exceed what was moved, however the threads were scheduled. Adding up
+/// per-thread rates can: two threads that run one after the other would count
+/// the same machine twice. Dividing by the time of the last thread errs the
+/// other way, and lets one slow thread speak for all. Under WSL2, where two
+/// virtual CPUs can share a core, that turned eight cores into 4.0 (#62).
+///
+/// A piece must be short against the window: an unfinished one is not counted.
+/// The first piece of each thread runs before the window, to fill its caches.
+template <typename Piece>
+window_result run_window(unsigned threads, double seconds, Piece&& piece) {
+    struct alignas(128) counter {  // its own cache line, 128 bytes on Apple silicon
+        std::atomic<std::size_t> bytes{0};
+    };
+    std::vector<counter> moved(threads);
+    std::atomic<unsigned> ready{0};
+    std::atomic<bool> go{false}, stop{false};
+    std::vector<std::thread> pool;
+    pool.reserve(threads);
+    for (unsigned t = 0; t < threads; ++t) {
+        pool.emplace_back([&, t] {
+            piece(t);
+            ready.fetch_add(1);
+            while (!go.load(std::memory_order_acquire)) std::this_thread::yield();
+            std::size_t total = 0;
+            while (!stop.load(std::memory_order_relaxed)) {
+                total += piece(t);
+                moved[t].bytes.store(total, std::memory_order_relaxed);
+            }
+        });
+    }
+    while (ready.load() < threads) std::this_thread::yield();
+
+    window_result r;
+    const auto start = std::chrono::steady_clock::now();
+    go.store(true, std::memory_order_release);
+    std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
+    // Counters first, then the clock: a delay in between lowers the result.
+    for (const counter& c : moved) {
+        r.bytes += static_cast<double>(c.bytes.load(std::memory_order_relaxed));
+    }
+    r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    stop.store(true);
+    for (std::thread& th : pool) th.join();
+    return r;
+}
 
 /// How a shared cache level is divided between threads.
 struct level_share {

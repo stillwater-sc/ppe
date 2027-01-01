@@ -46,8 +46,6 @@
 #include <ppe/version.hpp>
 
 #include <algorithm>
-#include <atomic>
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -92,10 +90,13 @@ constexpr std::size_t kTrafficPerSample = 256u * 1024u * 1024u;
 /// Samples per row. The median of nine ignores up to four that were disturbed.
 constexpr std::size_t kSamples = 9;
 
-/// Shortest window for an aggregate row. It has to dwarf the time it takes to
-/// release the threads, which is part of it: with 64 MiB per thread the window
-/// was 0.5 ms, and an L3 row came out at less than half its value.
+/// Window for an aggregate row. With 64 MiB per thread it used to be 0.5 ms, the
+/// threads' release and join included, and an L3 row came out at less than half
+/// its value.
 constexpr double kAggregateSeconds = 0.05;
+
+/// What a thread moves between two looks at the clock's flag: 0.1 ms at 10 GB/s.
+constexpr std::size_t kPieceBytes = 1024u * 1024u;
 
 /// Passes needed for one timed call to move kTrafficPerSample over `bytes`.
 std::size_t passes_for(std::size_t bytes) {
@@ -197,25 +198,16 @@ ppe::timing copy_pass(ppe::probe::stream_buffer& dst, const ppe::probe::stream_b
 }
 
 // ---------------------------------------------------------------------------
-// Aggregate: T threads, each on its own buffer, all timed from one release.
+// Aggregate: T threads, each on its own buffer, one window for all.
 // ---------------------------------------------------------------------------
 
 enum class kernel { read, write, copy };
 
-/// Aggregate GB/s across `threads`, each streaming its own buffer: the sum of
-/// the threads' rates, each taken while ALL of them run.
+/// Aggregate GB/s across `threads`, each streaming its own buffer.
 ///
-/// Every interval starts at the common release, not when the thread gets to
-/// run, so N passes in sequence cannot be reported as N concurrent ones -- the
-/// bug documented at length in applications/memory_hierarchy. And a thread that
-/// has done its passes keeps streaming, untimed, until the last has done its
-/// own, so none finishes on a machine that has gone quiet.
-///
-/// Dividing the total by the time of the LAST thread instead would let one slow
-/// thread speak for all. Under WSL2 two virtual CPUs can land on one physical
-/// core: two threads at half speed then turned 8 cores into 4.0 (#62).
-double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
-                     unsigned passes) {
+/// The threads work in pieces of about kPieceBytes: several passes over a small
+/// buffer, or part of a pass over a large one. See run_window for the counting.
+double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k) {
     const std::size_t n = bytes_per_thread / sizeof(double);
     if (n < 64 || threads == 0) return 0.0;
 
@@ -226,67 +218,35 @@ double aggregate_gbs(std::size_t bytes_per_thread, unsigned threads, kernel k,
         if (k == kernel::copy) srcs[t].assign(n, 2.0);
     }
 
-    std::atomic<unsigned> ready{0};
-    std::atomic<bool> go{false};
-    std::atomic<unsigned> finished{0};
-    std::chrono::steady_clock::time_point released;  // written before `go`
-    std::vector<double> seconds(threads, 0.0);
+    // Each thread's position in its buffer, and a value that depends on what it
+    // read. Touched once per piece, so sharing a cache line costs nothing.
+    std::vector<std::size_t> next(threads, 0);
     std::vector<double> checksums(threads, 0.0);
-    std::vector<std::thread> pool;
-    pool.reserve(threads);
+    const std::size_t step = std::min(n, kPieceBytes / sizeof(double));
+    const std::size_t passes = std::max<std::size_t>(1, kPieceBytes / sizeof(double) / n);
 
-    for (unsigned t = 0; t < threads; ++t) {
-        pool.emplace_back([&, t] {
-            ppe::probe::stream_buffer& a = bufs[t];
-
-            const auto stream = [&](std::size_t count) {
-                if (k == kernel::read) {
-                    return ppe::probe::stream_read(a.data(), n, count);
+    const ppe::probe::window_result w = ppe::probe::run_window(
+        threads, kAggregateSeconds, [&](unsigned t) -> std::size_t {
+            const std::size_t at = next[t];
+            const std::size_t count = std::min(step, n - at);
+            next[t] = at + count < n ? at + count : 0;
+            double* a = bufs[t].data() + at;
+            if (k == kernel::read) {
+                checksums[t] += ppe::probe::stream_read(a, count, passes);
+            } else if (k == kernel::write) {
+                ppe::probe::stream_write(a, count, passes);
+            } else {
+                const double* from = srcs[t].data() + at;
+                for (std::size_t p = 0; p < passes; ++p) {
+                    for (std::size_t i = 0; i < count; ++i) a[i] = from[i];
+                    ppe::probe::touch_memory(a);
                 }
-                if (k == kernel::write) {
-                    ppe::probe::stream_write(a.data(), n, count);
-                    return a[n / 2];
-                }
-                const ppe::probe::stream_buffer& s = srcs[t];
-                double acc = 0.0;
-                for (std::size_t p = 0; p < count; ++p) {
-                    for (std::size_t i = 0; i < n; ++i) a[i] = s[i];
-                    acc += a[n / 2];
-                }
-                return acc;
-            };
-
-            // Warm up before the barrier, or a thread still loading its caches
-            // is timed against others that are not.
-            double acc = stream(1);
-
-            ready.fetch_add(1);
-            while (!go.load(std::memory_order_acquire)) { /* spin */ }
-
-            acc += stream(passes);
-            seconds[t] = std::chrono::duration<double>(
-                             std::chrono::steady_clock::now() - released).count();
-
-            finished.fetch_add(1);
-            while (finished.load() < threads) acc += stream(1);
-            checksums[t] = acc;
+            }
+            return count * sizeof(double) * passes * (k == kernel::copy ? 2 : 1);
         });
-    }
-
-    while (ready.load() < threads) { /* spin until every thread is warm */ }
-    released = std::chrono::steady_clock::now();
-    go.store(true, std::memory_order_release);
-    for (auto& th : pool) th.join();
 
     keep(std::accumulate(checksums.begin(), checksums.end(), 0.0));
-
-    const double bytes = static_cast<double>(n * sizeof(double)) *
-                         (k == kernel::copy ? 2.0 : 1.0) * passes;
-    double total = 0.0;
-    for (const double s : seconds) {
-        if (s > 0.0) total += bytes / s / 1e9;
-    }
-    return total;
+    return w.gbs();
 }
 
 // ---------------------------------------------------------------------------
@@ -510,16 +470,7 @@ int main(int argc, char** argv) {
             const double gbs = to_gbs(t, kn.bytes * static_cast<double>(inner));
             const double bpc = clk.ghz > 0.0 ? gbs / clk.ghz : 0.0;
 
-            // The one-thread rate says how many passes fill the window. Threads
-            // that contend run slower, which only makes it longer.
-            double agg = 0.0;
-            if (agg_valid) {
-                const double pass_bytes =
-                    static_cast<double>(agg_ws) * (kn.k == kernel::copy ? 2.0 : 1.0);
-                const auto passes =
-                    static_cast<unsigned>(gbs * 1e9 * kAggregateSeconds / pass_bytes) + 1;
-                agg = aggregate_gbs(agg_ws, threads, kn.k, passes);
-            }
+            const double agg = agg_valid ? aggregate_gbs(agg_ws, threads, kn.k) : 0.0;
 
             print_row(l.name, kn.label, l.working_set, gbs, bpc, t.relative_spread(),
                       agg);
