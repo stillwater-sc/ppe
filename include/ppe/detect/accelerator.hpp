@@ -430,7 +430,7 @@ inline accelerator adreno_gpu(const platform_device& d, const adreno_params& p) 
     accelerator a;
     a.kind = device_kind::gpu;
     a.vendor = "Qualcomm";
-    a.source = p.chip_id != 0 ? "msm" : "devicetree";
+    a.source = p.chip_id != 0 || p.gmem_bytes > 0 ? "msm" : "devicetree";
     a.name = "Qualcomm Adreno";
 
     // "qcom,adreno-623.0" holds the model. Newer parts have a chip id there instead,
@@ -467,7 +467,7 @@ inline accelerator adreno_gpu(const platform_device& d, const adreno_params& p) 
         m.instances = 1;
         a.memory.push_back(std::move(m));
     }
-    a.note = p.chip_id != 0
+    a.note = p.gmem_bytes > 0
                  ? "the driver does not publish the shader-core count"
                  : "on-chip memory not read: needs the msm driver, access to "
                    "/dev/dri/renderD* and a single GPU";
@@ -510,13 +510,13 @@ inline std::string remoteproc_state(const platform_device& d) {
 
 /// The NPU, or nothing when the compute DSP is one without a matrix unit. Those came
 /// with Hexagon V68, so an older one is a vector DSP. When the version could not be
-/// read the DSP is listed, and its name says that it may not be an NPU.
+/// read the device is listed as a DSP, and its name says that it may be an NPU.
 inline std::vector<accelerator> hexagon_npu(const std::string& state, const hexagon_caps& c) {
     const unsigned version = c.arch & 0xFFu;
     if (version != 0 && version < 0x68) return {};
 
     accelerator a;
-    a.kind = device_kind::npu;
+    a.kind = version != 0 ? device_kind::npu : device_kind::dsp;
     a.vendor = "Qualcomm";
     a.name = version != 0 ? "Qualcomm Hexagon NPU"
                           : "Qualcomm Hexagon compute DSP (not confirmed as an NPU)";

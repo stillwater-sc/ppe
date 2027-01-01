@@ -141,6 +141,15 @@ int main() {
             expect_true("without the driver's answer it has a name and a clock",
                         bare.name == "Qualcomm Adreno 623" && bare.clock_mhz == 877.0 &&
                             bare.memory.empty() && bare.source == "devicetree");
+            const ppe::accelerator memory_only = ppe::detect::adreno_gpu(d, {0, 524288});
+            expect_true("with the memory but no chip id, the note does not deny the memory",
+                        memory_only.source == "msm" && memory_only.memory.size() == 1 &&
+                            memory_only.capability.empty() &&
+                            memory_only.note.find("not read") == std::string::npos);
+            const ppe::accelerator chip_only = ppe::detect::adreno_gpu(d, {0x6020300, 0});
+            expect_true("with the chip id but no memory, it says so",
+                        chip_only.source == "msm" && chip_only.memory.empty() &&
+                            chip_only.note.find("on-chip memory not read") != std::string::npos);
         } else if (ppe::detect::compute_dsp_domain(d) >= 0) {
             ++dsps;
             expect_true("the compute DSP's domain and state",
@@ -173,10 +182,12 @@ int main() {
     // It may be a V66, as on older chips, which is not an NPU.
     expect_true("and is not confirmed as an NPU, running or not",
                 unread[0].name.find("not confirmed") != std::string::npos &&
+                    unread[0].kind == ppe::device_kind::dsp &&
                     ppe::detect::hexagon_npu("running", {})[0].name == unread[0].name);
     const auto partial = ppe::detect::hexagon_npu("running", {0, 4, 8388608, 1});
     expect_true("attributes without a version keep their source",
                 partial.size() == 1 && partial[0].source == "fastrpc" &&
+                    partial[0].kind == ppe::device_kind::dsp &&
                     partial[0].compute.size() == 1 &&
                     partial[0].note.find("version could not be read") != std::string::npos &&
                     partial[0].name.find("not confirmed") != std::string::npos);
