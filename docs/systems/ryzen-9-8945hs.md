@@ -123,13 +123,22 @@ Crucial P3 Plus 2 TB (CT2000P3PSSD8), NVMe, cache bypassed (`NO_BUFFERING`), med
 | 1 MiB | 2.61 | 405 us |
 | 4 MiB | 3.28 | 1302 us |
 
-**Queue depth is not characterized.** Aggregate random reads stay at 0.05 GB/s from
-depth 1 to 16, and that is a limit of the tool: on Windows its readers share one
-synchronous file handle, so Windows serves them one at a time.
+4 KiB random reads with several requests in flight, median of three runs:
+
+| depth | aggregate GB/s | vs depth 1 |
+|---:|---:|---:|
+| 1 | 0.050 | 1.0x |
+| 2 | 0.107 | 2.1x |
+| 4 | 0.202 | 4.1x |
+| 8 | 0.367 | 7.4x |
+| 16 | 0.633 | 12.7x |
+| 32 | 0.999 | 20.1x |
+
+The drive still gains at depth 32, so its limit was not reached.
 
 Inside WSL2 the file sits on a virtual disk, which adds overhead: 4 KiB random
-latency was 160 us and 4 MiB sequential reads reached 2.30 GB/s. Depth 16 reached
-0.34 GB/s there, so the drive does scale.
+latency was 160 us, 4 MiB sequential reads reached 2.30 GB/s, and depth 16 reached
+0.34 GB/s.
 
 ## Network, loopback in WSL2
 

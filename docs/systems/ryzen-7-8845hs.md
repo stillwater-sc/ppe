@@ -123,13 +123,22 @@ Kingston OM8PGP4 1 TB, NVMe, cache bypassed (`NO_BUFFERING`), median of three ru
 | 1 MiB | 2.27 | 461 us |
 | 4 MiB | 3.14 | 1353 us |
 
-**Queue depth is not characterized.** Aggregate random reads stay at 0.05 GB/s from
-depth 1 to 16, and that is a limit of the tool: on Windows its readers share one
-synchronous file handle, so Windows serves them one at a time.
+4 KiB random reads with several requests in flight, median of three runs:
+
+| depth | aggregate GB/s | vs depth 1 |
+|---:|---:|---:|
+| 1 | 0.054 | 1.0x |
+| 2 | 0.116 | 2.1x |
+| 4 | 0.209 | 3.8x |
+| 8 | 0.345 | 6.4x |
+| 16 | 0.522 | 9.6x |
+| 32 | 0.642 | 12.0x |
+
+Scaling slows from depth 8 on, and 32 is not yet the limit.
 
 Inside WSL2 the file sits on a virtual disk, which adds overhead: 4 KiB random
-latency was 132 us and 4 MiB sequential reads reached 2.27 GB/s. Depth 16 reached
-0.35 GB/s there, so the drive does scale.
+latency was 132 us, 4 MiB sequential reads reached 2.27 GB/s, and depth 16 reached
+0.35 GB/s.
 
 ## Network, loopback in WSL2
 

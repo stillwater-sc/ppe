@@ -127,6 +127,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `app_storage_hierarchy` measures queue depth on Windows (#51). Its readers shared one
+  file handle, and Windows runs the reads on such a handle one at a time. Each reader now
+  has its own. A depth that could not be measured is reported as that, not as zero.
 - Hybrid Intel CPUs have their performance and efficiency labels again on recent
   Linux kernels (#49). Those kernels provide `cpu_capacity` on x86 with the same value
   for every core, and the search stopped there. It now uses the first source whose
