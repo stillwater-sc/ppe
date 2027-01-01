@@ -11,6 +11,9 @@ heatsink and fan, on 2026-12-28. It loads every programmable engine at once:
 | 2 x Cortex-A78AE (cpu4-5) | NEON streaming copy, 2 x 256 MiB per core, from DRAM |
 | Ampere GPU, tensor cores | cuBLAS FP16 matrix multiply, 2048 x 2048 |
 
+The caches, memory and clocks of the board are on
+[its system page](../systems/jetson-orin-nano.md).
+
 Reproduce on the board with:
 
 ```bash

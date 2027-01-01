@@ -63,9 +63,10 @@ Sustained power and temperature with all engines loaded has its own section,
 | VENTUNO Q | Qualcomm IQ-8275, 4 Cortex-A78C and 4 Cortex-A55 cores, a GPU and an NPU | 16 GB, shared with the GPU | Arduino VENTUNO Q, Ubuntu 24.04, GCC 13.3 |
 | Mac mini | Apple M2, 4 performance and 4 efficiency cores, a GPU and an NPU | 8 GB, shared with the GPU | macOS 26.4, Apple Clang 21 |
 
-All but the Jetson have a reference page under Systems: [i7-12700K](../systems/i7-12700k.md),
+Each has a reference page under Systems: [i7-12700K](../systems/i7-12700k.md),
 [Ryzen 7 8845HS](../systems/ryzen-7-8845hs.md), [Ryzen 9 8945HS](../systems/ryzen-9-8945hs.md),
-[VENTUNO Q](../systems/ventuno-q.md) and [Mac mini](../systems/mac-mini-m2.md). On the first three
+[Jetson](../systems/jetson-orin-nano.md), [VENTUNO Q](../systems/ventuno-q.md) and
+[Mac mini](../systems/mac-mini-m2.md). On the first three
 pages, some figures come from earlier runs and can differ from the ones here.
 
 ## Common method

@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275) and a Mac mini (Apple M2), with
+- System pages for the Arduino VENTUNO Q (Qualcomm IQ-8275), a Mac mini (Apple M2) and the
+  Jetson Orin Nano, with
   topology, clocks, memory hierarchy, roofline, blocking, storage and loopback network.
 - Seven study reports (`docs/studies/`), each with goal, method, results and conclusions:
   compute engine, memory hierarchy, bandwidth per level, machine balance, cache blocking,
