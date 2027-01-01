@@ -134,9 +134,17 @@ Cortex-A78C, which is the core that the last row is compared with.
 | core | clock | FMA/cycle | fp64 peak | fp32 peak | bandwidth | fp64 ridge point |
 |---|---:|---:|---:|---:|---:|---:|
 | Cortex-A78C | 2.35 GHz | 2.00 | 18.8 GFLOP/s | 37.5 GFLOP/s | 21.6 GB/s | 0.87 FLOP/byte |
-| Cortex-A55 | 1.93 GHz | 0.98 | 7.72 GFLOP/s | 15.4 GFLOP/s | 5.05 GB/s | 1.53 FLOP/byte |
+| Cortex-A55 | 1.93 GHz | 0.98 | 7.72 GFLOP/s | 15.4 GFLOP/s | 4.98 GB/s | 1.55 FLOP/byte |
 
-The peaks are calculated from the measured clock and FMA rate.
+The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
+128 MiB. Medians of three runs on January 1, 2027.
+
+![Rooflines of a Cortex-A78C and a Cortex-A55 core with measured operators](../img/studies/roofline-ventuno-q.svg)
+
+Each line is a memory level, and each marker a measured operator with its data in that level. With its
+data in main memory, a matrix product in blocks of 24 reaches 10.9 GFLOP/s, and the best block size 13.3,
+71% of the peak of a Cortex-A78C core. [The study](../studies/machine-balance.md) explains the
+operators and compares the machines.
 
 ## Cache blocking
 

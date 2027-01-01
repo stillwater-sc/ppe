@@ -6,12 +6,14 @@
 Needs matplotlib. Points are medians of the repeats, bars and bands their range.
 """
 import csv
+import math
 import pathlib
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, NullLocator
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -144,22 +146,76 @@ def bandwidth():
     save(fig, "read-chains")
 
 
-def roofline():
-    q = {(r["machine"], r["quantity"]): float(r["median"]) for r in rows("roofline")}
-    fig, ax = plt.subplots(figsize=(8, 4.6))
-    xs = [2.0**-4, 2.0**6]
-    for m in COLOR:
-        if (m, "bandwidth") not in q:
-            continue
-        b, p = q[m, "bandwidth"], q[m, "fp64_peak"]
-        line(ax, [[xs[0], p / b, xs[-1]], [b * xs[0], p, p]], m, band=False, markevery=[1],
-             markersize=8)
+LEVELS = {"L1": "#0b3d78", "L2": "#257de0", "L3": "#6fb0f2", "DRAM": "#a9a9a9"}  # near to far
+SHAPES = {"sum": "s", "dot": "^", "axpy": "v", "gemv": "D", "stencil": "P", "fft": "<", "gemm": "o"}
+
+
+def intensity_axes(ax, lo, hi):
     ax.set_xscale("log", base=2), ax.set_yscale("log", base=2)
-    log_axis(ax.xaxis, [2.0**i for i in range(-4, 7, 2)], plain)
-    log_axis(ax.yaxis, [2.0**i for i in range(0, 8)], plain)
-    ax.set_xlabel("operational intensity, flop per byte"), ax.set_ylabel("attainable fp64 GFLOP/s")
+    ax.set_xlim(2.0**-4, 2.0**5), ax.set_ylim(lo, hi)
+    log_axis(ax.xaxis, [2.0**i for i in range(-4, 6)], lambda v, _: plain(v) if v >= 1 else f"1/{1 / v:g}")
+    log_axis(ax.yaxis, [2.0**i for i in range(-2, 8) if lo <= 2.0**i <= hi], lambda v, _: plain(v))
+
+
+def roof_panel(ax, d, lo, hi):
+    """One core: a sloped line per memory level, the calculated peak, and measured operators."""
+    peak = next(float(r["median"]) for r in d if r["kind"] == "peak")
+    ax.axhline(peak, color=INK, linewidth=1.3)
+    ax.text(2.0**-3.9, peak * 1.04, f"calculated peak {peak:.3g}", va="bottom", fontsize=9)
+    for level, c in LEVELS.items():
+        here = [r for r in d if r["level"] == level]
+        if not here:
+            continue
+        b = next(float(r["median"]) for r in here if r["kind"] == "bandwidth")
+        ax.plot([2.0**-4, peak / b], [b * 2.0**-4, peak], color=c, linewidth=1.3,
+                label=f"{level}, {b:.3g} GB/s")
+        s = [[float(r[k]) for r in here if r["op"] == "fma"] for k in ("flop_per_byte", "median")]
+        ax.plot(*s, color=c, ls=":", marker=".", linewidth=1.3, markersize=6)
+        for op, mark in SHAPES.items():
+            s = [[float(r[k]) for r in here if r["op"] == op] for k in ("flop_per_byte", "median")]
+            ax.plot(*s, color=c, ls="", marker=mark, markersize=7, markeredgecolor="white",
+                    markeredgewidth=0.7)
+    intensity_axes(ax, lo, hi)
+    ax.set_xlabel("operational intensity, flop per byte")
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
+
+
+def roofline():
+    d = rows("roofline-sweep")
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for m in COLOR:
+        here = [r for r in d if r["machine"] == m]
+        peak = next(float(r["median"]) for r in here if r["kind"] == "peak")
+        b = next(float(r["median"]) for r in here if r["kind"] == "bandwidth" and r["level"] == "DRAM")
+        ax.plot([2.0**-4, peak / b, 2.0**5], [b * 2.0**-4, peak, peak], color=COLOR[m], linewidth=1,
+                alpha=0.55)
+        pts = [[float(r[k]) for r in here if r["level"] == "DRAM" and r["op"] in ("sum", "fma")]
+               for k in ("flop_per_byte", "median")]
+        line(ax, pts, m, band=False)
+    intensity_axes(ax, 0.25, 128)
+    ax.set_xlabel("operational intensity, flop per byte"), ax.set_ylabel("fp64 GFLOP/s, one core")
     ax.legend(frameon=False, loc="lower right")
     save(fig, "roofline")
+
+    machines = {"i7-12700k": ["i7-12700K P-core", "i7-12700K E-core"], "ryzen-7": ["Ryzen 7 8845HS"],
+                "ryzen-9": ["Ryzen 9 8945HS"], "jetson": ["Jetson Orin Nano"],
+                "ventuno-q": ["VENTUNO Q Cortex-A78C", "VENTUNO Q Cortex-A55"],
+                "mac-mini": ["Mac mini M2 P-core"]}
+    for name, cores in machines.items():
+        here = [r for r in d if r["machine"] in cores]
+        rate = [float(r["median"]) for r in here if r["kind"] != "bandwidth"]
+        lo, hi = 2.0 ** math.floor(math.log2(min(rate))), 2.0 ** math.ceil(math.log2(max(rate) * 1.1))
+        fig, axes = plt.subplots(1, len(cores), figsize=(7.6 if len(cores) == 1 else 11.5, 4.8),
+                                 squeeze=False)
+        for ax, core in zip(axes[0], cores):
+            roof_panel(ax, [r for r in here if r["machine"] == core], lo, hi)
+            ax.set_title(core, fontsize=10, loc="left", color=INK)
+        axes[0][0].set_ylabel("fp64 GFLOP/s, one core")
+        keys = [Line2D([], [], color=MUTED, ls="", marker=v, label=k) for k, v in SHAPES.items()]
+        keys.insert(0, Line2D([], [], color=MUTED, ls=":", marker=".", label="synthetic FMA kernel"))
+        fig.legend(handles=keys, frameon=False, loc="upper center", ncol=8, fontsize=9,
+                   columnspacing=1.0, handletextpad=0.3, bbox_to_anchor=(0.5, 1.02))
+        save(fig, f"roofline-{name}")
 
 
 def blocking():

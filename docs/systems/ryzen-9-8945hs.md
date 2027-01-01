@@ -101,18 +101,21 @@ slowly than one (26.4 GB/s against 32.7). The cause of the slower writes is not 
 These figures are from January 1, 2027. Older results from this program are lower, because its loops
 were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.md).
 
-## Roofline, one pinned core
+## Roofline, one core
 
-```
-clock       : 5.110 GHz (perf_event) -- MEASURED sustained clock
-fma units   : 1 (MEASURED: 1.000 FMA/cycle)
-bandwidth   : 33.55 GB/s (MEASURED)
+| core | clock | FMA/cycle | fp64 peak | fp32 peak | bandwidth | fp64 ridge point |
+|---|---:|---:|---:|---:|---:|---:|
+| Zen 4 | 5.14 GHz | 1.00 | 82.2 GFLOP/s | 164 GFLOP/s | 40.4 GB/s | 2.04 FLOP/byte |
 
-type         peak GOP/s    ridge (op/byte)
-fp64               81.8               2.44
-fp32              163.5               4.87
-int32             163.5               4.87
-```
+The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
+128 MiB. Medians of three runs on January 1, 2027.
+
+![Roofline of a Ryzen 9 core with measured operators](../img/studies/roofline-ryzen-9.svg)
+
+Each line is a memory level, and each marker a measured operator with its data in that level. With its
+data in main memory, a matrix product in blocks of 24 reaches 29.5 GFLOP/s, and the best block size 69.4,
+84% of the peak. Some points lie above the peak, because this core can add beside its FMAs. [The study](../studies/machine-balance.md) explains the
+operators and compares the machines.
 
 ## Storage, native Windows
 

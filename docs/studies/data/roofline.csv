@@ -1,46 +1,46 @@
 machine,quantity,unit,median,min,max,runs
-i7-12700K P-core,clock,GHz,4.609,4.601,4.631,3
+i7-12700K P-core,clock,GHz,4.958,4.948,4.964,3
 i7-12700K P-core,fma_per_cycle,1/cycle,2,2,2,3
-i7-12700K P-core,bandwidth,GB/s,23.24,22.68,23.31,3
-i7-12700K P-core,fp64_peak,GFLOP/s,73.8,73.6,74.1,3
-i7-12700K P-core,fp64_ridge,flop/byte,3.19,3.16,3.25,3
-i7-12700K E-core,clock,GHz,3.549,3.516,3.563,3
+i7-12700K P-core,bandwidth,GB/s,32.608,32.054,32.687,3
+i7-12700K P-core,fp64_peak,GFLOP/s,79.325,79.171,79.416,3
+i7-12700K P-core,fp64_ridge,flop/byte,2.4327,2.4221,2.4776,3
+i7-12700K E-core,clock,GHz,3.753,3.746,3.766,3
 i7-12700K E-core,fma_per_cycle,1/cycle,1,1,1,3
-i7-12700K E-core,bandwidth,GB/s,16.52,16.5,16.56,3
-i7-12700K E-core,fp64_peak,GFLOP/s,28.4,28.1,28.5,3
-i7-12700K E-core,fp64_ridge,flop/byte,1.72,1.7,1.73,3
-Ryzen 7 8845HS,clock,GHz,4.993,4.865,5.023,3
+i7-12700K E-core,bandwidth,GB/s,19.415,19.405,19.438,3
+i7-12700K E-core,fp64_peak,GFLOP/s,30.026,29.965,30.13,3
+i7-12700K E-core,fp64_ridge,flop/byte,1.5465,1.5415,1.5527,3
+Ryzen 7 8845HS,clock,GHz,4.881,4.874,4.882,3
 Ryzen 7 8845HS,fma_per_cycle,1/cycle,1,1,1,3
-Ryzen 7 8845HS,bandwidth,GB/s,35.18,34.26,37.16,3
-Ryzen 7 8845HS,fp64_peak,GFLOP/s,79.9,77.8,80.4,3
-Ryzen 7 8845HS,fp64_ridge,flop/byte,2.27,2.09,2.35,3
-Ryzen 9 8945HS,clock,GHz,5.138,5.137,5.142,3
+Ryzen 7 8845HS,bandwidth,GB/s,38.867,38.625,40.179,3
+Ryzen 7 8845HS,fp64_peak,GFLOP/s,78.089,77.988,78.109,3
+Ryzen 7 8845HS,fp64_ridge,flop/byte,2.0096,1.941,2.0217,3
+Ryzen 9 8945HS,clock,GHz,5.136,5.124,5.142,3
 Ryzen 9 8945HS,fma_per_cycle,1/cycle,1,1,1,3
-Ryzen 9 8945HS,bandwidth,GB/s,38.9,35.96,39.1,3
-Ryzen 9 8945HS,fp64_peak,GFLOP/s,82.2,82.2,82.3,3
-Ryzen 9 8945HS,fp64_ridge,flop/byte,2.11,2.1,2.29,3
-Jetson Orin Nano,clock,GHz,1.315,1.309,1.316,3
+Ryzen 9 8945HS,bandwidth,GB/s,40.384,39.348,41.462,3
+Ryzen 9 8945HS,fp64_peak,GFLOP/s,82.18,81.982,82.271,3
+Ryzen 9 8945HS,fp64_ridge,flop/byte,2.0372,1.9821,2.0835,3
+Jetson Orin Nano,clock,GHz,1.324,1.319,1.336,3
 Jetson Orin Nano,fma_per_cycle,1/cycle,2,2,2,3
-Jetson Orin Nano,bandwidth,GB/s,8.84,8.84,8.84,3
-Jetson Orin Nano,fp64_peak,GFLOP/s,10.5,10.5,10.5,3
-Jetson Orin Nano,fp64_ridge,flop/byte,1.19,1.19,1.19,3
+Jetson Orin Nano,bandwidth,GB/s,8.9392,8.9152,8.9536,3
+Jetson Orin Nano,fp64_peak,GFLOP/s,10.593,10.549,10.688,3
+Jetson Orin Nano,fp64_ridge,flop/byte,1.185,1.1833,1.1937,3
 VENTUNO Q Cortex-A78C,clock,GHz,2.3457,2.3455,2.3458,3
 VENTUNO Q Cortex-A78C,fma_per_cycle,1/cycle,2,2,2.001,3
-VENTUNO Q Cortex-A78C,bandwidth,GB/s,21.61,20.74,21.7,3
-VENTUNO Q Cortex-A78C,fp64_peak,GFLOP/s,18.765,18.764,18.767,3
-VENTUNO Q Cortex-A78C,fp64_ridge,flop/byte,0.8683,0.86476,0.90486,3
+VENTUNO Q Cortex-A78C,bandwidth,GB/s,21.623,21.082,22.054,3
+VENTUNO Q Cortex-A78C,fp64_peak,GFLOP/s,18.766,18.766,18.766,3
+VENTUNO Q Cortex-A78C,fp64_ridge,flop/byte,0.86786,0.85093,0.89016,3
 VENTUNO Q Cortex-A55,clock,GHz,1.9289,1.9283,1.929,3
 VENTUNO Q Cortex-A55,fma_per_cycle,1/cycle,0.985,0.984,0.985,3
-VENTUNO Q Cortex-A55,bandwidth,GB/s,5.05,5.04,5.09,3
-VENTUNO Q Cortex-A55,fp64_peak,GFLOP/s,7.7158,7.7132,7.7162,3
-VENTUNO Q Cortex-A55,fp64_ridge,flop/byte,1.528,1.5159,1.5304,3
+VENTUNO Q Cortex-A55,bandwidth,GB/s,4.9846,4.9582,5.0024,3
+VENTUNO Q Cortex-A55,fp64_peak,GFLOP/s,7.7156,7.7156,7.7156,3
+VENTUNO Q Cortex-A55,fp64_ridge,flop/byte,1.5479,1.5424,1.5561,3
 Mac mini M2 P-core,clock,GHz,3.4992,3.499,3.5017,3
 Mac mini M2 P-core,fma_per_cycle,1/cycle,3.998,3.995,3.999,3
-Mac mini M2 P-core,bandwidth,GB/s,36.66,19.85,36.67,3
-Mac mini M2 P-core,fp64_peak,GFLOP/s,55.987,55.984,56.026,3
-Mac mini M2 P-core,fp64_ridge,flop/byte,1.5279,1.5271,2.8205,3
+Mac mini M2 P-core,bandwidth,GB/s,65.356,65.134,65.442,3
+Mac mini M2 P-core,fp64_peak,GFLOP/s,55.987,55.987,55.987,3
+Mac mini M2 P-core,fp64_ridge,flop/byte,0.85665,0.85553,0.85956,3
 Mac mini M2 E-core,clock,GHz,0.90905,0.9088,0.90935,3
 Mac mini M2 E-core,fma_per_cycle,1/cycle,2.003,2.002,2.004,3
-Mac mini M2 E-core,bandwidth,GB/s,9.67,9.63,15.43,3
-Mac mini M2 E-core,fp64_peak,GFLOP/s,7.2724,7.2704,7.2748,3
-Mac mini M2 E-core,fp64_ridge,flop/byte,0.75185,0.47147,0.75518,3
+Mac mini M2 E-core,bandwidth,GB/s,13.872,13.851,13.888,3
+Mac mini M2 E-core,fp64_peak,GFLOP/s,7.2724,7.2724,7.2724,3
+Mac mini M2 E-core,fp64_ridge,flop/byte,0.52425,0.52365,0.52504,3
