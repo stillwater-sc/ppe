@@ -115,7 +115,9 @@ Plain text means `grep` works on it, and two runs can be compared with FlameGrap
 |---|---|---|
 | Which code used the time? | `--profile-folded` | speedscope, `flamegraph.pl` |
 | What ran when, on which thread? | `--trace` | Perfetto, speedscope |
-| How busy were the traced threads? | `--schedule` | Any browser |
+| How much time did traced threads spend inside marked spans? | `--schedule` | Any browser |
+
+In a schedule, work outside a span looks the same as idle time.
 
 ## Profile your own code
 
