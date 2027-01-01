@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compute engine, memory hierarchy, bandwidth per level, machine balance, cache blocking,
   storage and network. They replace the single Studies page, which is now an introduction
   and index. Measured on an i7-12700K, a Ryzen 7 8845HS, a Ryzen 9 8945HS and a Jetson
-  Orin Nano. The data and the script that draws the figures are in the same directory.
+  Orin Nano, and since January 1, 2027 on a Qualcomm IQ-8275 (Arduino VENTUNO Q) and an
+  Apple M2 (Mac mini). The data and the script that draws the figures are in the same
+  directory.
+- `docs/studies/arm_fma.cpp` measures the clock and the FMA rate of an AArch64 core without
+  hardware counters. It confirms the 2 FMA per cycle that the studies assumed for the Jetson.
 - A documentation page for every tool (`docs/tools/`): where it came from, why it
   exists, what it reports, how to run it, and output from a real run. Includes
   [Profiling with speedscope](docs/tools/profiling.md) for `--profile` and

@@ -56,6 +56,8 @@ last column of the results is our reading of the table above.
 | Ryzen 7, Ryzen 9 | AMD Radeon 780M | DXGI, on Windows only | yes |
 | Jetson | CPU: 6 identical cores | sysfs | yes |
 | Jetson | NVIDIA Orin GPU, 8 streaming multiprocessors | CUDA driver | yes |
+| VENTUNO Q | CPU: 4 Cortex-A78C, 4 Cortex-A55 cores | sysfs, and a table for the cache sizes | yes |
+| Mac mini | CPU: 4 performance cores, 4 efficiency cores | sysctl | yes |
 | Simulated edge system | KPU: one 8x8 systolic array, fp16 | kpu-sim configuration | no |
 
 The CPUs are organized differently:
@@ -66,20 +68,31 @@ The CPUs are organized differently:
 | i7, efficiency core | 32 KiB | 2 MiB, shared by 4 cores | the same 25 MiB |
 | Ryzen 7 and 9 | 32 KiB | 1 MiB, private | 16 MiB, shared by 8 cores |
 | Jetson | 64 KiB | 256 KiB, private | 2 MiB per cluster: one of 4 cores, one of 2 |
+| VENTUNO Q, Cortex-A78C | 32 KiB | 256 KiB, private | 2 MiB, shared by the 4 |
+| VENTUNO Q, Cortex-A55 | 32 KiB | 64 KiB, private | 512 KiB, shared by the 4 |
+| Mac mini, performance core | 128 KiB | 16 MiB, shared by the 4 | none reported |
+| Mac mini, efficiency core | 64 KiB | 4 MiB, shared by the 4 | none reported |
 
-Two engines were missed:
+The VENTUNO Q's Linux reports which cores share a cache, but no sizes. They come from a table in
+the tool: L2 and L3 from Qualcomm's documentation, and L1 from a latency measurement
+([details](../tools/topology.md)).
+
+Several engines were missed:
 
 - **The Ryzens' NPU.** Windows lists one on both machines. The tool does not look for NPUs.
 - **The Ryzens' GPU under WSL2.** Linux there does not list it, and the tool reports "none
   detected" together with the places it searched.
+- **The VENTUNO Q's GPU and NPU,** an Adreno 623 and a Hexagon. Linux lists a graphics device,
+  but the tool does not recognize it.
+- **The Mac mini's GPU and NPU.** The tool does not look for GPUs on macOS, and says so.
 
 ## Conclusions
 
-1. All four machines have a stored-program CPU with three cache levels, so studies 2 to 5
-   apply to each of them.
-2. The i7 has to be treated as two machines. Its two kinds of core differ in L1, L2 and,
-   as study 4 shows, arithmetic width. A result that does not name the core type describes
-   neither.
+1. All six machines have a stored-program CPU with caches, so studies 2 to 5 apply to each of
+   them. Five report three cache levels, and the Mac mini two.
+2. The i7, the VENTUNO Q and the Mac mini each have to be treated as two machines. Their two kinds
+   of core differ in their caches and, as study 4 shows, in arithmetic rate. A result that does
+   not name the core type describes neither.
 3. An empty list is not evidence that an engine is absent. The same Radeon 780M is found
    from Windows and missed from WSL2.
 
