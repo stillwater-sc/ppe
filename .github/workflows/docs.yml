@@ -13,8 +13,11 @@ permissions:
   pages: write
   id-token: write
 
+# One queue per branch, tag or pull request. A newer commit replaces the build of
+# an older one on the same ref, and never the build of another pull request or a
+# deployment from main.
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
