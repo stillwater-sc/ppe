@@ -132,6 +132,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Statements that were not true (#60):
+  - `app_layer_bandwidth` and `app_roofline` warned on every AVX2 machine with FMA that the
+    binary could not reach the machine's speed. They compare vector widths and FMA support
+    now, and not names.
+  - `app_roofline` says for the clock and the FMA units whether each was measured, claimed,
+    assumed or given. A clock from `--ghz` was printed as measured.
+  - The help of `tool_topology` no longer calls it a placeholder.
+  - "Edit page" on the docs site opens the page's source, not a 404.
 - `app_layer_bandwidth` measures the memory and not its own loops (#62). Reads and writes
   use explicit vectors, so L1 on an i7-12700K reads at 313 GB/s where the program used to
   show 79 to 162. Samples are longer, because two Ryzens need 8 ms to reach full memory speed.

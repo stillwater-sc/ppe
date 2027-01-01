@@ -67,8 +67,3 @@ matrix multiply reuses its data enough to pass the ridge, and there vector code 
   change. The ridge moves up when compute grows faster, as it does when one core already
   uses most of the memory bandwidth.
 - **The peak is calculated, not reached.** If a kernel measures above it, the model is wrong.
-- **Parts of the text are older than the measurements.** `--help` and the closing note
-  still call the clock claimed and the FMA units assumed. The `clock` and `fma units`
-  lines say what happened in your run.
-- **The same false instruction-set warning** as
-  [`app_layer_bandwidth`](layer-bandwidth.md) appears on AVX2 machines with FMA.

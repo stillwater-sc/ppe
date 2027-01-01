@@ -370,7 +370,7 @@ ISA baseline is unknown is not comparable to any other measurement.
 
 ## The ISA baseline and why it is recorded everywhere
 
-Every placeholder prints its compiler and ISA baseline before its numbers. This
+Every program prints its compiler and ISA baseline before its numbers. This
 is not decoration. The single most common way a performance comparison goes
 wrong is comparing two builds that differ in code generation rather than in the
 thing under study — and the difference is invisible in the output unless

@@ -1,9 +1,8 @@
 // topology -- report the performance-relevant attributes of this machine.
 //
-// PLACEHOLDER. Reports only what ppe/platform.hpp can portably discover today;
-// the per-platform CPU/GPU/KPU backends described there are the real work. It
-// exists now so the build, the presets and the CI lanes have a tool-shaped
-// target to compile and smoke-test.
+// The plain summary describes the cores this process may run on. --ascii, --html
+// and --topo-json describe the whole machine, cluster by cluster, and --devices
+// adds GPUs and KPUs. The detection itself is in include/ppe/detect/.
 //
 // The text output is for humans; --json is the machine-readable form other PPE
 // stages consume. Both are interfaces once anything depends on them.
@@ -46,9 +45,10 @@ void print_help() {
         "      --kpu-config PATH  a kpu-sim system configuration to read\n"
         "      --dram-mib N working set for the measured DRAM rows (default 64)\n"
         "\n"
-        "PLACEHOLDER: only portable attributes are reported. Cache sizes, NUMA\n"
-        "topology, and GPU/KPU devices need the per-platform backends described\n"
-        "in include/ppe/platform.hpp.\n",
+        "Without options it describes the cores this process may run on. The\n"
+        "--ascii, --html and --topo-json reports describe the whole machine.\n"
+        "Attributes are what the system claims, except where the output says\n"
+        "measured. \"not detected\" means just that, never zero.\n",
         ppe::version_string);
 }
 

@@ -1,22 +1,16 @@
-// platform.hpp -- platform attribute detection (PLACEHOLDER).
+// platform.hpp -- the schema of platform attributes.
 //
-// This is the seed of the repository's central contract: the machine model that
-// blocking studies parameterize against, that traces are annotated with, and
-// that visualizations label their axes from. It currently reports only what is
-// portably available from the standard library and the compiler's predefined
-// macros -- enough to exercise the build, not enough to engineer against.
+// This is the repository's central contract: the machine model that blocking
+// studies parameterize against, that traces are annotated with, and that
+// visualizations label their axes from. This header has the types and what the
+// standard library and the compiler's macros provide. The backends that fill
+// them in are in ppe/detect/:
 //
-// The real implementation is expected to grow per-platform backends behind this
-// same interface:
+//   cpu.hpp, topology.hpp   caches, cores, NUMA: sysfs, sysctl, Win32, CPUID
+//   isa.hpp, clock.hpp      vector width, and the clock the system claims
+//   accelerator.hpp         GPUs and KPUs
 //
-//   CPU  : CPUID / sysfs (/sys/devices/system/cpu) / sysctl / GetLogicalProcessorInformationEx,
-//          hwloc for topology and NUMA, cache line/size/sharing per level
-//   GPU  : CUDA / HIP / Level Zero / Metal runtime queries -- SM or CU counts,
-//          on-chip memory, clocks
-//   KPU  : the kpu-sim / kpu-hw interfaces -- PE fabric geometry, scratchpad and
-//          L1/L2/L3 tile capacities
-//
-// A device that is absent is a normal outcome, not an error: `detect()` reports
+// A device that is absent is a normal outcome, not an error: detection reports
 // what it found and leaves the rest unset.
 #pragma once
 
@@ -39,9 +33,8 @@ inline const char* to_string(device_kind k) {
 
 // A single device's performance-relevant attributes.
 //
-// Zero means "not detected" rather than "zero" -- the placeholder backend fills
-// in almost nothing, and a study must be able to tell an absent value from a
-// measured one.
+// Zero means "not detected" rather than "zero": a study must be able to tell an
+// absent value from a real one.
 struct device_attributes {
     device_kind kind = device_kind::cpu;
     std::string name = "unknown";

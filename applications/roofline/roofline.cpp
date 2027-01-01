@@ -11,17 +11,18 @@
 // The two halves of this have very different provenance, and the report says so
 // on every line:
 //
-//   compute peak   MODELLED. Derived vector width and FMA-vs-no-FMA, times an
-//                  FMA-unit count that no instruction reports, times an
-//                  OS-CLAIMED clock. See ppe/peak.hpp and ppe/detect/clock.hpp.
+//   compute peak   MODELLED. Detected vector width and FMA support, times the
+//                  FMA units per core, times the clock. The last two are
+//                  MEASURED with cycle counters where the system allows it.
+//                  Otherwise the count is assumed to be 2 and the clock is the
+//                  OS's claim. See ppe/probe/fma.hpp and ppe/detect/clock.hpp.
 //   bandwidth      MEASURED, here, now, by the same streaming probe that
 //                  applications/memory_hierarchy uses, at a working set past the
 //                  last-level cache.
 //
 // A ridge point built from a modelled numerator and a measured denominator is
-// only as good as the model, and the model's weakest input is the FMA-unit
-// count. Override it with --fma-units when you know the part; the value used is
-// printed either way.
+// only as good as the model. --fma-units and --ghz replace its inputs where they
+// could not be measured; the values used, and where they came from, are printed.
 
 #include <ppe/cli.hpp>
 #include <ppe/detect/clock.hpp>
@@ -58,14 +59,15 @@ void print_help() {
         "\n"
         "Options:\n"
         "  -h, --help          show this help and exit\n"
-        "      --fma-units N   vector/FMA issue units per core (default 2)\n"
-        "      --ghz X         override the OS-claimed core clock\n"
+        "      --fma-units N   FMA units per core (default: measured, or 2)\n"
+        "      --ghz X         core clock (default: measured, or the OS's claim)\n"
         "      --mib N         working set for the bandwidth probe (default 128)\n"
         "      --json          emit the provenance record as JSON and exit\n"
         "\n"
         "The compute ceiling is a MODEL and the bandwidth is a MEASUREMENT. Pin\n"
-        "the process before believing the bandwidth, and check the FMA-unit count\n"
-        "against the part before believing the ceiling.\n",
+        "the process before believing the bandwidth. The output says whether the\n"
+        "clock and the FMA units were measured: if not, check them against the\n"
+        "part before believing the ceiling.\n",
         ppe::version_string);
 }
 
@@ -151,7 +153,8 @@ int main(int argc, char** argv) {
     const unsigned fma_units =
         fma_override > 0 ? static_cast<unsigned>(fma_override)
                          : (fma.ok ? static_cast<unsigned>(fma.rounded) : 2u);
-    const double ghz = parse_double(argc, argv, "--ghz", clk.ghz);
+    const double ghz_override = parse_double(argc, argv, "--ghz", 0.0);
+    const double ghz = ghz_override > 0.0 ? ghz_override : clk.ghz;
     const std::size_t bytes =
         static_cast<std::size_t>(parse_int(argc, argv, "--mib", 128)) * kMiB;
 
@@ -164,10 +167,10 @@ int main(int argc, char** argv) {
     std::printf("machine ISA : %s (%u-bit vectors%s)\n", isa.name.c_str(),
                 isa.vector_bits, isa.fma || isa.neon ? ", FMA" : ", no FMA");
     std::printf("build ISA   : %s\n", ppe::build_isa());
-    if (isa.vector_bits > 0 && std::string_view(ppe::build_isa()) != isa.name) {
+    if (ppe::build_below_peak(isa, ppe::build_isa_target())) {
         std::printf(
-            "              ^ build and machine differ: this binary cannot reach the\n"
-            "                machine ceiling below. Rebuild with the release preset\n"
+            "              ^ this binary uses narrower vectors or no FMA, and cannot\n"
+            "                reach the machine ceiling below. Rebuild with the release preset\n"
             "                (PPE_NATIVE_ARCH=ON) to close the gap.\n");
     }
 
@@ -180,7 +183,9 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    if (clk.measured) {
+    if (ghz_override > 0.0) {
+        std::printf("clock       : %.3f GHz (given on the command line)\n", ghz);
+    } else if (clk.measured) {
         std::printf("clock       : %.3f GHz (perf_event) -- MEASURED sustained clock\n",
                     ghz);
     } else {
@@ -231,11 +236,12 @@ int main(int argc, char** argv) {
         "\nRidge point = modelled peak / measured bandwidth. A kernel below its\n"
         "type's ridge is memory bound: more FLOPs per byte moved will help it, and\n"
         "a faster core will not. Above it, the reverse.\n"
-        "\nThe compute column is a MODEL whose weakest input is the FMA-unit count\n"
-        "(%u here) and whose clock is claimed rather than sustained. The bandwidth\n"
-        "column is measured. Treat a measured rate above 100%% of a modelled peak\n"
-        "as evidence the model is wrong, not as a superhuman kernel.\n",
-        fma_units);
+        "\nThe compute column is a MODEL: vector width x FMA units (%u, %s)\n"
+        "x clock (%s). The bandwidth is measured. Treat a measured rate\n"
+        "above 100%% of a modelled peak as evidence the model is wrong, not as a\n"
+        "superhuman kernel.\n",
+        fma_units, fma_override > 0 ? "given" : (fma.ok ? "measured" : "assumed"),
+        ghz_override > 0.0 ? "given" : (clk.measured ? "measured" : "claimed"));
 
     return 0;
 }

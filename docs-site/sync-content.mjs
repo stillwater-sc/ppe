@@ -14,7 +14,7 @@
  * .gitignore or overwritten by this script.
  *
  * Content categories:
- *   1. SITE pages  (docs/site/*.mdx) -- copied verbatim (already have frontmatter)
+ *   1. SITE pages  (docs/site/*.mdx) -- copied; only editUrl is added to their frontmatter
  *   2. SYNCED docs (docs/**\/*.md)   -- H1 extracted as title, frontmatter added,
  *                                       image paths & links rewritten
  *   3. ROOT files  (CHANGELOG.md, etc.) -- same transform as synced docs
@@ -30,8 +30,12 @@ const DOCS = join(REPO, 'docs');
 const OUT  = join(import.meta.dirname, 'src', 'content', 'docs');
 const BASE = '/ppe';  // Astro base path
 
+// "Edit page" must open the source, not the generated copy, so every page gets
+// its own editUrl. Starlight would otherwise append the generated file's path.
+const EDIT = 'https://github.com/stillwater-sc/ppe/edit/main';
+
 // -- Site pages (MDX with Starlight components) --------------------
-// These are copied verbatim -- they already contain frontmatter.
+// These already contain frontmatter; only editUrl is added.
 const SITE_FILES = {
   'site/index.mdx': 'index.mdx',
 };
@@ -156,7 +160,8 @@ function addFrontmatter(content, srcRelative) {
   body = rewriteImagePaths(body);
   body = rewriteLinks(body, srcRelative);
   const safeTitle = title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  return `---\ntitle: "${safeTitle}"\n---\n\n${body}`;
+  const editUrl = `${EDIT}/${posix.normalize(posix.join('docs', srcRelative))}`;
+  return `---\ntitle: "${safeTitle}"\neditUrl: ${editUrl}\n---\n\n${body}`;
 }
 
 // -- File operations -----------------------------------------------
@@ -176,13 +181,14 @@ function syncMarkdown(srcPath, srcRelative, destRelative) {
   writeOut(destRelative, addFrontmatter(content, srcRelative));
 }
 
-function copySitePage(srcPath, destRelative) {
+function copySitePage(srcPath, srcRelative, destRelative) {
   if (!existsSync(srcPath)) {
     console.warn(`  SKIP (not found): ${srcPath}`);
     return;
   }
   const content = readFileSync(srcPath, 'utf-8');
-  writeOut(destRelative, content);
+  if (!content.startsWith('---\n')) throw new Error(`${srcRelative}: no frontmatter`);
+  writeOut(destRelative, content.replace('---\n', `---\neditUrl: ${EDIT}/docs/${srcRelative}\n`));
 }
 
 // -- Main ----------------------------------------------------------
@@ -203,7 +209,7 @@ console.log('Syncing docs/ -> docs-site/src/content/docs/ ...');
 
 // 1. Copy site pages (MDX with components, already have frontmatter)
 for (const [src, dest] of Object.entries(SITE_FILES)) {
-  copySitePage(join(DOCS, src), dest);
+  copySitePage(join(DOCS, src), src, dest);
   console.log(`  site: ${src} -> ${dest}`);
 }
 

@@ -20,7 +20,7 @@
 // THE BUILD ISA IS A CEILING. L1d read bandwidth is set by load units times
 // vector width. A binary compiled for SSE2 issues 16-byte loads and cannot
 // reach an AVX2 machine's L1 bandwidth no matter how the loop is written. Both
-// ISAs are reported, and a mismatch is called out.
+// ISAs are reported, and a narrower build is called out.
 //
 // PRIVATE VERSUS SHARED. L1d and usually L2 are private, so aggregate bandwidth
 // scales with cores; L3 and DRAM are shared, so it saturates. The two numbers
@@ -342,7 +342,7 @@ int main(int argc, char** argv) {
     std::fputs(ppe::to_text(prov).c_str(), stdout);
     std::printf("machine ISA : %s (%u-bit vectors)\n", isa.name.c_str(), isa.vector_bits);
     std::printf("build ISA   : %s\n", ppe::build_isa());
-    if (isa.vector_bits > 0 && std::string_view(ppe::build_isa()) != isa.name) {
+    if (ppe::build_vectors_narrower(isa, ppe::build_isa_target())) {
         std::printf(
             "              ^ THIS BINARY CANNOT REACH THE MACHINE'S L1 BANDWIDTH.\n"
             "                Cache bandwidth is load units x vector width; a narrower\n"
