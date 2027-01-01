@@ -68,7 +68,9 @@ memory and not the disk, and the report says so.
 
 ## Limits
 
-- **It writes a file** of `--mib` MiB, and deletes it at the end unless you pass `--keep`.
+- **It writes `ppe_storage_probe.bin`** of `--mib` MiB in `--dir`, and deletes it at the end
+  unless you pass `--keep`. **A file of that name already there is overwritten**, even with
+  `--keep`.
 - **On Windows the queue depth does not scale**, because requests on the shared file
   handle wait for each other ([#51](https://github.com/stillwater-sc/ppe/issues/51)). Use
   only the block-size table there.

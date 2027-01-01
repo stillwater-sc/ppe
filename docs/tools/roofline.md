@@ -25,7 +25,7 @@ ceiling for other reasons, such as dependencies between operations or scalar cod
 | Value | Source |
 |---|---|
 | Vector width, FMA support | Detected |
-| Clock, FMA units | Measured with cycle counters on Linux. Otherwise the claimed clock and 2 units |
+| Clock, FMA units | Measured with cycle counters on Linux. Otherwise the claimed clock and 2 units. If the system claims no clock either, as on Apple silicon, the program stops and asks for `--ghz` |
 | Bandwidth | Measured, one thread, 128 MiB |
 | Peak and ridge | Calculated from the above |
 

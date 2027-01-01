@@ -26,7 +26,8 @@ Setting that equal to a cache of `S` bytes gives the largest tile that fits:
 b = sqrt(S / 24)
 ```
 
-The sweep includes that size for each cache, plus powers of two around them. `verified`
+The sweep includes that size for each cache, plus powers of two from 8 up. Sizes larger
+than `--size` are left out: with `--size 64`, no tile for L2 or L3 is tried. `verified`
 means the result was checked for correctness.
 
 ## How to use it

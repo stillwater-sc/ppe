@@ -72,6 +72,8 @@ taskset -c 0,2,4,6,8,10,12,14 app_layer_bandwidth --threads 8 --no-storage --csv
 
 ## Limits
 
+- **The storage row writes `ppe_layer_bandwidth.bin`** in the temporary directory and
+  deletes it afterwards. A file of that name already there is overwritten.
 - **`B/cycle` uses the clock the system claims.** The Ryzen 7 above ran near 4.5 GHz while
   the claim was 3.793 GHz, so its true bytes per cycle are lower than shown.
 - **The L1 copy row can beat the read row.** The C library's `memcpy` chooses its own

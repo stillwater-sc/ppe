@@ -30,8 +30,8 @@ pipeline: the others detect the machine with the same code.
 | `--html PATH` | The same as a self-contained web page |
 | `--topo-json` | The same as JSON |
 | `--measure` | Adds measured latency and bandwidth per cluster to `--ascii` and `--html` |
-| `--devices` | Adds GPUs and KPUs |
-| `--kpu-config PATH` | A `kpu-sim` system configuration to read the KPU from |
+| `--devices` | Adds GPUs and KPUs to `--ascii`. It does nothing without `--ascii` |
+| `--kpu-config PATH` | With `--ascii --devices`: a `kpu-sim` system configuration to read the KPU from |
 | `--dram-mib N` | Working set for the measured DRAM rows, 64 MiB by default |
 | `--profile-json PATH` | Measures each kind of core and writes a machine profile |
 | `--json`, `--csv-header` | The text summary's attributes as JSON, or its provenance as CSV comments |
@@ -64,6 +64,20 @@ AMD Ryzen 7 8845HS w/ Radeon 780M Graphics
 ```
 
 `--html` draws the same thing as a page: [see one](../img/tools/topology.html).
+
+### List the GPUs and KPUs
+
+```
+$ tool_topology --ascii --devices
+...
+Accelerators:
+
++-- [GPU] Intel GPU [8086:4680]  (via i915)
+|      clock 1500 MHz
+|      note: GT clock 300-1500 MHz; execution-unit count is not published by this driver (needs Level Zero)
+```
+
+(From an i7-12700K on native Linux.)
 
 ### Give the machine to another program
 

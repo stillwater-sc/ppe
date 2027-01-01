@@ -115,7 +115,7 @@ Plain text means `grep` works on it, and two runs can be compared with FlameGrap
 |---|---|---|
 | Which code used the time? | `--profile-folded` | speedscope, `flamegraph.pl` |
 | What ran when, on which thread? | `--trace` | Perfetto, speedscope |
-| How much of the machine was idle? | `--schedule` | Any browser |
+| How busy were the traced threads? | `--schedule` | Any browser |
 
 ## Profile your own code
 
@@ -130,24 +130,34 @@ Then, around the work:
 
 ```cpp
 #include <ppe/probe/sampler.hpp>
+#include <cstdio>
 #include <fstream>
 
 ppe::probe::sampler prof(2000);          // samples per second
 if (prof.ok()) prof.start();
-do_the_work();
+for (int i = 0; i < pieces; ++i) {
+    do_the_work(i);
+    prof.drain();                        // empty the buffer before it fills
+}
 if (prof.ok()) {
     prof.stop();
     const ppe::probe::profile_result p = prof.collect();
+    if (p.samples_lost > 0 || p.loss_unknown) {
+        std::fprintf(stderr, "warning: the profile is incomplete\n");
+    }
     std::ofstream("my.folded") << ppe::probe::folded_stacks(p);
 }
 ```
+
+The folded file does not record lost samples, so check for them as above.
 
 ## Limits
 
 - **Linux only.** Elsewhere, and where permission is missing, `--profile` says it is
   unavailable and the sweep still runs. `--profile-folded` stops with an error, because
   a file was asked for.
-- **One thread.** Only the thread that starts the sampler is recorded.
+- **One thread.** Only the thread that creates the `sampler` object is recorded, whichever
+  thread calls `start()`. Create it on the thread you want to profile.
 - **Pin the process on a hybrid processor.** Sampling stops if the thread moves to the
   other kind of core. The report says when that happened.
 - **Some callers can be missing**, mostly around library code. The report counts the

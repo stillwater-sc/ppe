@@ -36,12 +36,15 @@ say how to run them.
 - **Each report starts with its provenance**: commit, compiler, flags, instruction set
   and processor. `--csv` files carry the same lines as comments, so a result can be
   traced after it is copied elsewhere. `--json` on the `app_` programs prints only
-  this record and exits.
+  this record and exits. `tool_topology --ascii` and `--topo-json` are the exceptions:
+  save the output of `tool_topology --csv-header` next to them.
 - **Zero or "not detected" means unknown.** It never means the machine has none.
-- **Pin the process.** `taskset -c 4 <program>` keeps a run on one core. Without it, a
-  run on a processor with two kinds of core can measure both and report one table.
-- **CI never times anything.** Shared runners are too noisy, so every number on these
-  pages comes from a machine we own.
+- **Pin the process.** `taskset -c 4 <program>` keeps a single-threaded run on one core.
+  Without it, a run on a processor with two kinds of core can measure both and report
+  one table. A run with several threads needs one CPU per thread, for example
+  `taskset -c 0,2,4,6`, or the threads take turns on one core.
+- **CI runs these programs but never judges their timings.** Shared runners are too
+  noisy, so every number on these pages comes from a machine we own.
 
 ## Where they came from
 
