@@ -1,0 +1,61 @@
+machine,probe,message_bytes,connections,unit,median,min,max,runs
+i7-12700K P-core,rtt,64,1,us,41.584,27.778,46.977,3
+i7-12700K P-core,stream_bandwidth,64,1,GB/s,0.023844,0.023762,0.02385,3
+i7-12700K P-core,rtt,512,1,us,11.63,8.5882,13.528,3
+i7-12700K P-core,stream_bandwidth,512,1,GB/s,0.18654,0.18631,0.1882,3
+i7-12700K P-core,rtt,4096,1,us,11.305,9.226,16.226,3
+i7-12700K P-core,stream_bandwidth,4096,1,GB/s,6.1848,1.3922,6.2214,3
+i7-12700K P-core,rtt,32768,1,us,13.639,13.31,20.115,3
+i7-12700K P-core,stream_bandwidth,32768,1,GB/s,6.8131,6.5089,8.7993,3
+i7-12700K P-core,rtt,262144,1,us,58.636,55.481,58.672,3
+i7-12700K P-core,stream_bandwidth,262144,1,GB/s,10.348,9.7312,10.542,3
+i7-12700K P-core,stream_bandwidth,65536,1,GB/s,6.3035,5.4566,7.5008,3
+i7-12700K P-core,stream_bandwidth,65536,2,GB/s,9.7108,7.2094,11.272,3
+i7-12700K P-core,stream_bandwidth,65536,4,GB/s,13.783,13.352,16.445,3
+i7-12700K P-core,stream_bandwidth,65536,8,GB/s,22.972,15.247,24.827,3
+i7-12700K P-core,stream_bandwidth,65536,16,GB/s,16.031,12.78,18.054,3
+Ryzen 7 8845HS,rtt,64,1,us,57.076,53.42,57.571,3
+Ryzen 7 8845HS,stream_bandwidth,64,1,GB/s,0.014263,0.013858,0.014298,3
+Ryzen 7 8845HS,rtt,512,1,us,56.93,55.994,58.599,3
+Ryzen 7 8845HS,stream_bandwidth,512,1,GB/s,0.098508,0.049625,0.10874,3
+Ryzen 7 8845HS,rtt,4096,1,us,58.889,58.442,59.563,3
+Ryzen 7 8845HS,stream_bandwidth,4096,1,GB/s,0.60296,0.55191,0.61346,3
+Ryzen 7 8845HS,rtt,32768,1,us,65.973,63.878,66.039,3
+Ryzen 7 8845HS,stream_bandwidth,32768,1,GB/s,2.4172,2.4107,2.5496,3
+Ryzen 7 8845HS,rtt,262144,1,us,125.93,109.95,138.62,3
+Ryzen 7 8845HS,stream_bandwidth,262144,1,GB/s,3.9075,3.3754,4.7722,3
+Ryzen 7 8845HS,stream_bandwidth,65536,1,GB/s,2.1187,2.101,2.1587,3
+Ryzen 7 8845HS,stream_bandwidth,65536,2,GB/s,4.6881,4.2465,4.9908,3
+Ryzen 7 8845HS,stream_bandwidth,65536,4,GB/s,8.0684,8.0434,9.2141,3
+Ryzen 7 8845HS,stream_bandwidth,65536,8,GB/s,13.314,9.873,14.44,3
+Ryzen 7 8845HS,stream_bandwidth,65536,16,GB/s,12.374,11.263,13.239,3
+Ryzen 9 8945HS,rtt,64,1,us,62.828,62.419,64.622,3
+Ryzen 9 8945HS,stream_bandwidth,64,1,GB/s,0.014504,0.014473,0.01502,3
+Ryzen 9 8945HS,rtt,512,1,us,62.744,60.457,63.59,3
+Ryzen 9 8945HS,stream_bandwidth,512,1,GB/s,0.11384,0.1097,0.11525,3
+Ryzen 9 8945HS,rtt,4096,1,us,66.369,63.251,66.857,3
+Ryzen 9 8945HS,stream_bandwidth,4096,1,GB/s,0.70163,0.69041,0.70519,3
+Ryzen 9 8945HS,rtt,32768,1,us,73.04,70.616,74.567,3
+Ryzen 9 8945HS,stream_bandwidth,32768,1,GB/s,2.8816,2.7844,2.8986,3
+Ryzen 9 8945HS,rtt,262144,1,us,118.36,115.78,118.68,3
+Ryzen 9 8945HS,stream_bandwidth,262144,1,GB/s,4.115,4,4.4232,3
+Ryzen 9 8945HS,stream_bandwidth,65536,1,GB/s,2.4229,2.1834,2.445,3
+Ryzen 9 8945HS,stream_bandwidth,65536,2,GB/s,4.6469,4.5827,5.3474,3
+Ryzen 9 8945HS,stream_bandwidth,65536,4,GB/s,8.0693,7.8674,8.92,3
+Ryzen 9 8945HS,stream_bandwidth,65536,8,GB/s,12.046,11.897,13.81,3
+Ryzen 9 8945HS,stream_bandwidth,65536,16,GB/s,16.363,11.448,17.538,3
+Jetson Orin Nano,rtt,64,1,us,33.149,29.985,33.74,3
+Jetson Orin Nano,stream_bandwidth,64,1,GB/s,0.00757,0.007121,0.014013,3
+Jetson Orin Nano,rtt,512,1,us,28.982,28.796,28.989,3
+Jetson Orin Nano,stream_bandwidth,512,1,GB/s,0.072232,0.06563,0.072516,3
+Jetson Orin Nano,rtt,4096,1,us,30.45,30.206,31.387,3
+Jetson Orin Nano,stream_bandwidth,4096,1,GB/s,0.48086,0.46568,0.48319,3
+Jetson Orin Nano,rtt,32768,1,us,50.662,49.555,51.807,3
+Jetson Orin Nano,stream_bandwidth,32768,1,GB/s,2.4539,2.4363,2.5239,3
+Jetson Orin Nano,rtt,262144,1,us,201.51,200.65,203.38,3
+Jetson Orin Nano,stream_bandwidth,262144,1,GB/s,2.9664,2.9218,3.2221,3
+Jetson Orin Nano,stream_bandwidth,65536,1,GB/s,2.5986,2.5894,2.6132,3
+Jetson Orin Nano,stream_bandwidth,65536,2,GB/s,4.2567,3.8153,4.8162,3
+Jetson Orin Nano,stream_bandwidth,65536,4,GB/s,5.8357,4.6965,5.8871,3
+Jetson Orin Nano,stream_bandwidth,65536,8,GB/s,6.0431,5.376,6.1601,3
+Jetson Orin Nano,stream_bandwidth,65536,16,GB/s,5.4993,4.7512,5.5185,3

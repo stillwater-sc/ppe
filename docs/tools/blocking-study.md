@@ -75,5 +75,5 @@ are, the program says the sweep did not separate them.
   [roofline](roofline.md) peak, and a tuned library's best tile can differ.
 - **Shared caches count at full size**, which is right only for one thread.
 
-[Studies](../studies/index.md) has the i7-12700K result and the two corrections that made
-its conclusion stable.
+[Cache blocking of matrix multiplication](../studies/cache-blocking.md) is the study done with
+this program, with results from four machines.

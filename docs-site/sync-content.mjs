@@ -60,6 +60,13 @@ const FILE_MAP = {
 
   // -- Studies -----------------------------------------------------
   'studies/index.md':                 'studies/index.md',
+  'studies/compute-engine.md':        'studies/compute-engine.md',
+  'studies/memory-hierarchy.md':      'studies/memory-hierarchy.md',
+  'studies/layer-bandwidth.md':       'studies/layer-bandwidth.md',
+  'studies/machine-balance.md':       'studies/machine-balance.md',
+  'studies/cache-blocking.md':        'studies/cache-blocking.md',
+  'studies/storage.md':               'studies/storage.md',
+  'studies/network.md':               'studies/network.md',
 
   // -- Visualization -----------------------------------------------
   'visualization/index.md':           'visualization/index.md',

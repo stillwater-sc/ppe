@@ -1,0 +1,63 @@
+machine,probe,block_bytes,queue_depth,unit,median,min,max,runs
+i7-12700K P-core,seq_bandwidth,4096,1,GB/s,0.053627,0.053603,0.055028,3
+i7-12700K P-core,rand_latency,4096,1,us,6449.2,6137.6,6530.5,3
+i7-12700K P-core,seq_bandwidth,16384,1,GB/s,0.16184,0.16139,0.16858,3
+i7-12700K P-core,rand_latency,16384,1,us,6566.7,6316.8,6691.9,3
+i7-12700K P-core,seq_bandwidth,65536,1,GB/s,0.18834,0.17892,0.20129,3
+i7-12700K P-core,rand_latency,65536,1,us,6648.4,6575.7,7123.5,3
+i7-12700K P-core,seq_bandwidth,262144,1,GB/s,0.18724,0.17892,0.20129,3
+i7-12700K P-core,rand_latency,262144,1,us,7724.5,7592.5,8038.3,3
+i7-12700K P-core,seq_bandwidth,1048576,1,GB/s,0.18722,0.17891,0.20009,3
+i7-12700K P-core,rand_latency,1048576,1,us,11945,11194,12075,3
+i7-12700K P-core,seq_bandwidth,4194304,1,GB/s,0.18724,0.1789,0.20004,3
+i7-12700K P-core,rand_latency,4194304,1,us,26402,26399,27366,3
+i7-12700K P-core,rand_bandwidth,4096,1,GB/s,0.000641,0.000619,0.000669,3
+i7-12700K P-core,rand_bandwidth,4096,2,GB/s,0.000848,0.000826,0.000945,3
+i7-12700K P-core,rand_bandwidth,4096,4,GB/s,0.001095,0.00099,0.001119,3
+i7-12700K P-core,rand_bandwidth,4096,8,GB/s,0.001226,0.001104,0.001365,3
+i7-12700K P-core,rand_bandwidth,4096,16,GB/s,0.001438,0.001347,0.001511,3
+Jetson Orin Nano,seq_bandwidth,4096,1,GB/s,0.13711,0.13206,0.14001,3
+Jetson Orin Nano,rand_latency,4096,1,us,64.351,63.429,64.688,3
+Jetson Orin Nano,seq_bandwidth,16384,1,GB/s,0.39761,0.38837,0.39811,3
+Jetson Orin Nano,rand_latency,16384,1,us,81.315,80.92,82.66,3
+Jetson Orin Nano,seq_bandwidth,65536,1,GB/s,0.88921,0.88489,0.89539,3
+Jetson Orin Nano,rand_latency,65536,1,us,131.98,123.59,134.9,3
+Jetson Orin Nano,seq_bandwidth,262144,1,GB/s,1.174,1.1728,1.1824,3
+Jetson Orin Nano,rand_latency,262144,1,us,250.35,247.91,252.42,3
+Jetson Orin Nano,seq_bandwidth,1048576,1,GB/s,1.7895,1.7811,1.9035,3
+Jetson Orin Nano,rand_latency,1048576,1,us,613.36,582.89,673.18,3
+Jetson Orin Nano,seq_bandwidth,4194304,1,GB/s,2.2291,2.1213,2.2754,3
+Jetson Orin Nano,rand_latency,4194304,1,us,1994,1921.7,2051.1,3
+Jetson Orin Nano,rand_bandwidth,4096,1,GB/s,0.054469,0.053005,0.060405,3
+Jetson Orin Nano,rand_bandwidth,4096,2,GB/s,0.11827,0.10056,0.12175,3
+Jetson Orin Nano,rand_bandwidth,4096,4,GB/s,0.20342,0.19845,0.206,3
+Jetson Orin Nano,rand_bandwidth,4096,8,GB/s,0.2176,0.20834,0.23557,3
+Jetson Orin Nano,rand_bandwidth,4096,16,GB/s,0.36651,0.34556,0.37367,3
+Ryzen 7 8845HS,seq_bandwidth,4096,1,GB/s,0.15,,,3
+Ryzen 7 8845HS,rand_latency,4096,1,us,81,,,3
+Ryzen 7 8845HS,seq_bandwidth,65536,1,GB/s,0.937,,,3
+Ryzen 7 8845HS,rand_latency,65536,1,us,174,,,3
+Ryzen 7 8845HS,seq_bandwidth,1048576,1,GB/s,2.27,,,3
+Ryzen 7 8845HS,rand_latency,1048576,1,us,461,,,3
+Ryzen 7 8845HS,seq_bandwidth,4194304,1,GB/s,3.14,,,3
+Ryzen 7 8845HS,rand_latency,4194304,1,us,1353,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,1,GB/s,0.054,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,2,GB/s,0.116,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,4,GB/s,0.209,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,8,GB/s,0.345,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,16,GB/s,0.522,,,3
+Ryzen 7 8845HS,rand_bandwidth,4096,32,GB/s,0.642,,,3
+Ryzen 9 8945HS,seq_bandwidth,4096,1,GB/s,0.124,,,3
+Ryzen 9 8945HS,rand_latency,4096,1,us,84,,,3
+Ryzen 9 8945HS,seq_bandwidth,65536,1,GB/s,0.461,,,3
+Ryzen 9 8945HS,rand_latency,65536,1,us,151,,,3
+Ryzen 9 8945HS,seq_bandwidth,1048576,1,GB/s,2.61,,,3
+Ryzen 9 8945HS,rand_latency,1048576,1,us,405,,,3
+Ryzen 9 8945HS,seq_bandwidth,4194304,1,GB/s,3.28,,,3
+Ryzen 9 8945HS,rand_latency,4194304,1,us,1302,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,1,GB/s,0.05,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,2,GB/s,0.107,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,4,GB/s,0.202,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,8,GB/s,0.367,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,16,GB/s,0.633,,,3
+Ryzen 9 8945HS,rand_bandwidth,4096,32,GB/s,0.999,,,3

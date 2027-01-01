@@ -1,0 +1,463 @@
+machine,probe,working_set_bytes,unit,median,min,max,runs
+i7-12700K P-core,latency,4096,ns,1.0059,0.99965,1.0072,3
+i7-12700K P-core,bandwidth,4096,GB/s,57.69,56.889,60.235,3
+i7-12700K P-core,latency,6144,ns,1.0201,0.99962,1.0202,3
+i7-12700K P-core,bandwidth,6144,GB/s,61.44,60.832,62.061,3
+i7-12700K P-core,latency,8192,ns,0.99967,0.9996,1.0202,3
+i7-12700K P-core,bandwidth,8192,GB/s,65.016,63.015,65.536,3
+i7-12700K P-core,latency,12288,ns,0.99967,0.99963,1.0076,3
+i7-12700K P-core,bandwidth,12288,GB/s,71.029,69.818,71.86,3
+i7-12700K P-core,latency,16384,ns,1.0072,0.99966,1.0087,3
+i7-12700K P-core,bandwidth,16384,GB/s,73.143,72.818,73.802,3
+i7-12700K P-core,latency,24576,ns,0.99968,0.99959,0.9997,3
+i7-12700K P-core,bandwidth,24576,GB/s,76.323,74.473,77.041,3
+i7-12700K P-core,latency,32768,ns,0.99965,0.99963,1.0221,3
+i7-12700K P-core,bandwidth,32768,GB/s,75.156,74.304,76.028,3
+i7-12700K P-core,latency,49152,ns,1.0204,0.99994,1.0207,3
+i7-12700K P-core,bandwidth,49152,GB/s,75.618,75.271,77.405,3
+i7-12700K P-core,latency,65536,ns,3.0648,2.9896,3.0667,3
+i7-12700K P-core,bandwidth,65536,GB/s,45.197,45.073,60.794,3
+i7-12700K P-core,latency,98304,ns,3.0678,2.9981,3.0806,3
+i7-12700K P-core,bandwidth,98304,GB/s,44.97,44.867,61.21,3
+i7-12700K P-core,latency,131072,ns,3.0104,2.999,3.0135,3
+i7-12700K P-core,bandwidth,131072,GB/s,45.638,45.59,60.992,3
+i7-12700K P-core,latency,196608,ns,3.0021,3.0013,3.0021,3
+i7-12700K P-core,bandwidth,196608,GB/s,45.396,45.104,61.575,3
+i7-12700K P-core,latency,262144,ns,3.0151,3.0029,3.0563,3
+i7-12700K P-core,bandwidth,262144,GB/s,46.72,46.471,61.958,3
+i7-12700K P-core,latency,393216,ns,3.0052,3.0036,3.609,3
+i7-12700K P-core,bandwidth,393216,GB/s,45.776,45.364,61.992,3
+i7-12700K P-core,latency,524288,ns,3.3748,3.3634,4.0438,3
+i7-12700K P-core,bandwidth,524288,GB/s,44.976,43.18,62.119,3
+i7-12700K P-core,latency,786432,ns,4.3974,4.311,4.8193,3
+i7-12700K P-core,bandwidth,786432,GB/s,43.698,40.72,61.637,3
+i7-12700K P-core,latency,1048576,ns,5.4896,5.1247,5.5961,3
+i7-12700K P-core,bandwidth,1048576,GB/s,43.691,43.524,61.768,3
+i7-12700K P-core,latency,1572864,ns,8.9845,8.7738,9.5624,3
+i7-12700K P-core,bandwidth,1572864,GB/s,43.18,43.152,51.386,3
+i7-12700K P-core,latency,2097152,ns,11.857,11.823,12.236,3
+i7-12700K P-core,bandwidth,2097152,GB/s,42.405,42.346,57.552,3
+i7-12700K P-core,latency,3145728,ns,12.653,12.581,13.069,3
+i7-12700K P-core,bandwidth,3145728,GB/s,58.438,52.078,58.575,3
+i7-12700K P-core,latency,4194304,ns,13.086,13.06,13.216,3
+i7-12700K P-core,bandwidth,4194304,GB/s,56.494,50.241,58.688,3
+i7-12700K P-core,latency,6291456,ns,13.183,13.139,13.265,3
+i7-12700K P-core,bandwidth,6291456,GB/s,67.573,44.058,68.521,3
+i7-12700K P-core,latency,8388608,ns,13.735,13.692,13.949,3
+i7-12700K P-core,bandwidth,8388608,GB/s,63.322,61.152,67.817,3
+i7-12700K P-core,latency,12582912,ns,15.43,15.391,16.111,3
+i7-12700K P-core,bandwidth,12582912,GB/s,48.486,47.083,51.682,3
+i7-12700K P-core,latency,16777216,ns,18.417,18.02,19.361,3
+i7-12700K P-core,bandwidth,16777216,GB/s,37.097,36.777,38.747,3
+i7-12700K P-core,latency,25165824,ns,38.446,32.74,40.58,3
+i7-12700K P-core,bandwidth,25165824,GB/s,29.39,29.015,30.084,3
+i7-12700K P-core,latency,33554432,ns,52.794,46.156,62.761,3
+i7-12700K P-core,bandwidth,33554432,GB/s,26.594,25.429,26.783,3
+i7-12700K P-core,latency,50331648,ns,72.549,67.159,79.804,3
+i7-12700K P-core,bandwidth,50331648,GB/s,24.172,23.878,24.474,3
+i7-12700K P-core,latency,67108864,ns,84.131,76.967,84.417,3
+i7-12700K P-core,bandwidth,67108864,GB/s,24.034,23.823,24.422,3
+i7-12700K P-core,latency,100663296,ns,85.509,83.245,86.707,3
+i7-12700K P-core,bandwidth,100663296,GB/s,23.573,23.301,23.851,3
+i7-12700K P-core,latency,134217728,ns,87.025,85.875,87.262,3
+i7-12700K P-core,bandwidth,134217728,GB/s,23.356,23.311,23.424,3
+i7-12700K P-core,latency,201326592,ns,88.582,86.611,89.276,3
+i7-12700K P-core,bandwidth,201326592,GB/s,23.194,23.012,23.34,3
+i7-12700K P-core,latency,268435456,ns,88.991,88.893,91.656,3
+i7-12700K P-core,bandwidth,268435456,GB/s,23.187,21.792,23.252,3
+i7-12700K E-core,latency,4096,ns,1.0526,1.0526,1.0526,3
+i7-12700K E-core,bandwidth,4096,GB/s,28.643,28.643,28.845,3
+i7-12700K E-core,latency,6144,ns,1.0526,1.0525,1.0526,3
+i7-12700K E-core,bandwidth,6144,GB/s,31.347,31.03,32.508,3
+i7-12700K E-core,latency,8192,ns,1.0525,1.0525,1.0526,3
+i7-12700K E-core,bandwidth,8192,GB/s,31.752,31.387,32.252,3
+i7-12700K E-core,latency,12288,ns,1.0525,1.0525,1.0529,3
+i7-12700K E-core,bandwidth,12288,GB/s,32.508,32.508,32.681,3
+i7-12700K E-core,latency,16384,ns,1.0525,1.0525,1.0526,3
+i7-12700K E-core,bandwidth,16384,GB/s,32.9,32.768,32.9,3
+i7-12700K E-core,latency,24576,ns,1.0527,1.0527,1.0527,3
+i7-12700K E-core,bandwidth,24576,GB/s,33.391,33.077,33.574,3
+i7-12700K E-core,latency,32768,ns,1.0539,1.0538,1.054,3
+i7-12700K E-core,bandwidth,32768,GB/s,32.768,32.735,32.999,3
+i7-12700K E-core,latency,49152,ns,5.5334,5.5321,5.586,3
+i7-12700K E-core,bandwidth,49152,GB/s,33.346,33.233,33.551,3
+i7-12700K E-core,latency,65536,ns,5.5315,5.5283,5.534,3
+i7-12700K E-core,bandwidth,65536,GB/s,33.2,33.2,33.488,3
+i7-12700K E-core,latency,98304,ns,5.5375,5.5355,5.5391,3
+i7-12700K E-core,bandwidth,98304,GB/s,33.222,32.911,33.712,3
+i7-12700K E-core,latency,131072,ns,5.5331,5.531,5.5375,3
+i7-12700K E-core,bandwidth,131072,GB/s,33.183,32.916,33.242,3
+i7-12700K E-core,latency,196608,ns,5.5848,5.582,5.5902,3
+i7-12700K E-core,bandwidth,196608,GB/s,32.422,32.39,33.38,3
+i7-12700K E-core,latency,262144,ns,6.159,6.1585,6.1638,3
+i7-12700K E-core,bandwidth,262144,GB/s,33.016,32.929,33.458,3
+i7-12700K E-core,latency,393216,ns,6.7397,6.7389,6.7459,3
+i7-12700K E-core,bandwidth,393216,GB/s,33.298,32.935,33.485,3
+i7-12700K E-core,latency,524288,ns,7.0325,7.0312,7.0335,3
+i7-12700K E-core,bandwidth,524288,GB/s,32.51,32.49,32.97,3
+i7-12700K E-core,latency,786432,ns,7.3299,7.326,7.33,3
+i7-12700K E-core,bandwidth,786432,GB/s,32.504,32.49,32.558,3
+i7-12700K E-core,latency,1048576,ns,7.4852,7.4832,7.4913,3
+i7-12700K E-core,bandwidth,1048576,GB/s,32.581,32.388,32.948,3
+i7-12700K E-core,latency,1572864,ns,8.5182,8.0687,8.5928,3
+i7-12700K E-core,bandwidth,1572864,GB/s,33.009,32.377,33.204,3
+i7-12700K E-core,latency,2097152,ns,11.081,10.764,11.429,3
+i7-12700K E-core,bandwidth,2097152,GB/s,32.635,32.327,33.016,3
+i7-12700K E-core,latency,3145728,ns,17.207,17.042,17.234,3
+i7-12700K E-core,bandwidth,3145728,GB/s,32.983,32.656,33.043,3
+i7-12700K E-core,latency,4194304,ns,19.048,18.957,19.094,3
+i7-12700K E-core,bandwidth,4194304,GB/s,32.644,32.619,32.836,3
+i7-12700K E-core,latency,6291456,ns,19.515,19.488,19.55,3
+i7-12700K E-core,bandwidth,6291456,GB/s,32.801,32.549,32.848,3
+i7-12700K E-core,latency,8388608,ns,19.979,19.927,20.107,3
+i7-12700K E-core,bandwidth,8388608,GB/s,32.622,32.408,32.736,3
+i7-12700K E-core,latency,12582912,ns,23.432,23.154,23.607,3
+i7-12700K E-core,bandwidth,12582912,GB/s,30.697,30.635,30.987,3
+i7-12700K E-core,latency,16777216,ns,26.73,26.719,27.717,3
+i7-12700K E-core,bandwidth,16777216,GB/s,26.26,25.155,26.594,3
+i7-12700K E-core,latency,25165824,ns,38.331,37.96,38.607,3
+i7-12700K E-core,bandwidth,25165824,GB/s,20.791,20.395,20.84,3
+i7-12700K E-core,latency,33554432,ns,53.265,52.831,54.131,3
+i7-12700K E-core,bandwidth,33554432,GB/s,17.788,17.172,17.804,3
+i7-12700K E-core,latency,50331648,ns,71.334,70.943,71.364,3
+i7-12700K E-core,bandwidth,50331648,GB/s,16.657,16.641,16.693,3
+i7-12700K E-core,latency,67108864,ns,80.567,80.53,80.577,3
+i7-12700K E-core,bandwidth,67108864,GB/s,16.565,16.536,16.585,3
+i7-12700K E-core,latency,100663296,ns,90.727,90.649,90.745,3
+i7-12700K E-core,bandwidth,100663296,GB/s,16.576,16.543,16.581,3
+i7-12700K E-core,latency,134217728,ns,95.269,95.242,95.375,3
+i7-12700K E-core,bandwidth,134217728,GB/s,16.581,16.56,16.586,3
+i7-12700K E-core,latency,201326592,ns,98.612,98.532,98.663,3
+i7-12700K E-core,bandwidth,201326592,GB/s,16.568,16.544,16.581,3
+i7-12700K E-core,latency,268435456,ns,100.37,100.37,100.38,3
+i7-12700K E-core,bandwidth,268435456,GB/s,16.557,16.516,16.564,3
+Ryzen 7 8845HS,latency,4096,ns,0.99217,0.99166,1.004,3
+Ryzen 7 8845HS,bandwidth,4096,GB/s,45.511,40.554,45.511,3
+Ryzen 7 8845HS,latency,6144,ns,0.9917,0.97629,1.0041,3
+Ryzen 7 8845HS,bandwidth,6144,GB/s,47.262,46.901,50.361,3
+Ryzen 7 8845HS,latency,8192,ns,0.99166,0.97633,1.0281,3
+Ryzen 7 8845HS,bandwidth,8192,GB/s,47.628,47.628,48.473,3
+Ryzen 7 8845HS,latency,12288,ns,1.0041,0.97633,1.0258,3
+Ryzen 7 8845HS,bandwidth,12288,GB/s,48.762,48.569,51.414,3
+Ryzen 7 8845HS,latency,16384,ns,1.004,0.97637,1.0118,3
+Ryzen 7 8845HS,bandwidth,16384,GB/s,50.724,50.568,51.522,3
+Ryzen 7 8845HS,latency,24576,ns,0.9966,0.9763,1.0041,3
+Ryzen 7 8845HS,bandwidth,24576,GB/s,51.63,50.777,53.659,3
+Ryzen 7 8845HS,latency,32768,ns,1.0659,1.0213,1.0798,3
+Ryzen 7 8845HS,bandwidth,32768,GB/s,52.262,51.603,53.109,3
+Ryzen 7 8845HS,latency,49152,ns,3.0043,2.9676,3.0583,3
+Ryzen 7 8845HS,bandwidth,49152,GB/s,52.345,52.234,53.08,3
+Ryzen 7 8845HS,latency,65536,ns,3.0169,2.9396,3.0231,3
+Ryzen 7 8845HS,bandwidth,65536,GB/s,53.109,52.387,53.542,3
+Ryzen 7 8845HS,latency,98304,ns,2.9845,2.9384,3.0462,3
+Ryzen 7 8845HS,bandwidth,98304,GB/s,53.109,52.653,53.954,3
+Ryzen 7 8845HS,latency,131072,ns,2.9836,2.9375,3.0557,3
+Ryzen 7 8845HS,bandwidth,131072,GB/s,53.325,52.809,54.162,3
+Ryzen 7 8845HS,latency,196608,ns,3.0265,3,3.063,3
+Ryzen 7 8845HS,bandwidth,196608,GB/s,53.542,52.951,54.387,3
+Ryzen 7 8845HS,latency,262144,ns,2.9832,2.9372,3.0635,3
+Ryzen 7 8845HS,bandwidth,262144,GB/s,53.553,52.809,54.387,3
+Ryzen 7 8845HS,latency,393216,ns,3.4408,3.3834,3.5187,3
+Ryzen 7 8845HS,bandwidth,393216,GB/s,53.55,52.88,54.387,3
+Ryzen 7 8845HS,latency,524288,ns,3.8042,3.5451,4.092,3
+Ryzen 7 8845HS,bandwidth,524288,GB/s,53.603,52.969,54.387,3
+Ryzen 7 8845HS,latency,786432,ns,5.2868,5.2117,5.7104,3
+Ryzen 7 8845HS,bandwidth,786432,GB/s,53.626,52.809,54.466,3
+Ryzen 7 8845HS,latency,1048576,ns,6.7827,6.5037,6.9078,3
+Ryzen 7 8845HS,bandwidth,1048576,GB/s,53.688,52.836,54.392,3
+Ryzen 7 8845HS,latency,1572864,ns,9.1971,9.0317,9.2641,3
+Ryzen 7 8845HS,bandwidth,1572864,GB/s,53.643,52.933,54.502,3
+Ryzen 7 8845HS,latency,2097152,ns,10.21,9.9564,11.355,3
+Ryzen 7 8845HS,bandwidth,2097152,GB/s,53.675,52.594,54.517,3
+Ryzen 7 8845HS,latency,3145728,ns,10.75,10.48,11.418,3
+Ryzen 7 8845HS,bandwidth,3145728,GB/s,53.698,52.898,54.54,3
+Ryzen 7 8845HS,latency,4194304,ns,10.802,10.737,11.401,3
+Ryzen 7 8845HS,bandwidth,4194304,GB/s,53.71,52.848,54.51,3
+Ryzen 7 8845HS,latency,6291456,ns,11.183,11.073,11.844,3
+Ryzen 7 8845HS,bandwidth,6291456,GB/s,52.661,49.454,54.316,3
+Ryzen 7 8845HS,latency,8388608,ns,11.588,11.179,12.897,3
+Ryzen 7 8845HS,bandwidth,8388608,GB/s,53.292,52.491,54.296,3
+Ryzen 7 8845HS,latency,12582912,ns,18.831,18.488,30.905,3
+Ryzen 7 8845HS,bandwidth,12582912,GB/s,52.766,49.281,52.93,3
+Ryzen 7 8845HS,latency,16777216,ns,36.681,35.931,60.147,3
+Ryzen 7 8845HS,bandwidth,16777216,GB/s,46.438,43.717,47.018,3
+Ryzen 7 8845HS,latency,25165824,ns,69.949,61.689,84.92,3
+Ryzen 7 8845HS,bandwidth,25165824,GB/s,43.88,41.736,44.525,3
+Ryzen 7 8845HS,latency,33554432,ns,78.227,75.772,95.802,3
+Ryzen 7 8845HS,bandwidth,33554432,GB/s,47.006,40.058,47.7,3
+Ryzen 7 8845HS,latency,50331648,ns,92.024,91.307,93.315,3
+Ryzen 7 8845HS,bandwidth,50331648,GB/s,39.235,37.526,40.078,3
+Ryzen 7 8845HS,latency,67108864,ns,97.022,95.983,98.608,3
+Ryzen 7 8845HS,bandwidth,67108864,GB/s,33.088,32.169,35.122,3
+Ryzen 7 8845HS,latency,100663296,ns,102.32,99.211,103.73,3
+Ryzen 7 8845HS,bandwidth,100663296,GB/s,34.204,32.75,35.064,3
+Ryzen 7 8845HS,latency,134217728,ns,107.25,104.96,107.75,3
+Ryzen 7 8845HS,bandwidth,134217728,GB/s,35.226,33.037,35.451,3
+Ryzen 7 8845HS,latency,201326592,ns,112.07,111.33,113.66,3
+Ryzen 7 8845HS,bandwidth,201326592,GB/s,39.788,38.083,40.989,3
+Ryzen 7 8845HS,latency,268435456,ns,117.16,116.73,119.23,3
+Ryzen 7 8845HS,bandwidth,268435456,GB/s,45.345,43.938,45.385,3
+Ryzen 9 8945HS,latency,4096,ns,0.96344,0.9634,0.96379,3
+Ryzen 9 8945HS,bandwidth,4096,GB/s,40.96,40.96,40.96,3
+Ryzen 9 8945HS,latency,6144,ns,0.9636,0.96355,0.98614,3
+Ryzen 9 8945HS,bandwidth,6144,GB/s,47.262,47.262,51.2,3
+Ryzen 9 8945HS,latency,8192,ns,0.9634,0.96336,0.96345,3
+Ryzen 9 8945HS,bandwidth,8192,GB/s,48.188,47.906,51.2,3
+Ryzen 9 8945HS,latency,12288,ns,0.9634,0.96336,0.96341,3
+Ryzen 9 8945HS,bandwidth,12288,GB/s,51.2,50.988,53.426,3
+Ryzen 9 8945HS,latency,16384,ns,0.96341,0.9634,0.96344,3
+Ryzen 9 8945HS,bandwidth,16384,GB/s,51.2,51.2,52.682,3
+Ryzen 9 8945HS,latency,24576,ns,0.96359,0.96356,0.96378,3
+Ryzen 9 8945HS,bandwidth,24576,GB/s,52.178,52.178,53.31,3
+Ryzen 9 8945HS,latency,32768,ns,1.0505,1.013,1.0522,3
+Ryzen 9 8945HS,bandwidth,32768,GB/s,52.767,52.767,53.63,3
+Ryzen 9 8945HS,latency,49152,ns,2.9526,2.9283,2.9751,3
+Ryzen 9 8945HS,bandwidth,49152,GB/s,53.954,53.895,54.492,3
+Ryzen 9 8945HS,latency,65536,ns,2.9007,2.8869,2.9372,3
+Ryzen 9 8945HS,bandwidth,65536,GB/s,54.934,54.522,54.98,3
+Ryzen 9 8945HS,latency,98304,ns,2.9072,2.8996,2.933,3
+Ryzen 9 8945HS,bandwidth,98304,GB/s,54.796,54.796,55.103,3
+Ryzen 9 8945HS,latency,131072,ns,2.92,2.8985,2.9209,3
+Ryzen 9 8945HS,bandwidth,131072,GB/s,54.957,54.75,55.188,3
+Ryzen 9 8945HS,latency,196608,ns,2.9279,2.9247,2.9341,3
+Ryzen 9 8945HS,bandwidth,196608,GB/s,55.119,54.964,55.134,3
+Ryzen 9 8945HS,latency,262144,ns,2.9183,2.8983,2.938,3
+Ryzen 9 8945HS,bandwidth,262144,GB/s,55.084,54.968,55.433,3
+Ryzen 9 8945HS,latency,393216,ns,3.4057,3.3935,3.4278,3
+Ryzen 9 8945HS,bandwidth,393216,GB/s,55.437,55.196,55.437,3
+Ryzen 9 8945HS,latency,524288,ns,3.9219,3.6737,4.0906,3
+Ryzen 9 8945HS,bandwidth,524288,GB/s,55.433,55.2,55.498,3
+Ryzen 9 8945HS,latency,786432,ns,5.0023,4.7938,5.8067,3
+Ryzen 9 8945HS,bandwidth,786432,GB/s,55.512,55.437,55.512,3
+Ryzen 9 8945HS,latency,1048576,ns,6.4361,6.1313,6.6083,3
+Ryzen 9 8945HS,bandwidth,1048576,GB/s,55.433,55.407,55.466,3
+Ryzen 9 8945HS,latency,1572864,ns,8.4636,8.4576,8.5532,3
+Ryzen 9 8945HS,bandwidth,1572864,GB/s,55.474,55.455,55.494,3
+Ryzen 9 8945HS,latency,2097152,ns,9.4228,9.3161,9.5685,3
+Ryzen 9 8945HS,bandwidth,2097152,GB/s,55.479,55.449,55.523,3
+Ryzen 9 8945HS,latency,3145728,ns,10.168,9.9722,10.322,3
+Ryzen 9 8945HS,bandwidth,3145728,GB/s,55.504,55.465,55.514,3
+Ryzen 9 8945HS,latency,4194304,ns,10.542,10.35,10.656,3
+Ryzen 9 8945HS,bandwidth,4194304,GB/s,55.304,52.627,55.509,3
+Ryzen 9 8945HS,latency,6291456,ns,10.69,10.61,11.142,3
+Ryzen 9 8945HS,bandwidth,6291456,GB/s,55.469,55.27,55.514,3
+Ryzen 9 8945HS,latency,8388608,ns,10.973,10.909,11.929,3
+Ryzen 9 8945HS,bandwidth,8388608,GB/s,55.114,55.031,55.115,3
+Ryzen 9 8945HS,latency,12582912,ns,16.35,14.779,34.264,3
+Ryzen 9 8945HS,bandwidth,12582912,GB/s,52.989,50.662,54.474,3
+Ryzen 9 8945HS,latency,16777216,ns,31.086,28.15,54.507,3
+Ryzen 9 8945HS,bandwidth,16777216,GB/s,48.535,45.08,49.468,3
+Ryzen 9 8945HS,latency,25165824,ns,57.432,52.287,75.356,3
+Ryzen 9 8945HS,bandwidth,25165824,GB/s,47.193,45.366,48.363,3
+Ryzen 9 8945HS,latency,33554432,ns,75.677,66.541,76.883,3
+Ryzen 9 8945HS,bandwidth,33554432,GB/s,47.035,44.897,49.552,3
+Ryzen 9 8945HS,latency,50331648,ns,89.574,83.929,90.241,3
+Ryzen 9 8945HS,bandwidth,50331648,GB/s,40.18,37.393,45.213,3
+Ryzen 9 8945HS,latency,67108864,ns,92.821,88.034,94.236,3
+Ryzen 9 8945HS,bandwidth,67108864,GB/s,39.492,35.021,39.949,3
+Ryzen 9 8945HS,latency,100663296,ns,99.149,95.021,100.82,3
+Ryzen 9 8945HS,bandwidth,100663296,GB/s,39.842,36.281,40.111,3
+Ryzen 9 8945HS,latency,134217728,ns,103.89,99.875,105.43,3
+Ryzen 9 8945HS,bandwidth,134217728,GB/s,39.879,36.641,40.586,3
+Ryzen 9 8945HS,latency,201326592,ns,109.71,106.66,111.28,3
+Ryzen 9 8945HS,bandwidth,201326592,GB/s,44.523,39.794,46.13,3
+Ryzen 9 8945HS,latency,268435456,ns,114.03,111.73,114.92,3
+Ryzen 9 8945HS,bandwidth,268435456,GB/s,50.077,46.634,50.616,3
+Jetson Orin Nano,latency,4096,ns,3.3615,2.9766,3.3618,3
+Jetson Orin Nano,bandwidth,4096,GB/s,16,14.222,16,3
+Jetson Orin Nano,latency,6144,ns,3.1569,2.9768,3.157,3
+Jetson Orin Nano,bandwidth,6144,GB/s,17.455,17.455,19.2,3
+Jetson Orin Nano,latency,8192,ns,2.9766,2.9763,3.1569,3
+Jetson Orin Nano,bandwidth,8192,GB/s,19.692,18.286,19.692,3
+Jetson Orin Nano,latency,12288,ns,2.9766,2.9765,2.9767,3
+Jetson Orin Nano,bandwidth,12288,GB/s,20.211,19.2,20.211,3
+Jetson Orin Nano,latency,16384,ns,2.9767,2.9766,2.9767,3
+Jetson Orin Nano,bandwidth,16384,GB/s,19.692,19.692,20.48,3
+Jetson Orin Nano,latency,24576,ns,2.9766,2.9764,2.9782,3
+Jetson Orin Nano,bandwidth,24576,GB/s,20.757,20.211,21.333,3
+Jetson Orin Nano,latency,32768,ns,2.9766,2.9764,2.9768,3
+Jetson Orin Nano,bandwidth,32768,GB/s,20.898,20.48,20.898,3
+Jetson Orin Nano,latency,49152,ns,2.9767,2.9766,2.9793,3
+Jetson Orin Nano,bandwidth,49152,GB/s,21.041,20.748,21.041,3
+Jetson Orin Nano,latency,65536,ns,2.9791,2.9785,2.9811,3
+Jetson Orin Nano,bandwidth,65536,GB/s,21.113,20.687,21.113,3
+Jetson Orin Nano,latency,98304,ns,8.63,8.6255,8.8275,3
+Jetson Orin Nano,bandwidth,98304,GB/s,21.182,21.041,21.186,3
+Jetson Orin Nano,latency,131072,ns,8.8823,8.7315,8.9198,3
+Jetson Orin Nano,bandwidth,131072,GB/s,21.223,21.223,21.333,3
+Jetson Orin Nano,latency,196608,ns,9.5371,9.4842,10.8,3
+Jetson Orin Nano,bandwidth,196608,GB/s,20.969,20.967,21.257,3
+Jetson Orin Nano,latency,262144,ns,12.054,11.842,12.54,3
+Jetson Orin Nano,bandwidth,262144,GB/s,21.113,20.843,21.168,3
+Jetson Orin Nano,latency,393216,ns,12.617,12.542,12.862,3
+Jetson Orin Nano,bandwidth,393216,GB/s,20.897,20.687,21.04,3
+Jetson Orin Nano,latency,524288,ns,13.359,13.329,13.435,3
+Jetson Orin Nano,bandwidth,524288,GB/s,20.685,20.377,20.871,3
+Jetson Orin Nano,latency,786432,ns,13.391,13.332,13.44,3
+Jetson Orin Nano,bandwidth,786432,GB/s,19.676,18.875,19.786,3
+Jetson Orin Nano,latency,1048576,ns,13.237,13.164,13.322,3
+Jetson Orin Nano,bandwidth,1048576,GB/s,19.128,18.745,19.151,3
+Jetson Orin Nano,latency,1572864,ns,13.073,12.645,13.142,3
+Jetson Orin Nano,bandwidth,1572864,GB/s,18.415,16.729,18.484,3
+Jetson Orin Nano,latency,2097152,ns,12.27,11,12.487,3
+Jetson Orin Nano,bandwidth,2097152,GB/s,17.452,15.43,17.588,3
+Jetson Orin Nano,latency,3145728,ns,18.052,16.847,18.172,3
+Jetson Orin Nano,bandwidth,3145728,GB/s,15.633,13.149,16.755,3
+Jetson Orin Nano,latency,4194304,ns,33.334,30.245,36.146,3
+Jetson Orin Nano,bandwidth,4194304,GB/s,13.31,10.972,14.076,3
+Jetson Orin Nano,latency,6291456,ns,74.975,61.998,153.02,3
+Jetson Orin Nano,bandwidth,6291456,GB/s,11.881,10.432,12.898,3
+Jetson Orin Nano,latency,8388608,ns,149.49,133.45,207.49,3
+Jetson Orin Nano,bandwidth,8388608,GB/s,10.69,10.207,11.212,3
+Jetson Orin Nano,latency,12582912,ns,172.68,170.46,236.54,3
+Jetson Orin Nano,bandwidth,12582912,GB/s,10.054,9.9738,10.788,3
+Jetson Orin Nano,latency,16777216,ns,207.84,206.69,225.74,3
+Jetson Orin Nano,bandwidth,16777216,GB/s,9.4951,9.4131,9.5625,3
+Jetson Orin Nano,latency,25165824,ns,240.25,236.98,242.05,3
+Jetson Orin Nano,bandwidth,25165824,GB/s,9.4381,9.4099,9.441,3
+Jetson Orin Nano,latency,33554432,ns,255.4,255.19,257.46,3
+Jetson Orin Nano,bandwidth,33554432,GB/s,9.6343,9.5521,9.6474,3
+Jetson Orin Nano,latency,50331648,ns,272.67,272.36,279.48,3
+Jetson Orin Nano,bandwidth,50331648,GB/s,9.3434,9.2863,9.354,3
+Jetson Orin Nano,latency,67108864,ns,289.45,289.12,290.56,3
+Jetson Orin Nano,bandwidth,67108864,GB/s,9.1748,9.1625,9.1898,3
+Jetson Orin Nano,latency,100663296,ns,295.33,295.22,297.98,3
+Jetson Orin Nano,bandwidth,100663296,GB/s,8.9969,8.9537,9.0414,3
+Jetson Orin Nano,latency,134217728,ns,298.62,298.19,299.78,3
+Jetson Orin Nano,bandwidth,134217728,GB/s,8.8902,8.8695,8.9596,3
+Jetson Orin Nano,latency,201326592,ns,300.81,300.61,300.95,3
+Jetson Orin Nano,bandwidth,201326592,GB/s,8.8653,8.8189,8.8808,3
+Jetson Orin Nano,latency,268435456,ns,301.33,301.18,301.39,3
+Jetson Orin Nano,bandwidth,268435456,GB/s,8.8156,8.8055,8.8288,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,4096,ns,0.99274,0.95158,0.99784,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,4096,GB/s,45.011,40.96,47.08,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,6144,ns,0.98296,0.95158,0.9927,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,6144,GB/s,46.901,46.545,48.762,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,8192,ns,0.99278,0.95158,0.9976,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,8192,GB/s,47.906,47.628,49.648,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,12288,ns,0.99656,0.95154,0.99791,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,12288,GB/s,50.568,49.152,52.738,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,16384,ns,0.99278,0.95157,0.9983,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,16384,GB/s,51.04,50.568,52.682,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,24576,ns,0.99274,0.95161,0.99818,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,24576,GB/s,51.63,51.094,54.98,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,32768,ns,1.0777,1.0329,1.083,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,32768,GB/s,52.178,51.93,54.432,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,49152,ns,3.0161,2.8904,3.0466,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,49152,GB/s,52.234,52.178,55.041,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,65536,ns,3.0167,2.896,3.0418,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,65536,GB/s,53.023,52.724,55.351,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,98304,ns,2.9953,2.8851,3.0207,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,98304,GB/s,53.572,53.339,55.351,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,131072,ns,2.9876,2.9072,3.0213,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,131072,GB/s,53.806,53.281,55.586,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,196608,ns,2.9811,2.9082,2.9883,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,196608,GB/s,53.895,53.339,55.665,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,262144,ns,2.9821,2.8928,2.9865,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,262144,GB/s,54.039,53.499,55.918,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,393216,ns,3.4776,3.3191,3.5037,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,393216,GB/s,54.11,53.491,55.807,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,524288,ns,3.7977,3.6194,3.8353,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,524288,GB/s,54.095,53.548,55.864,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,786432,ns,4.8363,4.468,5.0095,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,786432,GB/s,53.605,53.379,53.998,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,1048576,ns,6.5609,6.1801,6.6545,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,1048576,GB/s,54.064,53.658,55.775,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,1572864,ns,9.1265,8.5866,9.4829,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,1572864,GB/s,53.603,53.481,55.884,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,2097152,ns,9.5659,9.3522,10.261,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,2097152,GB/s,54.043,53.589,55.893,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,3145728,ns,10.225,10.199,10.506,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,3145728,GB/s,53.612,52.408,55.922,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,4194304,ns,11.567,10.013,12.209,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,4194304,GB/s,52.456,52.456,55.87,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,6291456,ns,21.799,11.018,28.106,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,6291456,GB/s,53.033,50.798,55.155,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,8388608,ns,14.85,14.653,20.328,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,8388608,GB/s,53.783,52.359,54.164,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,12582912,ns,17.428,15.354,20.29,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,12582912,GB/s,51.683,51.498,52.839,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,16777216,ns,32.787,24.769,33.189,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,16777216,GB/s,51.665,49.054,53.859,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,25165824,ns,53.848,52.694,55.002,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,25165824,GB/s,49.066,47.566,50.628,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,33554432,ns,66.847,63.397,67.964,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,33554432,GB/s,49.406,46.899,50.172,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,50331648,ns,80.419,79.162,80.89,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,50331648,GB/s,42.174,41.04,42.174,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,67108864,ns,86.215,84.004,86.539,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,67108864,GB/s,41.676,41.625,42.053,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,100663296,ns,92.376,91.547,92.904,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,100663296,GB/s,42.5,41.488,43.207,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,134217728,ns,95.966,95.285,96.682,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,134217728,GB/s,50.624,50.253,51.309,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,201326592,ns,100.97,98.496,101.82,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,201326592,GB/s,51.005,50.747,52.055,3
+"Ryzen 7 8845HS, 2 MiB pages",latency,268435456,ns,104.62,102.75,104.82,3
+"Ryzen 7 8845HS, 2 MiB pages",bandwidth,268435456,GB/s,51.201,50.095,52.737,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,4096,ns,0.95886,0.95878,0.9634,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,4096,GB/s,45.511,40.96,45.511,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,6144,ns,0.95878,0.95878,0.96366,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,6144,GB/s,47.262,46.901,51.2,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,8192,ns,0.95897,0.95882,0.96336,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,8192,GB/s,50.882,48.188,51.2,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,12288,ns,0.95878,0.95878,0.99516,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,12288,GB/s,50.988,50.988,51.2,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,16384,ns,0.95881,0.95878,0.9634,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,16384,GB/s,51.2,51.04,52.682,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,24576,ns,0.95889,0.95878,0.9634,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,24576,GB/s,53.31,53.31,53.31,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,32768,ns,1.0387,0.99424,1.0801,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,32768,GB/s,53.63,53.542,53.63,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,49152,ns,2.8824,2.8824,2.9087,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,49152,GB/s,54.492,54.492,54.492,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,65536,ns,2.8868,2.8867,2.915,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,65536,GB/s,54.522,54.522,54.934,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,98304,ns,2.9173,2.913,2.9751,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,98304,GB/s,55.103,55.103,55.134,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,131072,ns,2.9144,2.9133,2.9146,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,131072,GB/s,55.188,54.957,55.188,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,196608,ns,2.917,2.886,2.9174,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,196608,GB/s,55.289,55.274,55.289,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,262144,ns,2.9184,2.9174,2.9214,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,262144,GB/s,55.433,55.328,55.433,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,393216,ns,3.22,3.0608,3.7146,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,393216,GB/s,55.437,55.429,55.515,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,524288,ns,3.5839,3.3741,4.2144,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,524288,GB/s,55.439,55.439,55.492,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,786432,ns,4.9351,4.1341,6.1866,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,786432,GB/s,55.476,55.476,55.515,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,1048576,ns,6.2664,5.3621,7.0994,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,1048576,GB/s,55.524,55.436,55.82,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,1572864,ns,8.3455,8.2399,8.79,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,1572864,GB/s,55.572,55.435,55.732,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,2097152,ns,8.65,8.5084,8.8474,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,2097152,GB/s,55.508,55.48,55.672,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,3145728,ns,9.766,9.7603,10.643,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,3145728,GB/s,55.524,48.321,55.801,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,4194304,ns,10.177,9.9823,10.18,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,4194304,GB/s,55.502,55.334,55.531,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,6291456,ns,10.427,10.414,10.437,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,6291456,GB/s,55.431,55.347,55.51,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,8388608,ns,10.689,10.674,10.726,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,8388608,GB/s,55.329,54.955,55.458,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,12582912,ns,10.935,10.932,10.984,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,12582912,GB/s,54.999,52.773,55.057,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,16777216,ns,19.49,18.163,21.862,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,16777216,GB/s,53.037,51.704,54.134,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,25165824,ns,54.379,51.572,57.837,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,25165824,GB/s,52.588,50.245,53.071,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,33554432,ns,64.522,63.301,68.359,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,33554432,GB/s,49.318,49.226,51.525,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,50331648,ns,79.61,79.584,82.393,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,50331648,GB/s,42.405,42.25,42.419,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,67108864,ns,84.902,84.733,85.796,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,67108864,GB/s,42.43,42.361,42.479,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,100663296,ns,90.96,90.832,91.443,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,100663296,GB/s,41.951,41.877,43.111,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,134217728,ns,94.89,94.66,96.427,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,134217728,GB/s,51.914,51.377,52.228,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,201326592,ns,99.636,99.572,101.39,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,201326592,GB/s,52.6,52.42,52.625,3
+"Ryzen 9 8945HS, 2 MiB pages",latency,268435456,ns,102.91,102.71,104.55,3
+"Ryzen 9 8945HS, 2 MiB pages",bandwidth,268435456,GB/s,52.274,52.111,52.67,3
