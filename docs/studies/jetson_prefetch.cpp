@@ -53,25 +53,33 @@ double since(clock_type::time_point t) {
     return std::chrono::duration<double>(clock_type::now() - t).count();
 }
 
-/// Newly mapped memory, every page touched.
+/// Newly mapped memory, every page touched. It starts at a 2 MiB boundary and takes whole
+/// multiples of 2 MiB. Inaccessible memory on both sides keeps the kernel from joining it
+/// with its neighbours, so that the pages counted for it are its own.
 class region {
 public:
-    region(std::size_t n, bool huge) : bytes_((n * sizeof(double) + unit - 1) / unit * unit + unit) {
-        raw_ = mmap(nullptr, bytes_, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    region(std::size_t n, bool huge)
+        : bytes_((n * sizeof(double) + unit - 1) / unit * unit), mapped_(bytes_ + 2 * unit) {
+        raw_ = mmap(nullptr, mapped_, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (raw_ == MAP_FAILED) {
             std::perror("mmap");
             std::exit(1);
         }
-        madvise(raw_, bytes_, huge ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
-        const auto at = (reinterpret_cast<std::uintptr_t>(raw_) + unit - 1) / unit * unit;
+        const auto at = reinterpret_cast<std::uintptr_t>(raw_) / unit * unit + unit;
         data_ = reinterpret_cast<double*>(at);
-        std::memset(raw_, 0, bytes_);
+        if (mprotect(data_, bytes_, PROT_READ | PROT_WRITE) != 0) {
+            std::perror("mprotect");
+            std::exit(1);
+        }
+        madvise(data_, bytes_, huge ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
+        std::memset(data_, 0, bytes_);
     }
-    ~region() { munmap(raw_, bytes_); }
+    ~region() { munmap(raw_, mapped_); }
     region(const region&) = delete;
     region& operator=(const region&) = delete;
     double* data() { return data_; }
-    /// The size of the pages in use, from the kernel's list of this process's memory.
+    /// The size of the pages in use, from the kernel's list of this process's memory. Empty if
+    /// the list has no entry for exactly this memory.
     const char* pages() const {
         std::ifstream f("/proc/self/smaps");
         const auto mine = reinterpret_cast<std::uintptr_t>(data_);
@@ -79,10 +87,9 @@ public:
         for (std::string line; std::getline(f, line);) {
             unsigned long from = 0, to = 0, kib = 0;
             if (std::sscanf(line.c_str(), "%lx-%lx ", &from, &to) == 2) {
-                in = from <= mine && mine < to;
+                in = from == mine && to == mine + bytes_;
             } else if (in && std::sscanf(line.c_str(), "AnonHugePages: %lu kB", &kib) == 1) {
-                // The part before the first 2 MiB boundary cannot use huge pages.
-                return kib == 0 ? "4k" : kib * 1024 + 2 * unit >= bytes_ ? "2m" : "mixed";
+                return kib == 0 ? "4k" : kib * 1024 == bytes_ ? "2m" : "mixed";
             }
         }
         return "";
@@ -90,7 +97,7 @@ public:
 
 private:
     static constexpr std::size_t unit = std::size_t{2} << 20;
-    std::size_t bytes_;
+    std::size_t bytes_, mapped_;
     void* raw_ = nullptr;
     double* data_ = nullptr;
 };

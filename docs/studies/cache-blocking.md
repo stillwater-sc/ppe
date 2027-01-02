@@ -125,10 +125,10 @@ the order of the reads changed:
 
 | Copy | Order of the reads | GFLOP/s | Cycles stalled on memory, per step |
 |---|---|---|---|
-| 1 MiB | in order | 9.81 | 0.24 |
-| 1 MiB | shuffled | 5.51 | 7.1 |
-| 24 MiB | in order | 9.66 | 0.73 |
-| 24 MiB | shuffled | 1.75 | 45.6 |
+| 1 MiB | in order | 9.80 | 0.27 |
+| 1 MiB | shuffled | 5.46 | 7.4 |
+| 24 MiB | in order | 9.66 | 0.72 |
+| 24 MiB | shuffled | 1.74 | 46.0 |
 
 *Table 3. Medians of seven runs. A step is 72 operations. The reads are shuffled in groups of six cache lines, and a prefetcher cannot
 predict where the next group begins.*
@@ -136,19 +136,19 @@ predict where the next group begins.*
 The prefetcher itself was neither switched off nor counted, so this is an inference from the
 order of the reads.
 
-In order, the bandwidth is enough: 10 GFLOP/s takes 6.7 GB/s, and one core reads 9.6 GB/s from main memory. So at this size the
+In order, the bandwidth is enough: 10 GFLOP/s takes 6.7 GB/s, and one core reads 9.7 GB/s from main memory. So at this size the
 copy needs no cache, and blocking has nothing to gain.
 
 ![Speed against the amount of data read in turn, for the matrix product and for plain reads](../img/studies/jetson-prefetch.svg)
 
 *Figure 2. Jetson, one core. Medians, with the range of the runs.*
 
-**The speed dips when the copy is between about 5 and 10 MiB.** It falls from 10.2 GFLOP/s at 2.5 MiB to 7.7 at 6 MiB, and recovers to 9.6 or more from
+**The speed dips when the copy is between about 5 and 10 MiB.** It falls from 10.2 GFLOP/s at 2.5 MiB to 7.3 at 6 MiB, and recovers to 9.6 or more from
 12 MiB on. What counts is the amount of data read in turn:
 
-- **Less reuse can be faster.** One copy of 8 MiB gives 8.7 GFLOP/s, and two of them in turn 9.6.
-- **The dip can be produced with small copies.** One of 2.5 MiB gives 10.2, and three in turn 8.4.
-- **Whole products follow it.** Without blocking, *n* = 840 (5.4 MiB) gives 7.2 and *n* = 1440 (16 MiB) 10.1. This was predicted from
+- **Less reuse can be faster.** One copy of 8 MiB gives 8.5 GFLOP/s, and two of them in turn 9.6.
+- **The dip can be produced with small copies.** One of 2.5 MiB gives 10.2, and three in turn 8.2.
+- **Whole products follow it.** Without blocking, *n* = 840 (5.4 MiB) gives 7.25 and *n* = 1440 (16 MiB) 10.1. This was predicted from
   a first version of the experiment before it was measured.
 
 **The size of the memory pages does not explain it.** The dip appears with pages of 4 KiB and of 2 MiB:
@@ -156,15 +156,15 @@ copy needs no cache, and blocking has nothing to gain.
 | Copy | 4 KiB pages | 2 MiB pages |
 |---|---|---|
 | 2.5 MiB | 10.2 (10.2 to 10.3) | 10.2 (10.2 to 10.2) |
-| 5 MiB | 8.02 (7.61 to 9.60) | 8.85 (8.71 to 9.38) |
-| 6 MiB | 7.65 (7.21 to 9.43) | 6.64 (6.20 to 9.70) |
-| 7 MiB | 7.82 (7.53 to 8.69) | 8.74 (7.48 to 9.75) |
-| 24 MiB | 9.75 (9.67 to 9.76) | 9.69 (9.63 to 9.78) |
+| 5 MiB | 7.80 (7.58 to 8.32) | 8.80 (8.72 to 9.01) |
+| 6 MiB | 7.19 (6.72 to 8.43) | 7.24 (6.30 to 9.70) |
+| 7 MiB | 8.15 (7.51 to 8.32) | 7.94 (7.45 to 9.71) |
+| 24 MiB | 9.74 (9.68 to 9.75) | 9.70 (9.49 to 9.75) |
 
 *Table 4. GFLOP/s, median and range of seven runs, each in newly mapped memory.*
 
-Inside the dip the speed changes from one mapping to the next, so the place of the data in memory seems to matter. The clock of the
-memory does not explain the dip either: its median latency was 297 to 304 ns after the runs of every size. Nor does the bandwidth, which falls steadily and has no dip.
+Large pages helped at 5 MiB, also in two earlier runs of the experiment, but not reliably at 6 or 7 MiB. Inside the dip the speed changes from one mapping to the next, so the place of the data in memory seems to matter. The clock of the
+memory does not explain the dip either: its median latency was 297 to 300 ns after the runs of every size. Nor does the bandwidth, which falls steadily and has no dip.
 
 **The cause of the dip is not known.** It lies around 6 MiB, which is the L3 and the 4 MiB system cache of the Orin together. At the dip, the core writes
 almost as much on its bus as it reads, although the product hardly writes: presumably lines that L3 passes on to the system
