@@ -69,6 +69,7 @@ const FILE_MAP = {
   'studies/layer-bandwidth.md':       'studies/layer-bandwidth.md',
   'studies/machine-balance.md':       'studies/machine-balance.md',
   'studies/cache-blocking.md':        'studies/cache-blocking.md',
+  'studies/gpu-latency.md':           'studies/gpu-latency.md',
   'studies/storage.md':               'studies/storage.md',
   'studies/network.md':               'studies/network.md',
 

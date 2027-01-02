@@ -175,6 +175,8 @@ core do not show the system cache, so neither was confirmed.
 memory, gave 8.0 to 9.9 GFLOP/s, and eight more sweeps with the study's program 8.1 to 9.8. The 7.92 in Table 1 is
 the slow end, and so the gain of 1.28 is the largest to expect and not a typical one.
 
+The GPU of the same board hides the latency in another way, with many threads. [Study 8](gpu-latency.md) measures it.
+
 ### The plain loop, and matrix sizes that are powers of two
 
 | Machine | n = 1008 | n = 1024 | n = 2040 | n = 2048 |

@@ -203,7 +203,8 @@ driver.
   only the chip's highest, 1020 MHz.
 - **The memory bandwidth is unknown.** CUDA's "memory clock" is 918 MHz here, the same as the GPU's
   limit. The 29.4 GB/s calculated from it cannot be right: the six CPU cores alone write to the same
-  memory at 38.5 GB/s, measured. Versions before #71 showed both wrong figures.
+  memory at 38.5 GB/s, measured. Versions before #71 showed both wrong figures. The GPU reads
+  it at 93 GB/s once the memory is [up to speed](../studies/gpu-latency.md).
 
 "Device memory" is the same LPDDR5 the CPU uses.
 
