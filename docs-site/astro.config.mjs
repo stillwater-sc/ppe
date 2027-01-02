@@ -68,6 +68,7 @@ export default defineConfig({
             'studies/layer-bandwidth',
             'studies/machine-balance',
             'studies/cache-blocking',
+            'studies/gpu-latency',
             'studies/storage',
             'studies/network',
           ],

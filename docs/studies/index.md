@@ -33,9 +33,10 @@ The order matters: each study uses what the ones before it established.
 | 5 | [Cache blocking of matrix multiplication](cache-blocking.md) | Do the cache sizes predict the best tile size? | `app_blocking_study` |
 | 6 | [Storage](storage.md) | What do block size and queue depth cost or gain? | `app_storage_hierarchy` |
 | 7 | [Network](network.md) | What do message size and connection count cost or gain? | `app_network_hierarchy` |
+| 8 | [Hiding memory latency on a GPU](gpu-latency.md) | What hides the memory's latency on the Jetson's GPU, and what does that leave for blocking? | `jetson_simt` |
 
 Studies 2 to 5 apply to stored-program machines with caches. Study 1 says whether the
-engine is one.
+engine is one. Study 8 is about a GPU.
 
 ## Questions without a program yet
 
@@ -47,7 +48,7 @@ These belong in the sequence, but nothing in the repository measures them today:
 - **Address translation:** the reach of the TLB and the cost of a miss. Study 2 has a
   first experiment.
 - **Engines other than CPUs:** GPUs, KPUs and Qualcomm's NPUs are identified from what a driver or a
-  configuration file says, and are not measured. DSPs, TPUs and other NPUs are not detected.
+  configuration file says. Of these, only the Jetson's GPU is measured, in study 8. DSPs, TPUs and other NPUs are not detected.
 
 Sustained power and temperature with all engines loaded has its own section,
 [Power](../power/index.md).

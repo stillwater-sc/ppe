@@ -287,6 +287,30 @@ def prefetch():
     save(fig, "jetson-prefetch")
 
 
+def simt():
+    d = [r for r in rows("jetson-simt") if r["test"] == "stream" and r["mib"] == "32"]
+
+    def curve(order, fma, batch, column):
+        return {int(r["warps_per_sm"]): float(r[column]) for r in d
+                if (r["order"], r["fma"], r["batch"]) == (order, str(fma), str(batch))}
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.2), sharex=True)
+    for label, order, batch, color, mark in (
+            ("in order, 4 reads at a time", "sequential", 4, "#6a4ce2", "P"),
+            ("in order", "sequential", 1, "#257de0", "o"), ("shuffled", "shuffled", 1, "#f47230", "s")):
+        c = curve(order, 3, batch, "rate")
+        axes[0].plot(list(c), list(c.values()), color=color, marker=mark, label=label,
+                     markersize=11 if label == "in order" else None)  # the two orders coincide
+    for ops, fma, color, mark in ((48, 96, "#00b894", "D"), (12, 24, "#f2a600", "^"), (1.5, 3, "#257de0", "o")):
+        c, free = (curve(order, fma, 1, "gflop_s") for order in ("sequential", "none"))
+        axes[1].plot(list(c), [c[w] / free[w] for w in c], color=color, marker=mark,
+                     label=f"{ops} operations per byte")
+    for ax, y in zip(axes, ("GB/s", "speed relative to no reads")):
+        ax.set_xlabel("warps per SM"), ax.set_ylabel(y), ax.set_ylim(0)
+        ax.set_xticks([1, 8, 16, 32, 48]), ax.legend(frameon=False, loc="upper left")
+    axes[0].set_ylim(0, 130), axes[1].set_ylim(0, 1)  # room for the legend
+    save(fig, "jetson-simt")
+
+
 def network():
     # The 64 KiB rows come from the connection sweep. It times separate sender threads from
     # their common start to the last join, so they do not belong on the message-size curve.
@@ -309,5 +333,5 @@ def network():
 
 
 if __name__ == "__main__":
-    for draw in (latency, bandwidth, roofline, blocking, prefetch, storage, network):
+    for draw in (latency, bandwidth, roofline, blocking, prefetch, simt, storage, network):
         draw()
