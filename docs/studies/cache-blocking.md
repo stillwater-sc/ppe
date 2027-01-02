@@ -54,7 +54,8 @@ taskset -c 4 ./build-release/applications/app_blocking_study --kernel packed --s
 
 ![Speed of each tile size relative to the fastest, for two kernels and two matrix sizes](../img/studies/blocking.svg)
 
-*Figure 1. Median speed of each tile size divided by that of the fastest, three runs each.*
+*Figure 1. Median speed of each tile size divided by that of the fastest, three runs each.
+The unblocked result does not count as a tile, so it can exceed 1.*
 
 | n | Machine | L1 tile | L2 tile | L3 tile | Fastest tile | No blocking | Gain | Fastest, of the peak |
 |---|---|---|---|---|---|---|---|---|
@@ -75,10 +76,10 @@ taskset -c 4 ./build-release/applications/app_blocking_study --kernel packed --s
 "Fastest tile" leaves out the unblocked case, and the gain compares the two. The peak is the
 calculated one of [Study 4](machine-balance.md).*
 
-**One of the derived tiles is always within about 3% of the fastest.** On the i7 it is the one for L2, and on the
+**One of the derived tiles is always within 2% of the fastest tile.** On the i7 it is the one for L2, and on the
 other machines the one for the last cache: L3, or L2 on the Mac mini, which reports no L3. Picking the wrong cache
 costs speed. At *n* = 2040 the L3 tile of the i7 loses 15%, and the L2 tiles of the other machines with an L3 lose 8% to
-20%. The L1 tiles lose 7% to 63%.
+19%. The L1 tiles lose 7% to 63%.
 
 **Which cache it is depends on how fast the cache is.** The kernel reads the copied tile of *B* again
 for every few rows of *A*: 4 rows on the i7, 8 on the Ryzens and 6 on the Arm cores. That is *rows* / 4 operations per
@@ -90,12 +91,12 @@ level can sustain. Table 2 divides that by the calculated peak of the core.
 | i7 | 2.7 | 1.2 | 0.6 | 99% | 85% | 36% |
 | Ryzen 7 | 5.9 | 4.8 | 1.2 | 91% | 100% | 71% |
 | Ryzen 9 | 5.9 | 4.8 | 1.2 | 92% | 99% | 70% |
-| Jetson | 4.4 | 3.9 | 1.8 | 80% | 97% | 100% |
+| Jetson | 4.4 | 3.9 | 1.8 | 81% | 99% | 102% |
 | VENTUNO Q | 4.4 | 3.5 | 2.0 | 88% | 100% | 85% |
 | Mac mini | 3.1 | - | 2.1 | 99% | - | 99% |
 
 *Table 2. Left: the speed each level can sustain for the copy, divided by the peak. Right: the measured speed at n = 2040
-with the tile for that level, or without blocking for main memory, relative to the fastest.*
+with the tile for that level, or without blocking for main memory, relative to the fastest tile.*
 
 The largest cache with a ratio of 2.7 or more holds the best derived tile on every machine. The i7's L3 reaches only 1.2, which
 is why its L2 tile wins. A ratio just above 1 is not enough, because the core also has to read *A* and *C*, and
@@ -141,7 +142,7 @@ loop for the same matrices.
 ## Conclusions
 
 1. **The hypothesis holds with an efficient kernel.** On every machine, one of the three derived tiles is within
-   about 3% of the fastest.
+   2% of the fastest tile.
 2. **Cache sizes alone do not say which one.** With a packed kernel, take the largest cache that can deliver the copied tile about
    three times as fast as the core computes. That was L2 on the i7, and the last cache elsewhere. Bandwidths and
    the peak are both measured by this repository's tools. The plain loop needs a trial.

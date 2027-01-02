@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `app_blocking_study --kernel packed` runs the sweep with the vectorized matrix product of
   `app_roofline`, 2.4 to 4.2 times as fast as the plain loop.
 - The cache blocking study is repeated with it on all six machines, at matrix sizes that are not powers
-  of two. One of the tiles derived from the cache sizes is always within about 3% of the fastest: L2's on the i7,
+  of two. One of the tiles derived from the cache sizes is always within 2% of the fastest tile: L2's on the i7,
   the last cache's elsewhere. The earlier finding that blocking does not help on the Jetson and the Mac mini
   came from the plain loop at powers of two.
 - `app_roofline --sweep` tests the roofline with measured operators (#74): sum, dot product, AXPY,

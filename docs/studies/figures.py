@@ -226,7 +226,7 @@ def blocking():
             for m in COLOR:
                 s = series(d, "tile", machine=m, n=n, kernel=kernel)
                 if s:
-                    best = max(s[1])
+                    best = max(v for tile, v in zip(s[0], s[1]) if tile < n)  # not the unblocked one
                     line(ax, [s[0]] + [[v / best for v in k] for k in s[1:]], m, band=False)
             ax.set_xscale("log", base=2)
             log_axis(ax.xaxis, [8, 32, 128, 512, 2048], plain)

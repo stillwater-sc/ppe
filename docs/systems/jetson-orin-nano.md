@@ -139,7 +139,7 @@ Matrix multiplication on one core, GFLOP/s, with the tile size in parentheses:
 | loop | 1008 | 3.59 (48) | 3.01 (104) | 2.33 (288) | 3.66 (64) | 3.13 |
 | loop | 2040 | 2.11 (48) | 1.97 (104) | 2.25 (288) | 2.37 (512) | 2.29 |
 
-The tile derived from L3 is within 3% of the fastest with the packed kernel. See [the study](../studies/cache-blocking.md).
+The tile derived from L3 is within 2% of the fastest with the packed kernel. See [the study](../studies/cache-blocking.md).
 
 ## Storage
 
