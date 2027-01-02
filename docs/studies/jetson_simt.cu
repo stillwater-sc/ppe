@@ -152,6 +152,13 @@ int main(int argc, char** argv) {
         std::fprintf(help ? stdout : stderr, "Usage: jetson_simt\nMeasures for one to two minutes and prints CSV.\n");
         return help ? 0 : 2;
     }
+    int devices = 0;
+    const cudaError_t found = cudaGetDeviceCount(&devices);
+    if (found == cudaErrorNoDevice || found == cudaErrorInsufficientDriver || (found == cudaSuccess && devices == 0)) {
+        std::fprintf(stderr, "No CUDA device: %s. Nothing measured.\n", cudaGetErrorString(found));
+        return 0;
+    }
+    CHECK(found);
     cudaDeviceProp gpu;
     CHECK(cudaGetDeviceProperties(&gpu, 0));
     const int sms = gpu.multiProcessorCount;
@@ -172,7 +179,9 @@ int main(int argc, char** argv) {
         uint32_t bits = 13;   // 1 MiB in pieces of 128 bytes
         while ((1 << (bits - 13)) < mib) ++bits;
         const shape s = shape_of(warps, sms);
-        const auto pieces = (uint32_t)(std::min(3.0e6, 1.2e5 * warps) * (F > 90 ? 0.5 : 1));
+        // A whole number of rounds of all warps, so that the work is exactly what is counted.
+        const uint32_t round = sms * warps * B;
+        const uint32_t pieces = (uint32_t)(std::min(3.0e6, 1.2e5 * warps) * (F > 90 ? 0.5 : 1)) / round * round;
         const char* names[] = {"sequential", "shuffled", "none"};
         for (const order how : {sequential, shuffled, none}) {
             char name[96];

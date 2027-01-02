@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A study of how the Jetson's GPU hides the latency of main memory (`docs/studies/gpu-latency.md`). Many threads do it:
-  a read takes 700 ns with 1 or 48 warps per core, and shuffling the reads costs at most 9%. The GPU is
+  with one read at a time per warp, a read takes 700 ns with 1 or 48 warps per core, and shuffling the reads costs at most 9%. The GPU is
   limited by bandwidth instead. The program is `docs/studies/jetson_simt.cu`.
 - The blocking study explains why the Jetson is fast without blocking: its reads are in order, and most likely
   the prefetcher hides the latency of main memory. With the same reads of a 24 MiB copy shuffled, the product is 5.5 times slower. It also shows an
