@@ -220,21 +220,22 @@ def roofline():
 
 def blocking():
     d = rows("blocking")
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.2), sharey=True)
-    for ax, n in zip(axes, (1024, 2048)):
-        for m in COLOR:
-            s = series(d, "tile", machine=m, n=n)
-            if not s:
-                continue
-            base = s[1][-1]  # the tile as large as the matrix: unblocked
-            line(ax, [s[0]] + [[v / base for v in k] for k in s[1:]], m, band=False)
-        ax.axhline(1, color=MUTED, linewidth=1.5, dashes=(4, 3))
-        ax.set_xscale("log", base=2)
-        log_axis(ax.xaxis, [8, 32, 128, 512, 2048][: 5 if n == 2048 else 4], plain)
-        ax.set_title(f"n = {n}", loc="left", fontsize=10, color=INK), ax.set_xlabel("tile size")
-    axes[0].set_ylabel("speed relative to unblocked"), axes[0].set_ylim(0)
-    h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.04))
+    fig, axes = plt.subplots(2, 2, figsize=(9.5, 7.6), sharex=True, sharey=True)
+    for row, kernel in zip(axes, ("packed", "loop")):
+        for ax, n in zip(row, (1008, 2040)):
+            for m in COLOR:
+                s = series(d, "tile", machine=m, n=n, kernel=kernel)
+                if s:
+                    best = max(s[1])
+                    line(ax, [s[0]] + [[v / best for v in k] for k in s[1:]], m, band=False)
+            ax.set_xscale("log", base=2)
+            log_axis(ax.xaxis, [8, 32, 128, 512, 2048], plain)
+            ax.set_title(f"{kernel} kernel, n = {n}", loc="left", fontsize=10, color=INK)
+        row[0].set_ylabel("speed relative to the fastest tile"), row[0].set_ylim(0)
+    for ax in axes[1]:
+        ax.set_xlabel("tile size; the last point is no blocking")
+    h, l = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.02))
     save(fig, "blocking")
 
 

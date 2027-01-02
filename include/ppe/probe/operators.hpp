@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -343,6 +344,8 @@ inline constexpr std::size_t gemm_rows = 6;   // 18 sums, 3 vectors of B, 6 of A
 inline constexpr std::size_t gemm_rows = simd::chains / 3;
 #endif
 inline constexpr std::size_t gemm_cols = 3 * simd::lanes;
+/// Block sizes of op_gemm are multiples of this: of both of the above, and even.
+inline constexpr std::size_t gemm_unit = std::lcm(std::lcm(gemm_rows, gemm_cols), std::size_t{2});
 
 namespace detail {
 
@@ -396,21 +399,23 @@ inline void gemm_tile(std::size_t depth, const double* A, std::size_t lda, const
 }  // namespace detail
 
 /// C += A B for n x n matrices stored by rows, with a b x b block of B copied and kept
-/// in cache. n must be a multiple of b, and b of gemm_rows, gemm_cols and 2.
-/// `pack` holds b * b doubles.
+/// in cache. n and b must be multiples of gemm_unit. The last blocks are smaller when n
+/// is not a multiple of b. `pack` holds b * b doubles.
 PPE_NOINLINE inline void op_gemm(std::size_t n, std::size_t b, const double* A, const double* B,
                                  double* C, double* pack) {
     for (std::size_t kk = 0; kk < n; kk += b) {
+        const std::size_t depth = n - kk < b ? n - kk : b;
         for (std::size_t jj = 0; jj < n; jj += b) {
+            const std::size_t width = n - jj < b ? n - jj : b;
             double* out = pack;
-            for (std::size_t j = jj; j < jj + b; j += gemm_cols) {
-                for (std::size_t k = kk; k < kk + b; ++k) {
+            for (std::size_t j = jj; j < jj + width; j += gemm_cols) {
+                for (std::size_t k = kk; k < kk + depth; ++k) {
                     for (std::size_t c = 0; c < gemm_cols; ++c) *out++ = B[k * n + j + c];
                 }
             }
             for (std::size_t i = 0; i < n; i += gemm_rows) {
-                for (std::size_t j = 0; j < b; j += gemm_cols) {
-                    detail::gemm_tile(b, A + i * n + kk, n, pack + j * b, C + i * n + jj + j, n,
+                for (std::size_t j = 0; j < width; j += gemm_cols) {
+                    detail::gemm_tile(depth, A + i * n + kk, n, pack + j * depth, C + i * n + jj + j, n,
                                       std::make_index_sequence<gemm_rows>{});
                 }
             }

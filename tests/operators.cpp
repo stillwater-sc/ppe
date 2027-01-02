@@ -113,11 +113,11 @@ int main(int argc, char** argv) {
     }
     expect_true("fft: the same as the definition", ok);
 
-    const std::size_t g = 48;
+    const std::size_t g = 72;   // 48 does not divide it: the last blocks are smaller
     stream_buffer M(2 * g * g), pack(g * g);
     for (std::size_t i = 0; i < M.size(); ++i) M[i] = static_cast<double>((i * 7) % 10);
     ok = true;
-    for (const std::size_t block : {24, 48}) {
+    for (const std::size_t block : {24, 48, 72}) {
         stream_buffer C(g * g, 2.0);
         op_gemm(g, block, M.data(), M.data() + g * g, C.data(), pack.data());
         for (std::size_t i = 0; i < g; ++i) {
@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
             }
         }
     }
-    expect_true("gemm: the same product for both block sizes", ok);
+    expect_true("gemm: the same product for every block size", ok);
     expect_true("the sweep's block sizes and row length fit every vector width",
                 24 % gemm_rows == 0 && 24 % gemm_cols == 0 && gemv_cols % op_step == 0 &&
                     128 % simd::lanes == 0);
