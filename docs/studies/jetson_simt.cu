@@ -17,7 +17,7 @@
 // random order.
 //
 // From the top of the repository, on the Jetson:
-//   nvcc -O3 -std=c++17 -o jetson_simt docs/studies/jetson_simt.cu
+//   nvcc -O3 -std=c++17 -arch=sm_87 -o jetson_simt docs/studies/jetson_simt.cu
 //   ./jetson_simt > jetson-simt.csv
 
 #include <cuda_runtime.h>
@@ -60,8 +60,10 @@ __host__ __device__ inline uint32_t shuffle_index(uint32_t x, uint32_t bits) {
 
 enum order { sequential, shuffled, none };
 
-template <int FMA, int BATCH>
-__global__ void stream(const float* data, uint32_t bits, uint32_t pieces, order how, float* out) {
+/// `take` is all ones for the shuffled order and zero for the sequential one. It selects with
+/// bit operations: with a condition, the compiler leaves the shuffling out of the sequential loop.
+template <int FMA, int BATCH, bool READ>
+__global__ void stream(const float* data, uint32_t bits, uint32_t pieces, uint32_t take, float* out) {
     const uint32_t per_block = blockDim.x / lanes, warps = gridDim.x * per_block;
     const uint32_t warp = blockIdx.x * per_block + threadIdx.x / lanes, lane = threadIdx.x % lanes;
     const uint32_t mask = (1u << bits) - 1;
@@ -70,8 +72,8 @@ __global__ void stream(const float* data, uint32_t bits, uint32_t pieces, order 
         float v[BATCH];
         for (int q = 0; q < BATCH; ++q) {
             const uint32_t a = (i + q * warps) & mask, b = shuffle_index(a, bits);
-            const uint32_t piece = how == shuffled ? b : a;
-            v[q] = how == none ? (float)(lane + (piece & 1)) : data[(size_t)piece * lanes + lane];
+            const uint32_t piece = a ^ ((a ^ b) & take);
+            v[q] = READ ? data[(size_t)piece * lanes + lane] : (float)(lane + (piece & 1));
         }
         for (int q = 0; q < BATCH; ++q) {
             for (int k = 0; k < FMA; ++k) sum = fmaf(sum, 0.5f, v[q]);
@@ -187,7 +189,14 @@ int main(int argc, char** argv) {
             char name[96];
             std::snprintf(name, sizeof name, "stream,%s,%d,%d,%d,%d", names[how], F, B, mib, warps);
             tests.push_back({name, how == none ? 0 : pieces * 128.0 / 1e9, pieces * 2.0 * lanes * F / 1e9, 0,
-                             [=] { stream<F, B><<<s.grid, s.block>>>(data, bits, pieces, how, out); }, {}, {}});
+                             [=] {
+                                 if (how == none) {
+                                     stream<F, B, false><<<s.grid, s.block>>>(data, bits, pieces, 0, out);
+                                 } else {
+                                     stream<F, B, true><<<s.grid, s.block>>>(data, bits, pieces,
+                                                                            how == shuffled ? ~0u : 0u, out);
+                                 }
+                             }, {}, {}});
         }
     };
     using std::integral_constant;

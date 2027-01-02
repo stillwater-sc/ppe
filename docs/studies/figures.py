@@ -298,7 +298,8 @@ def simt():
             ("in order, 4 reads at a time", "sequential", 4, "#6a4ce2", "P"),
             ("in order", "sequential", 1, "#257de0", "o"), ("shuffled", "shuffled", 1, "#f47230", "s")):
         c = curve(order, 3, batch, "rate")
-        axes[0].plot(list(c), list(c.values()), color=color, marker=mark, label=label)
+        axes[0].plot(list(c), list(c.values()), color=color, marker=mark, label=label,
+                     markersize=11 if label == "in order" else None)  # the two orders coincide
     for ops, fma, color, mark in ((48, 96, "#00b894", "D"), (12, 24, "#f2a600", "^"), (1.5, 3, "#257de0", "o")):
         c, free = (curve(order, fma, 1, "gflop_s") for order in ("sequential", "none"))
         axes[1].plot(list(c), [c[w] / free[w] for w in c], color=color, marker=mark,
