@@ -4,15 +4,19 @@
 // This program changes one thing at a time and watches the speed and the core's counters:
 //
 //   order     the same arithmetic on the same copy, with the reads in order or shuffled.
-//             Shuffled reads cannot be prefetched.
+//             A prefetcher cannot predict where the next group of shuffled reads begins.
 //   size      the size of the copy, at one depth.
 //   reuse     several copies read in turn: the block stays the same, and less of it is
 //             still in a cache when it is read again.
+//   pages     4 KiB against 2 MiB pages, for copies below, in and above the slow range.
 //   unblocked whole products without blocking, each in newly mapped memory.
 //   read      plain reads in order, without the product.
 //
-// After each run of the first three it times 1500 dependent random reads in 64 MiB. A memory
+// After each run of the first four it times 1500 dependent random reads in 64 MiB. A memory
 // clock that had dropped during the run would show there.
+//
+// A field that was not measured is empty. That includes the counters if the system does not
+// allow them, or if they ran for only a part of the time because another program used them too.
 //
 // Linux on AArch64 only. From the top of the repository:
 //   g++ -std=c++20 -O3 -march=native -Iinclude -o jetson_prefetch docs/studies/jetson_prefetch.cpp
@@ -34,7 +38,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <numeric>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -65,6 +71,22 @@ public:
     region(const region&) = delete;
     region& operator=(const region&) = delete;
     double* data() { return data_; }
+    /// The size of the pages in use, from the kernel's list of this process's memory.
+    const char* pages() const {
+        std::ifstream f("/proc/self/smaps");
+        const auto mine = reinterpret_cast<std::uintptr_t>(data_);
+        bool in = false;
+        for (std::string line; std::getline(f, line);) {
+            unsigned long from = 0, to = 0, kib = 0;
+            if (std::sscanf(line.c_str(), "%lx-%lx ", &from, &to) == 2) {
+                in = from <= mine && mine < to;
+            } else if (in && std::sscanf(line.c_str(), "AnonHugePages: %lu kB", &kib) == 1) {
+                // The part before the first 2 MiB boundary cannot use huge pages.
+                return kib == 0 ? "4k" : kib * 1024 + 2 * unit >= bytes_ ? "2m" : "mixed";
+            }
+        }
+        return "";
+    }
 
 private:
     static constexpr std::size_t unit = std::size_t{2} << 20;
@@ -73,7 +95,9 @@ private:
     double* data_ = nullptr;
 };
 
-/// Counters of this thread in user space. All zero if the system does not allow them.
+using counts = std::optional<std::array<double, 6>>;
+
+/// Counters of this thread in user space. Empty if they could not count all the time.
 class counters {
 public:
     // cycles, L2 refills, L3 refills, cycles stalled on memory, bus reads, bus writes
@@ -87,6 +111,7 @@ public:
             a.exclude_kernel = 1;
             a.exclude_hv = 1;
             a.disabled = fd_.empty();
+            a.read_format = PERF_FORMAT_TOTAL_TIME_ENABLED | PERF_FORMAT_TOTAL_TIME_RUNNING;
             const int lead = fd_.empty() ? -1 : fd_[0];
             const int f = static_cast<int>(syscall(SYS_perf_event_open, &a, 0, -1, lead, 0));
             if (f < 0) {
@@ -108,13 +133,14 @@ public:
         ioctl(fd_[0], PERF_EVENT_IOC_RESET, PERF_IOC_FLAG_GROUP);
         ioctl(fd_[0], PERF_EVENT_IOC_ENABLE, PERF_IOC_FLAG_GROUP);
     }
-    std::array<double, 6> stop() {
-        std::array<double, 6> v{};
-        if (fd_.empty()) return v;
+    counts stop() {
+        if (fd_.empty()) return std::nullopt;
         ioctl(fd_[0], PERF_EVENT_IOC_DISABLE, PERF_IOC_FLAG_GROUP);
+        std::array<double, 6> v{};
         for (std::size_t i = 0; i < v.size(); ++i) {
-            std::uint64_t x = 0;
-            if (read(fd_[i], &x, sizeof x) == sizeof x) v[i] = static_cast<double>(x);
+            std::uint64_t x[3] = {};   // the count, the time enabled, the time it really ran
+            if (read(fd_[i], x, sizeof x) != sizeof x || x[2] == 0 || x[2] != x[1]) return std::nullopt;
+            v[i] = static_cast<double>(x[0]);
         }
         return v;
     }
@@ -188,12 +214,22 @@ struct job {
     std::size_t depth;
     double mib;           // size of one copy
     std::size_t copies;
+    bool huge = false;
 };
 
 struct sample {
-    double speed = 0, ns = 0;
-    std::array<double, 6> count{};   // per step of a 6 x 6 tile
+    double speed = 0;
+    std::optional<double> ns;
+    counts count;   // per step of a 6 x 6 tile, or per cache line
+    const char* pages = "";
 };
+
+counts per(counts c, double n) {
+    if (c) {
+        for (double& x : *c) x /= n;
+    }
+    return c;
+}
 
 constexpr std::size_t lda = 2040;
 
@@ -209,7 +245,7 @@ sample run(const job& j, chase& probe) {
     const std::size_t passes =
         std::max(static_cast<std::size_t>(2.6e9 / 12.0 / static_cast<double>(size)), 2 * j.copies);
     const std::size_t span = std::min<std::size_t>(passes, lda / rows);
-    region A(span * rows * lda, false), C(span * rows * w, false), B(size * j.copies, false);
+    region A(span * rows * lda, j.huge), C(span * rows * w, j.huge), B(size * j.copies, j.huge);
     for (std::size_t i = 0; i < span * rows * lda; ++i) A.data()[i] = static_cast<double>(i % 7);
     for (std::size_t i = 0; i < size * j.copies; ++i) B.data()[i] = static_cast<double>(i % 5);
     std::vector<std::uint32_t> order(j.depth / group);
@@ -242,7 +278,8 @@ sample run(const job& j, chase& probe) {
     r.ns = probe.ns(1500);
     const double steps = static_cast<double>(passes) * static_cast<double>(size) / cols;
     r.speed = steps * 2 * rows * cols / s / 1e9;
-    for (std::size_t i = 0; i < count.size(); ++i) r.count[i] = count[i] / steps;
+    r.count = per(count, steps);
+    r.pages = B.pages();
     return r;
 }
 
@@ -252,7 +289,7 @@ sample unblocked(std::size_t n) {
         A.data()[i] = static_cast<double>(i % 7);
         B.data()[i] = static_cast<double>(i % 5);
     }
-    std::vector<std::pair<double, std::array<double, 6>>> v;
+    std::vector<std::pair<double, counts>> v;
     for (int i = 0; i < 4; ++i) {
         std::memset(C.data(), 0, n * n * sizeof(double));
         counters pmu;
@@ -267,7 +304,8 @@ sample unblocked(std::size_t n) {
     const double d = static_cast<double>(n), steps = d * d * d / 36;
     sample r;
     r.speed = 2 * d * d * d / v[1].first / 1e9;
-    for (std::size_t i = 0; i < 6; ++i) r.count[i] = v[1].second[i] / steps;
+    r.count = per(v[1].second, steps);
+    r.pages = pack.pages();
     return r;
 }
 
@@ -294,24 +332,38 @@ sample plain_read(double mib) {
     const double s = since(t), total = static_cast<double>(lines * passes);
     sample r;
     r.speed = total * 64 / s / 1e9;
-    for (std::size_t i = 0; i < 6; ++i) r.count[i] = count[i] / total;
+    r.count = per(count, total);
+    r.pages = m.pages();
     return r;
 }
 
 void print(const char* test, const char* order, std::size_t depth, double mib, std::size_t copies,
            const char* unit, std::vector<sample> v) {
-    const auto median = [&](auto get) {
+    // Empty unless every run has the value.
+    const auto median = [&](auto get) -> std::string {
         std::vector<double> x;
-        for (const auto& s : v) x.push_back(get(s));
+        for (const auto& s : v) {
+            const std::optional<double> y = get(s);
+            if (!y) return "";
+            x.push_back(*y);
+        }
         std::sort(x.begin(), x.end());
-        return x[x.size() / 2];
+        char text[32];
+        std::snprintf(text, sizeof text, "%.3f", x[x.size() / 2]);
+        return text;
     };
     std::sort(v.begin(), v.end(), [](const sample& a, const sample& b) { return a.speed < b.speed; });
-    std::printf("%s,%s,%zu,%.2f,%zu,%s,%.2f,%.2f,%.2f,%zu,%.0f", test, order, depth, mib, copies, unit,
-                median([](const sample& s) { return s.speed; }), v.front().speed, v.back().speed,
-                v.size(), median([](const sample& s) { return s.ns; }));
+    std::string pages = v.front().pages;
+    for (const auto& s : v) {
+        if (pages != s.pages) pages = "mixed";
+    }
+    std::printf("%s,%s,%zu,%.2f,%zu,%s,%s,%.2f,%.2f,%.2f,%zu,%s", test, order, depth, mib, copies,
+                pages.c_str(), unit, v[v.size() / 2].speed, v.front().speed, v.back().speed, v.size(),
+                median([](const sample& s) { return s.ns; }).c_str());
     for (std::size_t i = 0; i < 6; ++i) {
-        std::printf(",%.3f", median([i](const sample& s) { return s.count[i]; }));
+        std::printf(",%s", median([i](const sample& s) {
+                               return s.count ? std::optional<double>((*s.count)[i]) : std::nullopt;
+                           }).c_str());
     }
     std::puts("");
     std::fflush(stdout);
@@ -322,12 +374,12 @@ void print(const char* test, const char* order, std::size_t depth, double mib, s
 int main(int argc, char** argv) {
     const std::string only = argc > 1 ? argv[1] : "";
     if (only == "-h" || only == "--help") {
-        std::puts("Usage: jetson_prefetch [order|size|reuse|unblocked|read]\n"
-                  "Runs all five tests, or one, and prints CSV. Pin it to one core with taskset.");
+        std::puts("Usage: jetson_prefetch [order|size|reuse|pages|unblocked|read]\n"
+                  "Runs all six tests, or one, and prints CSV. Pin it to one core with taskset.");
         return 0;
     }
     const auto want = [&](const char* t) { return only.empty() || only == t; };
-    std::puts("test,order,depth,mib,copies,unit,median,min,max,runs,latency_ns,cycles,l2_refill,"
+    std::puts("test,order,depth,mib,copies,pages,unit,median,min,max,runs,latency_ns,cycles,l2_refill,"
               "l3_refill,stall_mem,bus_read,bus_write");
 
     std::vector<job> jobs;
@@ -343,8 +395,15 @@ int main(int argc, char** argv) {
         }
     }
     if (want("reuse")) {
-        for (const auto& [m, n] : {std::pair<double, std::size_t>{8, 2}, {8, 3}, {2.5, 2}, {2.5, 3}, {2.5, 4}, {2.5, 8}}) {
+        const std::pair<double, std::size_t> sets[] = {{8, 2}, {8, 3}, {2.5, 2}, {2.5, 3}, {2.5, 4}, {2.5, 8}};
+        for (const auto& [m, n] : sets) {
             jobs.push_back({"reuse", kernel::product, 1152, m, n});
+        }
+    }
+    if (want("pages")) {
+        for (const double m : {2.5, 5.0, 6.0, 7.0, 24.0}) {
+            jobs.push_back({"pages", kernel::product, 1152, m, 1, false});
+            jobs.push_back({"pages", kernel::product, 1152, m, 1, true});
         }
     }
     if (!jobs.empty()) {

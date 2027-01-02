@@ -120,17 +120,21 @@ The copy of *B* takes 32 MiB at *n* = 2040, far more than the 2 MiB L3, and the 
 of *A*. Main memory answers a random read in about 300 ns. To find what hides that, [`jetson_prefetch.cpp`](https://github.com/stillwater-sc/ppe/blob/main/docs/studies/jetson_prefetch.cpp)
 changes one thing at a time, on one Cortex-A78AE core, and reads the core's counters.
 
-**The prefetcher hides the latency.** The same arithmetic on the same copy, with only the order of the reads
-changed:
+**The order of the reads decides, which points to the prefetcher.** The same arithmetic on the same copy, with only
+the order of the reads changed:
 
 | Copy | Order of the reads | GFLOP/s | Cycles stalled on memory, per step |
 |---|---|---|---|
-| 1 MiB | in order | 9.80 | 0.27 |
-| 1 MiB | shuffled | 5.48 | 7.2 |
-| 24 MiB | in order | 9.63 | 0.75 |
-| 24 MiB | shuffled | 1.75 | 45.7 |
+| 1 MiB | in order | 9.81 | 0.24 |
+| 1 MiB | shuffled | 5.51 | 7.1 |
+| 24 MiB | in order | 9.66 | 0.73 |
+| 24 MiB | shuffled | 1.75 | 45.6 |
 
-*Table 3. Medians of seven runs. A step is 72 operations. Shuffled groups of six cache lines cannot be prefetched.*
+*Table 3. Medians of seven runs. A step is 72 operations. The reads are shuffled in groups of six cache lines, and a prefetcher cannot
+predict where the next group begins.*
+
+The prefetcher itself was neither switched off nor counted, so this is an inference from the
+order of the reads.
 
 In order, the bandwidth is enough: 10 GFLOP/s takes 6.7 GB/s, and one core reads 9.6 GB/s from main memory. So at this size the
 copy needs no cache, and blocking has nothing to gain.
@@ -139,16 +143,28 @@ copy needs no cache, and blocking has nothing to gain.
 
 *Figure 2. Jetson, one core. Medians, with the range of the runs.*
 
-**The speed dips when the copy is between about 5 and 10 MiB.** It falls from 10.2 GFLOP/s at 2.5 MiB to 7.1 at 6 MiB, and recovers to 9.6 or 9.7 from
+**The speed dips when the copy is between about 5 and 10 MiB.** It falls from 10.2 GFLOP/s at 2.5 MiB to 7.7 at 6 MiB, and recovers to 9.6 or more from
 12 MiB on. What counts is the amount of data read in turn:
 
-- **Less reuse can be faster.** One copy of 8 MiB gives 8.5 GFLOP/s, and two of them in turn 9.6.
-- **The dip can be produced with small copies.** One of 2.5 MiB gives 10.2, and three in turn 8.2.
+- **Less reuse can be faster.** One copy of 8 MiB gives 8.7 GFLOP/s, and two of them in turn 9.6.
+- **The dip can be produced with small copies.** One of 2.5 MiB gives 10.2, and three in turn 8.4.
 - **Whole products follow it.** Without blocking, *n* = 840 (5.4 MiB) gives 7.2 and *n* = 1440 (16 MiB) 10.1. This was predicted from
   a first version of the experiment before it was measured.
 
-**Not the cause:** the size of the memory pages (2 MiB pages and 4 KiB pages gave the same speed at *n* = 2040 in a separate test), the clock of the
-memory (297 to 298 ns after every run), or the bandwidth, which has no dip at these sizes.
+**The size of the memory pages does not explain it.** The dip appears with pages of 4 KiB and of 2 MiB:
+
+| Copy | 4 KiB pages | 2 MiB pages |
+|---|---|---|
+| 2.5 MiB | 10.2 (10.2 to 10.3) | 10.2 (10.2 to 10.2) |
+| 5 MiB | 8.02 (7.61 to 9.60) | 8.85 (8.71 to 9.38) |
+| 6 MiB | 7.65 (7.21 to 9.43) | 6.64 (6.20 to 9.70) |
+| 7 MiB | 7.82 (7.53 to 8.69) | 8.74 (7.48 to 9.75) |
+| 24 MiB | 9.75 (9.67 to 9.76) | 9.69 (9.63 to 9.78) |
+
+*Table 4. GFLOP/s, median and range of seven runs, each in newly mapped memory.*
+
+Inside the dip the speed changes from one mapping to the next, so the place of the data in memory seems to matter. The clock of the
+memory does not explain the dip either: its median latency was 297 to 304 ns after the runs of every size. Nor does the bandwidth, which falls steadily and has no dip.
 
 **The cause of the dip is not known.** It lies around 6 MiB, which is the L3 and the 4 MiB system cache of the Orin together. At the dip, the core writes
 almost as much on its bus as it reads, although the product hardly writes: presumably lines that L3 passes on to the system
@@ -156,7 +172,7 @@ cache. With large copies these writes nearly stop. A mix of hits and misses may 
 core do not show the system cache, so neither was confirmed.
 
 **The result for *n* = 1008 is not stable.** Its copy of 7.75 MiB lies in the dip. Nine unblocked products, each in newly mapped
-memory, gave 8.2 to 9.9 GFLOP/s, and eight more sweeps with the study's program 8.1 to 9.8. The 7.92 in Table 1 is
+memory, gave 8.0 to 9.9 GFLOP/s, and eight more sweeps with the study's program 8.1 to 9.8. The 7.92 in Table 1 is
 the slow end, and so the gain of 1.28 is the largest to expect and not a typical one.
 
 ### The plain loop, and matrix sizes that are powers of two
@@ -170,7 +186,7 @@ the slow end, and so the gain of 1.28 is the largest to expect and not a typical
 | VENTUNO Q | 6.11 (32), 5.11, 1.20x | 4.86 (64), 4.96, 0.98x | 5.63 (16), 4.26, 1.32x | 4.78 (32), 4.37, 1.09x |
 | Mac mini | 17.3 (72), 14.5, 1.19x | 12.9 (832), 14.3, 0.90x | 14.9 (64), 13.9, 1.07x | 11.8 (512), 13.9, 0.85x |
 
-*Table 4. The plain loop: the fastest tile with its size, the speed without blocking, and the gain. In
+*Table 5. The plain loop: the fastest tile with its size, the speed without blocking, and the gain. In
 GFLOP/s, medians of three runs.*
 
 **The best tile is smaller for the plain loop.** At *n* = 2040 it is the one for L2 or close to it on the Ryzens, and
