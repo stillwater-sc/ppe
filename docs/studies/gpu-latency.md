@@ -26,7 +26,7 @@ three tests:
 
 - **`stream`**: each warp reads 128 bytes at a time, one 32-bit number per thread, and does a number of FMAs on each. The pieces come in
   order or shuffled. Both orders run the same instructions, which was checked in the compiled code, so only the addresses differ. A third version
-  does the same arithmetic, addresses included, without reading.
+  does the same work without reading: three instructions make a number, in place of the five that form the address and read.
 - **`chase`**: each read gives the address of the next, at random in 64 MiB. This measures the time of one read.
 - **`ramp`**: the heaviest stream runs on and on, after 1.5 s of rest.
 
@@ -83,8 +83,8 @@ prefetched. A single warp per SM, which has nothing to hide its waiting, is as s
 | 12 | 19% | 59% | 598 GFLOP/s |
 | 48 | 40% | 81% | 1254 GFLOP/s |
 
-*Table 2. Reads in order. The percentages compare with the same arithmetic without reading. That includes calculating the
-addresses, which slows the cases with little arithmetic: without reads, they reach 214, 228, 1019 and 1545 GFLOP/s.*
+*Table 2. Reads in order. The percentages compare with the same arithmetic without reading. That includes choosing the
+pieces, which slows the cases with little arithmetic: without reads, they reach 214, 228, 1019 and 1545 GFLOP/s.*
 
 ## Conclusions
 
