@@ -18,7 +18,7 @@ c++ -O2 -std=c++20 -o arm_fma docs/studies/arm_fma.cpp && ./arm_fma
 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 4 --no-storage
 ./build-release/applications/app_roofline --ghz 3.50 --fma-units 4 --sweep --svg roofline.svg
-./build-release/applications/app_blocking_study --size 2048
+./build-release/applications/app_blocking_study --kernel packed --size 2040
 ./build-release/applications/app_storage_hierarchy --dir ~/scratch
 # the same on the efficiency cores, at a reduced clock:
 taskpolicy -b ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
@@ -138,14 +138,16 @@ operators and compares the machines.
 
 ## Cache blocking
 
-Matrix multiplication on a performance core, GFLOP/s:
+Matrix multiplication on a performance core, GFLOP/s, with the tile size in parentheses:
 
-| n | L1 tile (72) | L2 tile (832) | no blocking |
-|---|---:|---:|---:|
-| 1024 | 10.0 | 12.9 | 14.4 |
-| 2048 | 11.0 | 11.2 | 13.9 |
+| kernel | n | L1 tile | L2 tile | fastest tile | no blocking |
+|---|---|---:|---:|---:|---:|
+| packed | 1008 | 53.5 (72) | 54.2 (834) | 54.4 (576) | 54.0 |
+| packed | 2040 | 50.3 (72) | 53.9 (834) | 54.3 (576) | 53.7 |
+| loop | 1008 | 17.3 (72) | 13.1 (832) | 17.3 (72) | 14.5 |
+| loop | 2040 | 12.1 (72) | 12.4 (832) | 14.9 (64) | 13.9 |
 
-No tile size beat the unblocked loop. See [the study](../studies/cache-blocking.md).
+With the packed kernel the tile size hardly matters here, and the product reaches 97% of the calculated peak. See [the study](../studies/cache-blocking.md).
 
 ## Storage
 

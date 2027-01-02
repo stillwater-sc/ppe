@@ -26,94 +26,142 @@ fastest.
 
 ## Method
 
-The program multiplies two square matrices of 64-bit floating-point numbers with one thread,
-using a plain blocked loop nest without packing. It tries the derived tiles, the powers of
-two from 8 up, and one tile as large as the matrix, which means no blocking.
+The program multiplies two square matrices of 64-bit floating-point numbers with one thread. It tries
+the derived tiles, a series of other sizes, and one tile as large as the matrix, which means no blocking.
+It has two kernels:
+
+- **`packed`** copies each tile of *B* into contiguous memory and computes a small part of *C* at a time
+  in registers, with vector instructions. It is the matrix product of [Study 4](machine-balance.md).
+- **`loop`** is the plain loop nest as the compiler vectorizes it. It loads and stores an element of *C*
+  for every multiply-add.
+
+The rest is the same for both:
 
 - Each tile size is timed five times after a warm-up run, and its median is used.
-- Every result is compared with the unblocked product, so that a faulty tile size cannot
-  win.
-- Tiles whose speed lies within the noise of the best are treated as equally good. The
-  noise is the largest spread of any tile in that run, and at least 2%.
+- Every result is compared with the unblocked product of the plain loop, so that a faulty tile size
+  cannot win.
 
-Two matrix sizes were run. At *n* = 1024 the three matrices take 24 MiB, about the size of
-the i7's L3. At *n* = 2048 they take 96 MiB, more than any cache here. On the VENTUNO Q a Cortex-A78C
-core ran the program, and on the Mac mini a performance core, which reports no L3.
+The matrix sizes are 1008 and 2040. At *n* = 1008 the three matrices take 23 MiB, and at *n* = 2040
+95 MiB, more than any cache here. On the VENTUNO Q a Cortex-A78C core ran the program, and on the Mac
+mini a performance core, which reports no L3. An earlier version of this study used the plain loop
+only, with *n* = 1024 and 2048. Those results are included, because powers of two turned out to matter.
 
 ```bash
-taskset -c 4 ./build-release/applications/app_blocking_study --size 2048
+taskset -c 4 ./build-release/applications/app_blocking_study --kernel packed --size 2040
 ```
 
 ## Results
 
-![Speed relative to unblocked against tile size, for n = 1024 and n = 2048](../img/studies/blocking.svg)
+![Speed of each tile size relative to the fastest, for two kernels and two matrix sizes](../img/studies/blocking.svg)
 
-*Figure 1. Median speed of each tile size divided by the median speed without blocking (dashed
-line), three runs each.*
+*Figure 1. Median speed of each tile size divided by that of the fastest, three runs each.
+The unblocked result does not count as a tile, so it can exceed 1.*
 
-| n | Machine | L1 tile | L2 tile | L3 tile | Fastest tile | No blocking | Gain |
-|---|---|---|---|---|---|---|---|
-| 1024 | i7 | 12.5 (40) | 16.3 (232) | - | 16.9 (128) | 16.4 | 1.03x |
-| 1024 | Ryzen 7 | 8.31 (32) | 16.1 (208) | 15.6 (832) | 16.4 (256) | 17.7 | 0.93x |
-| 1024 | Ryzen 9 | 8.56 (32) | 16.3 (208) | 16.2 (832) | 16.5 (256) | 19.1 | 0.87x |
-| 1024 | Jetson | 2.57 (48) | 2.45 (104) | 2.30 (288) | 2.62 (32) | 3.11 | 0.84x |
-| 1024 | VENTUNO Q | 4.76 (32) | 4.55 (104) | 3.02 (288) | 4.86 (64) | 4.96 | 0.98x |
-| 1024 | Mac mini | 10.0 (72) | 12.9 (832) | - | 12.9 (832) | 14.4 | 0.90x |
-| 2048 | i7 | 11.5 (40) | 16.7 (232) | 14.9 (1040) | 16.7 (232) | 8.02 | 2.08x |
-| 2048 | Ryzen 7 | 8.25 (32) | 14.8 (208) | 12.1 (832) | 15.0 (512) | 6.33 | 2.36x |
-| 2048 | Ryzen 9 | 8.67 (32) | 14.8 (208) | 9.05 (832) | 14.8 (208) | 6.17 | 2.40x |
-| 2048 | Jetson | 2.28 (48) | 2.17 (104) | 2.07 (288) | 2.28 (48) | 2.28 | 1.00x |
-| 2048 | VENTUNO Q | 4.78 (32) | 4.49 (104) | 2.53 (288) | 4.78 (32) | 4.37 | 1.09x |
-| 2048 | Mac mini | 11.0 (72) | 11.2 (832) | - | 11.8 (512) | 13.9 | 0.85x |
+| n | Machine | L1 tile | L2 tile | L3 tile | Fastest tile | No blocking | Gain | Fastest, of the peak |
+|---|---|---|---|---|---|---|---|---|
+| 1008 | i7 | 55.7 (36) | 72.1 (228) | - | 72.8 (288) | 62.3 | 1.17x | 92% |
+| 1008 | Ryzen 7 | 46.3 (24) | 66.4 (192) | 69.6 (816) | 69.7 (576) | 69.4 | 1.01x | 89% |
+| 1008 | Ryzen 9 | 50.0 (24) | 73.2 (192) | 75.9 (816) | 76.2 (576) | 76.6 | 0.99x | 93% |
+| 1008 | Jetson | 8.96 (48) | 9.38 (102) | 9.97 (294) | 10.2 (576) | 7.92 | 1.28x | 96% |
+| 1008 | VENTUNO Q | 11.8 (36) | 13.3 (102) | 14.5 (294) | 14.5 (288) | 12.6 | 1.15x | 77% |
+| 1008 | Mac mini | 53.5 (72) | 54.2 (834) | - | 54.4 (576) | 54.0 | 1.01x | 97% |
+| 2040 | i7 | 38.2 (36) | 72.2 (228) | 62.1 (1044) | 72.7 (288) | 26.1 | 2.79x | 92% |
+| 2040 | Ryzen 7 | 26.6 (24) | 64.4 (192) | 70.4 (816) | 70.5 (768) | 50.0 | 1.41x | 90% |
+| 2040 | Ryzen 9 | 28.7 (24) | 70.5 (192) | 76.4 (816) | 76.9 (768) | 53.5 | 1.44x | 94% |
+| 2040 | Jetson | 5.39 (48) | 7.96 (102) | 9.70 (294) | 9.83 (576) | 10.0 | 0.98x | 93% |
+| 2040 | VENTUNO Q | 11.7 (36) | 13.0 (102) | 14.8 (294) | 14.8 (294) | 12.6 | 1.17x | 79% |
+| 2040 | Mac mini | 50.3 (72) | 53.9 (834) | - | 54.3 (576) | 53.7 | 1.01x | 97% |
 
-*Table 1. Speed in GFLOP/s, median of three runs. Tile sizes are in
-parentheses. "Fastest tile" leaves out the unblocked case, and the gain compares the two.*
+*Table 1. The packed kernel. Speed in GFLOP/s, median of three runs, with tile sizes in parentheses.
+"Fastest tile" leaves out the unblocked case, and the gain compares the two. The peak is the
+calculated one of [Study 4](machine-balance.md).*
 
-**At *n* = 2048, blocking doubles the speed on the PCs.** The gain is 2.1 to 2.4 times. The tile
-derived from L2 is the fastest on the i7 and the Ryzen 9. On the Ryzen 7 its range overlaps that
-of the fastest. The best sizes form a plateau rather than a peak: on the i7, tiles from 128 to 256
-are within 1% of each other.
+**One of the derived tiles is always within 2% of the fastest tile.** On the i7 it is the one for L2, and on the
+other machines the one for the last cache: L3, or L2 on the Mac mini, which reports no L3. Picking the wrong cache
+costs speed. At *n* = 2040 the L3 tile of the i7 loses 15%, and the L2 tiles of the other machines with an L3 lose 8% to
+19%. The L1 tiles lose 7% to 63%.
 
-**The L1 and L3 tiles are poor choices on the PCs.** The L1 tile loses 31% to 45% against the fastest.
-The L3 tile loses 10% on the i7, 19% on the Ryzen 7 and 39% on the Ryzen 9.
+**Which cache it is depends on how fast the cache is.** The kernel reads the copied tile of *B* again
+for every few rows of *A*: 4 rows on the i7, 8 on the Ryzens and 6 on the Arm cores. That is *rows* / 4 operations per
+byte. Times the bandwidth of the level that holds the copy, from [Study 4](machine-balance.md), it gives the speed that
+level can sustain. Table 2 divides that by the calculated peak of the core.
 
-**At *n* = 1024, blocking does not pay.** Without it, the Ryzens, the Jetson and the Mac mini are 8% to 19%
-faster than with the best tile, and the VENTUNO Q 2%. On the i7 the ranges of the two overlap.
+| Machine | L2 | L3 | Main memory | Speed: L2 tile | L3 tile | No blocking |
+|---|---|---|---|---|---|---|
+| i7 | 2.7 | 1.2 | 0.6 | 99% | 85% | 36% |
+| Ryzen 7 | 5.9 | 4.8 | 1.2 | 91% | 100% | 71% |
+| Ryzen 9 | 5.9 | 4.8 | 1.2 | 92% | 99% | 70% |
+| Jetson | 4.4 | 3.9 | 1.8 | 81% | 99% | 102% |
+| VENTUNO Q | 4.4 | 3.5 | 2.0 | 88% | 100% | 85% |
+| Mac mini | 3.1 | - | 2.1 | 99% | - | 99% |
 
-**On the three ARM machines, blocking gained little or nothing.** At *n* = 2048 the VENTUNO Q's L1 tile
-is 9% faster than no blocking, and the Jetson's only equals it. On the Mac mini every tile is slower
-than no blocking, at both sizes.
+*Table 2. Left: the speed each level can sustain for the copy, divided by the peak. Right: the measured speed at n = 2040
+with the tile for that level, or without blocking for main memory, relative to the fastest tile.*
 
-The program judges each run by itself. It called 16 of the 36 runs consistent with the hypothesis
-and 19 not, and one i7 run unable to decide because of its noise. All three Jetson runs at
-*n* = 2048 count as consistent, although blocking gained nothing there. The verdict asks only
-whether a derived tile is among the best, not whether blocking helps.
+The largest cache with a ratio of 2.7 or more holds the best derived tile on every machine. The i7's L3 reaches only 1.2, which
+is why its L2 tile wins. A ratio just above 1 is not enough, because the core also has to read *A* and *C*, and
+loading and computing do not overlap perfectly. When two caches are both fast enough, the larger one wins, since larger tiles
+read *A* and *C* less often.
+
+The point where the speed falls supports this. On the i7, both Ryzens and the VENTUNO Q, it drops by 7 to 20 points at the first
+tile whose copy alone exceeds that cache. The Jetson stays fast for one size more. The rule was found in these results and not
+predicted, so it needs a test on other machines.
+
+**How much blocking gains depends on main memory.** At *n* = 2040 it is 2.8 times on the i7, 1.4 times on the Ryzens
+and 1.2 times on the VENTUNO Q. Their ratios for main memory are 0.6, 1.2 and 2.0. On the Mac mini, also at 2.1, all tiles from 144 up
+are within 2% of each other, and so is no blocking. The Jetson's unblocked product is as fast as its best
+tile at *n* = 2040, but not at 1008.
+
+### The plain loop, and matrix sizes that are powers of two
+
+| Machine | n = 1008 | n = 1024 | n = 2040 | n = 2048 |
+|---|---|---|---|---|
+| i7 | 21.1 (64), 16.6, 1.27x | 16.9 (128), 16.4, 1.03x | 18.3 (64), 8.20, 2.23x | 16.7 (232), 8.02, 2.08x |
+| Ryzen 7 | 17.0 (208), 16.4, 1.04x | 16.4 (256), 17.7, 0.93x | 17.1 (208), 5.83, 2.92x | 15.0 (512), 6.33, 2.36x |
+| Ryzen 9 | 18.9 (208), 17.9, 1.05x | 16.5 (256), 19.1, 0.87x | 19.3 (256), 6.16, 3.14x | 14.8 (208), 6.17, 2.40x |
+| Jetson | 3.66 (64), 3.13, 1.17x | 2.62 (32), 3.11, 0.84x | 2.37 (512), 2.29, 1.03x | 2.28 (48), 2.28, 1.00x |
+| VENTUNO Q | 6.11 (32), 5.11, 1.20x | 4.86 (64), 4.96, 0.98x | 5.63 (16), 4.26, 1.32x | 4.78 (32), 4.37, 1.09x |
+| Mac mini | 17.3 (72), 14.5, 1.19x | 12.9 (832), 14.3, 0.90x | 14.9 (64), 13.9, 1.07x | 11.8 (512), 13.9, 0.85x |
+
+*Table 3. The plain loop: the fastest tile with its size, the speed without blocking, and the gain. In
+GFLOP/s, medians of three runs.*
+
+**The best tile is smaller for the plain loop.** At *n* = 2040 it is the one for L2 or close to it on the Ryzens, and
+64 or less on the i7, the VENTUNO Q and the Mac mini. This kernel moves far more data per operation, and needs it from a
+faster cache. So the best tile is a property of the kernel and the cache together.
+
+**Powers of two hide the gain.** At *n* = 1024, blocking seemed to cost speed on every machine but the i7.
+At 1008, a matrix only 2% smaller, it gains 17% to 27% on the i7 and the Arm
+machines. On the Ryzens it gains 4% to 5%, which is within the variation between their runs. With a power of two, elements of one column fall into few
+places of a set-associative cache and push each other out. That fits these results, but it was not
+confirmed with counters.
+
+**A better kernel gains more than blocking.** On every machine the gain from the kernel exceeds the gain from blocking. The fastest packed product is 2.4 to 4.2 times as fast as the fastest plain
+loop for the same matrices.
 
 ## Conclusions
 
-1. **The hypothesis holds for L2 on the three PCs with the larger matrices.** It fails for L1 and
-   L3 there. On the VENTUNO Q it holds for L1 instead, and on the Mac mini for no cache. With the
-   smaller matrices it fails on the Ryzens, the Jetson and the Mac mini. On the i7 that case
-   is undecided, because the ranges of the L2 tile and the fastest tile overlap.
-2. **A practical rule for this kernel on the PCs:** derive the tile from L2 for matrices
-   several times larger than L3. At the 24 MiB measured here, do not block at all.
-3. **The detected sizes give a good starting point, not a final answer.** Nothing in them predicted
-   that the Jetson and the Mac mini would not gain.
-4. **The kernel is far from the machine's limit.** Its best blocked speeds are 20% to 26% of the
-   one-core peaks in [Study 4](machine-balance.md). Blocking is only the first of the
-   optimizations a fast matrix multiplication needs.
+1. **The hypothesis holds with an efficient kernel.** On every machine, one of the three derived tiles is within
+   2% of the fastest tile.
+2. **Cache sizes alone do not say which one.** With a packed kernel, take the largest cache that can deliver the copied tile about
+   three times as fast as the core computes. That was L2 on the i7, and the last cache elsewhere. Bandwidths and
+   the peak are both measured by this repository's tools. The plain loop needs a trial.
+3. **Do not conclude anything about blocking from matrix sizes that are powers of two.** The earlier version of this
+   study did, and found that blocking does not help on the Jetson and the Mac mini. That was wrong for
+   *n* = 1008, where it gains 17% and 19%.
+4. **Improve the kernel first.** Packing and registers gained more than blocking did on every machine.
 
 ## Limitations
 
-- One thread, square tiles and no packing. Optimized libraries choose a different tile for
-  each level, copy tiles into contiguous memory, and compute with a hand-tuned kernel [2].
-- Matrix sizes that are powers of two can cause conflicts in set-associative caches. Other
-  sizes were not tried.
-- Why the unblocked loop wins at *n* = 1024, and on the Mac mini at both sizes, was not investigated. It reads memory in long
-  sequential runs, which suits the prefetchers, but this was not isolated.
-- The ranking can change with the compiler. An earlier build on the i7 put tile 32 among the best
-  at *n* = 1024, and this one does not.
-- Only two matrix sizes were measured, so where blocking begins to pay is not known.
+- One thread and square tiles. Optimized libraries choose a different tile for each level, and
+  copy *A* as well [2].
+- The ratio of 2.7 to 3 comes from six machines, and no cache here lies between 1.3 and 2.7.
+- L3 counts at its full size, which is right only while one core uses it.
+- On the VENTUNO Q, tiles of 256, 288 and 512 varied by 11% to 26% between runs with the plain loop at *n* = 2040.
+  Other results there varied by up to 10%. The plain loop's unblocked speed varied by 18% on the Ryzen 7 at
+  *n* = 1008 and by 28% on the Ryzen 9 at *n* = 2040.
+- Why the Jetson's unblocked product is fast at *n* = 2040 was not investigated.
+- Only these matrix sizes were measured, so where blocking begins to pay is not known.
 
 ## References
 

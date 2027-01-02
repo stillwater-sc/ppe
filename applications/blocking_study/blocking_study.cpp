@@ -21,22 +21,28 @@
 // level -- and the sweep is what tests it, including on the machines where it is
 // wrong.
 //
-// WHAT THIS LEAVES OUT. One kernel, one thread, square tiles, and no
-// packing. A production GEMM uses rectangular tiles chosen per level, packs
-// panels into contiguous buffers, and has a register-blocked micro-kernel; those
-// choices interact with the ones here. mtl5/ppe walks that progression in six
-// documented steps and is the place to look for it.
+// TWO KERNELS. `loop` is the plain loop nest, as the compiler vectorizes it: every
+// step loads and stores C. `packed` copies each tile of B into contiguous memory and
+// computes a small part of C at a time in registers (ppe::probe::op_gemm). The second
+// is several times faster, so the tile size is tested on a kernel that the arithmetic
+// limits, and not its own loads and stores.
+//
+// WHAT THIS LEAVES OUT. One thread and square tiles. A production GEMM chooses a
+// different tile for each level and packs A as well. mtl5/ppe walks that progression
+// in six documented steps and is the place to look for it.
 //
 // Not run for real numbers in CI: those need pinned cores and a quiet machine.
 
 #include <ppe/cli.hpp>
 #include <ppe/harness.hpp>
 #include <ppe/platform.hpp>
+#include <ppe/probe/operators.hpp>
 #include <ppe/provenance.hpp>
 #include <ppe/trace.hpp>
 #include <ppe/version.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -58,6 +64,8 @@ void print_help() {
         "Options:\n"
         "  -h, --help      show this help and exit\n"
         "      --size N    square matrix dimension (default 1024)\n"
+        "      --kernel K  loop (default): the plain loop nest. packed: copies each tile\n"
+        "                  of B and computes in registers, several times faster\n"
         "      --trace P   write a Chrome Trace Event JSON of the sweep\n"
         "      --json      emit the provenance record as JSON and exit\n"
         "\n"
@@ -114,16 +122,16 @@ std::size_t working_set(int block) {
 }
 
 /// Largest block whose working set fits `bytes`, rounded down to a multiple of
-/// 8 doubles -- one 64-byte cache line -- so the innermost j-loop walks whole
-/// lines rather than straddling them.
-int block_for_capacity(std::size_t bytes) {
+/// `unit`. For the plain loop that is 8 doubles -- one 64-byte cache line -- so the
+/// innermost j-loop walks whole lines rather than straddling them.
+int block_for_capacity(std::size_t bytes, int unit) {
     if (bytes == 0) return 0;
     double b = 0.0;
     const double target = static_cast<double>(bytes) / (kTilesLive * sizeof(double));
     b = std::sqrt(target);
     int blk = static_cast<int>(b);
-    blk -= blk % 8;
-    return blk < 8 ? 8 : blk;
+    blk -= blk % unit;
+    return blk < unit ? unit : blk;
 }
 
 struct level {
@@ -181,11 +189,21 @@ int main(int argc, char** argv) {
         ppe::trace::global().name_thread("main");
     }
 
-    const int n = parse_int(argc, argv, "--size", 1024);
+    const char* kernel = parse_str(argc, argv, "--kernel");
+    const bool packed = kernel != nullptr && std::string_view(kernel) == "packed";
+    if (kernel != nullptr && !packed && std::string_view(kernel) != "loop") {
+        std::fprintf(stderr, "error: --kernel is loop or packed, not '%s'\n", kernel);
+        return 2;
+    }
+    // The packed kernel works on whole groups of rows and columns.
+    const int unit = packed ? static_cast<int>(ppe::probe::gemm_unit) : 8;
+    int n = parse_int(argc, argv, "--size", 1024);
+    if (packed) n = std::max(n - n % unit, unit);
 
     std::fputs(ppe::to_text(prov).c_str(), stdout);
     std::printf("size    : %d x %d (%s per matrix)\n", n, n,
                 human(static_cast<std::size_t>(n) * n * sizeof(double)).c_str());
+    std::printf("kernel  : %s\n", packed ? "packed" : "loop");
 
     // -- The machine model this study is parameterized against ------------
     // Ordered fastest first, which is the order fits_in() searches.
@@ -209,7 +227,7 @@ int main(int argc, char** argv) {
             std::printf("  %-4s not detected\n", l.name);
             continue;
         }
-        const int blk = block_for_capacity(l.bytes);
+        const int blk = block_for_capacity(l.bytes, unit);
         std::printf("  %-4s %-10s -> block %4d  (3 tiles = %s)", l.name,
                     human(l.bytes).c_str(), blk, human(working_set(blk)).c_str());
         if (l.sharing_cores > 1) {
@@ -237,13 +255,22 @@ int main(int argc, char** argv) {
 
     for (const level& l : levels) {
         if (l.bytes == 0) continue;
-        const int blk = block_for_capacity(l.bytes);
+        const int blk = block_for_capacity(l.bytes, unit);
         if (blk <= n) {
             blocks.push_back(blk);
             derived.emplace_back(blk, l.name);
         }
     }
-    for (int b = 8; b <= n; b *= 2) blocks.push_back(b);
+    if (packed) {
+        // 24, 48, 72, 96, 144, 192, ... : every one a multiple of gemm_unit.
+        static_assert(24 % ppe::probe::gemm_unit == 0);
+        for (int b = 24; b <= n; b *= 2) {
+            blocks.push_back(b);
+            if (b > 24 && b / 2 * 3 <= n) blocks.push_back(b / 2 * 3);
+        }
+    } else {
+        for (int b = 8; b <= n; b *= 2) blocks.push_back(b);
+    }
     blocks.push_back(n);  // one tile: the unblocked baseline
 
     std::sort(blocks.begin(), blocks.end());
@@ -254,6 +281,7 @@ int main(int argc, char** argv) {
     std::vector<double> a(elements);
     std::vector<double> b(elements);
     std::vector<double> c(elements);
+    std::vector<double> pack;   // a tile of B, for the packed kernel
 
     // Seeded explicitly: a measurement you cannot re-run on the same data is
     // not one you can bisect. Small integral values keep the products exactly
@@ -281,6 +309,7 @@ int main(int argc, char** argv) {
     for (const int block : blocks) {
         if (block > n) continue;
         ppe::trace::scope span("block_sweep", "gemm");
+        if (packed) pack.assign(static_cast<std::size_t>(block) * block, 0.0);
 
         // The zeroing is inside the timed region: gemm_blocked accumulates into
         // C, so each repetition must start from the same state to be a
@@ -288,7 +317,13 @@ int main(int argc, char** argv) {
         const ppe::timing t = ppe::time_with_spread(
             [&] {
                 std::fill(c.begin(), c.end(), 0.0);
-                gemm_blocked(a, b, c, n, block);
+                if (packed) {
+                    ppe::probe::op_gemm(static_cast<std::size_t>(n),
+                                        static_cast<std::size_t>(block), a.data(), b.data(),
+                                        c.data(), pack.data());
+                } else {
+                    gemm_blocked(a, b, c, n, block);
+                }
             },
             5);
 
@@ -391,8 +426,8 @@ int main(int argc, char** argv) {
             std::printf(
                 "\nNo cache-derived block reaches the top band. The model's prediction\n"
                 "-- that the largest tile fitting a fast level wins -- does not hold\n"
-                "here. Square tiles and an unpacked kernel are both simplifications,\n"
-                "and either can move the optimum.\n");
+                "here. Square tiles are a simplification, and so is a kernel that does\n"
+                "not pack; either can move the optimum.\n");
         }
     }
 
@@ -410,7 +445,8 @@ int main(int argc, char** argv) {
     }
 
     std::printf(
-        "\nStill simplified: one kernel, one thread, square tiles, no packing.\n"
-        "mtl5/ppe walks the packing and register-tiling progression in six steps.\n");
+        "\nStill simplified: one thread, square tiles%s.\n"
+        "mtl5/ppe walks the packing and register-tiling progression in six steps.\n",
+        packed ? "" : ", no packing");
     return 0;
 }

@@ -21,7 +21,7 @@ taskset -c 2 ./build-release/applications/app_memory_hierarchy --max-mib 256 --n
 taskset -c 2 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 6 --no-storage
 taskset -c 2 ./build-release/applications/app_roofline --sweep --svg roofline.svg
-taskset -c 2 ./build-release/applications/app_blocking_study --size 2048
+taskset -c 2 ./build-release/applications/app_blocking_study --kernel packed --size 2040
 ```
 
 ## Topology
@@ -130,14 +130,16 @@ operators and compares the machines.
 
 ## Cache blocking
 
-Matrix multiplication on one core, GFLOP/s:
+Matrix multiplication on one core, GFLOP/s, with the tile size in parentheses:
 
-| n | L1 tile (48) | L2 tile (104) | L3 tile (288) | no blocking |
-|---|---:|---:|---:|---:|
-| 1024 | 2.57 | 2.45 | 2.30 | 3.11 |
-| 2048 | 2.28 | 2.17 | 2.07 | 2.28 |
+| kernel | n | L1 tile | L2 tile | L3 tile | fastest tile | no blocking |
+|---|---|---:|---:|---:|---:|---:|
+| packed | 1008 | 8.96 (48) | 9.38 (102) | 9.97 (294) | 10.2 (576) | 7.92 |
+| packed | 2040 | 5.39 (48) | 7.96 (102) | 9.70 (294) | 9.83 (576) | 10.0 |
+| loop | 1008 | 3.59 (48) | 3.01 (104) | 2.33 (288) | 3.66 (64) | 3.13 |
+| loop | 2040 | 2.11 (48) | 1.97 (104) | 2.25 (288) | 2.37 (512) | 2.29 |
 
-Blocking never helped here. See [the study](../studies/cache-blocking.md).
+The tile derived from L3 is within 2% of the fastest with the packed kernel. See [the study](../studies/cache-blocking.md).
 
 ## Storage
 
