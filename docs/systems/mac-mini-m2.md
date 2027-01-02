@@ -17,7 +17,7 @@ c++ -O2 -std=c++20 -o arm_fma docs/studies/arm_fma.cpp && ./arm_fma
 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 4 --no-storage
-./build-release/applications/app_roofline --ghz 3.50 --fma-units 4
+./build-release/applications/app_roofline --ghz 3.50 --fma-units 4 --sweep --svg roofline.svg
 ./build-release/applications/app_blocking_study --size 2048
 ./build-release/applications/app_storage_hierarchy --dir ~/scratch
 # the same on the efficiency cores, at a reduced clock:
@@ -122,11 +122,19 @@ Reading, median and range:
 
 | core | clock | FMA/cycle | fp64 peak | fp32 peak | bandwidth | fp64 ridge point |
 |---|---:|---:|---:|---:|---:|---:|
-| performance | 3.50 GHz | 4.00 | 56.0 GFLOP/s | 112 GFLOP/s | 36.7 GB/s | 1.53 FLOP/byte |
-| efficiency, at 0.91 GHz | 0.91 GHz | 2.00 | 7.27 GFLOP/s | 14.5 GFLOP/s | 9.67 GB/s | 0.75 FLOP/byte |
+| performance | 3.50 GHz | 4.00 | 56.0 GFLOP/s | 112 GFLOP/s | 65.4 GB/s | 0.86 FLOP/byte |
+| efficiency, at 0.91 GHz | 0.91 GHz | 2.00 | 7.27 GFLOP/s | 14.5 GFLOP/s | 13.9 GB/s | 0.52 FLOP/byte |
 
-The peaks are calculated from the measured clock and FMA rate. The bandwidth is that of
-`app_roofline`'s own loop. With the 67.1 GB/s above, the performance core's ridge point would be 0.83.
+The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
+
+![Roofline of a performance core with measured operators](../img/studies/roofline-mac-mini.svg)
+
+Each line is a memory level, and each marker a measured operator with its data in that level. With its
+data in main memory, a matrix product in blocks of 24 reaches 30.9 GFLOP/s, and the best block size 53.1,
+95% of the peak of a performance core. The efficiency core is left out of the graph, because macOS held it at 0.91 GHz. [The study](../studies/machine-balance.md) explains the
+operators and compares the machines.
 
 ## Cache blocking
 

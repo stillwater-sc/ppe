@@ -2,8 +2,8 @@
 
 A GEEKOM A8 mini PC with a Ryzen 7 8845HS (Zen 4): eight identical cores with AVX-512,
 and 2 x 16 GB of DDR5-5600. Every figure was produced by the tools in this
-repository and is labelled **measured** or **claimed**. The bandwidth per level is from
-2027-01-01, and everything else from 2026-12-31.
+repository and is labelled **measured** or **claimed**. The bandwidth per level and the
+roofline are from 2027-01-01, and everything else from 2026-12-31.
 
 The machine runs Windows 11 Pro. Hardware counters are not available there, so
 the processor and memory figures come from **Ubuntu 24.04 under WSL2** (GCC 13.3,
@@ -19,7 +19,7 @@ taskset -c 4 ./build-release/tools/tool_topology --ascii --measure
 taskset -c 4 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 taskset -c 0,2,4,6,8,10,12,14 ./build-release/applications/app_layer_bandwidth --threads 8 --no-storage
 taskset -c 4 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
-taskset -c 4 ./build-release/applications/app_roofline
+taskset -c 4 ./build-release/applications/app_roofline --sweep --svg roofline.svg
 ```
 
 ## Topology
@@ -44,12 +44,16 @@ The native Windows build reports the same cores and caches.
 
 | | |
 |---|---|
-| sustained clock (perf_event) | **4.62-4.70 GHz**, measured |
+| sustained clock (perf_event), 2026-12-31 and bandwidth runs | **4.62-4.70 GHz**, measured |
+| the same, roofline runs of 2027-01-01 | **4.84-4.88 GHz**, measured |
 | Windows registry clock | 3.793 GHz, claimed |
 | FMA/cycle, 512-bit vectors | **1.00**, measured |
 | FMA/cycle, 256-bit vectors | **2.00**, measured |
 
-One run of seven read 4.14 GHz, the first roofline run after the topology sweep. The
+The core ran about 4% faster during the roofline runs, for a reason that was not looked into. Each
+section uses the clock of its own runs.
+
+On 2026-12-31, one run of seven read 4.14 GHz, the first roofline run after the topology sweep. The
 other six are in the range above.
 
 **AVX-512 does not raise the FMA peak on this part.** One 512-bit FMA per cycle
@@ -102,18 +106,22 @@ slowly than one (25.2 GB/s against 33.3). The cause of the slower writes is not 
 These figures are from January 1, 2027. Older results from this program are lower, because its loops
 were the limit: see [Bandwidth of each memory level](../studies/layer-bandwidth.md).
 
-## Roofline, one pinned core
+## Roofline, one core
 
-```
-clock       : 4.641 GHz (perf_event) -- MEASURED sustained clock
-fma units   : 1 (MEASURED: 1.000 FMA/cycle)
-bandwidth   : 32.89 GB/s (MEASURED)
+| core | clock | FMA/cycle | fp64 peak | fp32 peak | bandwidth | fp64 ridge point |
+|---|---:|---:|---:|---:|---:|---:|
+| Zen 4 | 4.88 GHz | 1.00 | 78.1 GFLOP/s | 156 GFLOP/s | 38.9 GB/s | 2.01 FLOP/byte |
 
-type         peak GOP/s    ridge (op/byte)
-fp64               74.3               2.26
-fp32              148.5               4.52
-int32             148.5               4.52
-```
+The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
+
+![Roofline of a Ryzen 7 core with measured operators](../img/studies/roofline-ryzen-7.svg)
+
+Each line is a memory level, and each marker a measured operator with its data in that level. With its
+data in main memory, a matrix product in blocks of 24 reaches 28.1 GFLOP/s, and the best block size 66.0,
+84% of the peak. Some points lie above the peak, because this core can add beside its FMAs. [The study](../studies/machine-balance.md) explains the
+operators and compares the machines.
 
 ## Storage, native Windows
 

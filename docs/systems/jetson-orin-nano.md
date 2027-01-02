@@ -20,7 +20,7 @@ cmake --preset release && cmake --build --preset release
 taskset -c 2 ./build-release/applications/app_memory_hierarchy --max-mib 256 --no-threads
 taskset -c 2 ./build-release/applications/app_layer_bandwidth --threads 1 --no-storage
 ./build-release/applications/app_layer_bandwidth --threads 6 --no-storage
-taskset -c 2 ./build-release/applications/app_roofline
+taskset -c 2 ./build-release/applications/app_roofline --sweep --svg roofline.svg
 taskset -c 2 ./build-release/applications/app_blocking_study --size 2048
 ```
 
@@ -115,9 +115,18 @@ the other machines, because one core gets so little of it.
 
 | core | clock | FMA/cycle | fp64 peak | fp32 peak | bandwidth | fp64 ridge point |
 |---|---:|---:|---:|---:|---:|---:|
-| Cortex-A78AE | 1.31 GHz | 2.00 | 10.5 GFLOP/s | 21.0 GFLOP/s | 8.84 GB/s | 1.19 FLOP/byte |
+| Cortex-A78AE | 1.32 GHz | 2.00 | 10.6 GFLOP/s | 21.2 GFLOP/s | 8.94 GB/s | 1.19 FLOP/byte |
 
-The peaks are calculated from the measured clock and FMA rate.
+The peaks are calculated from the clock and the FMA rate, both measured. The bandwidth is that of reading
+128 MiB. Medians of three runs on January 1, 2027, as in the graph. The command above draws the graph of
+a single run.
+
+![Roofline of a Cortex-A78AE core with measured operators](../img/studies/roofline-jetson.svg)
+
+Each line is a memory level, and each marker a measured operator with its data in that level. With its
+data in main memory, a matrix product in blocks of 24 reaches 7.13 GFLOP/s, and the best block size 9.12,
+86% of the peak. [The study](../studies/machine-balance.md) explains the
+operators and compares the machines.
 
 ## Cache blocking
 

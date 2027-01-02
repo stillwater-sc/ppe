@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `app_roofline --sweep` tests the roofline with measured operators (#74): sum, dot product, AXPY,
+  matrix-vector product, stencil, FFT, blocked matrix product and a synthetic FMA kernel, each with
+  its data in L1, L2, L3 and DRAM. `--csv` and `--svg` write the data and a graph.
+- Roofline graphs with measured operators for all six machines, on their system pages and in the
+  machine balance study. The synthetic kernel comes within 11% of the calculated peak on every core,
+  and Zen 4 and the i7's performance core exceed it by adding beside their FMAs.
 - `tool_topology --ascii --devices` lists Qualcomm's Adreno GPU and Hexagon NPU on Linux (#73).
   On an IQ-8275 it shows the GPU's model, clock and on-chip memory, and the NPU's version, vector
   units and tightly coupled memory. NPUs are a new kind of device. Those of other makers are
@@ -143,6 +149,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `app_roofline` measures its bandwidth with the vector loop of `app_layer_bandwidth` (#74). Its old loop
+  read 23 GB/s on an i7-12700K where memory gives 33. The published ridge points are corrected.
 - Statements that were not true (#60):
   - `app_layer_bandwidth` and `app_roofline` warned on every AVX2 machine with FMA that the
     binary could not reach the machine's speed. They compare vector widths and FMA support
