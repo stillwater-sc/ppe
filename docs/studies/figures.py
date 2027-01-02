@@ -265,6 +265,28 @@ def storage():
     save(fig, "storage")
 
 
+def prefetch():
+    d = [r for r in rows("jetson-prefetch") if r["test"] != "order"]
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.2), sharex=True)
+    parts = {"size": ("one copy", "#257de0", "o"), "reuse": ("several copies in turn", "#f47230", "s"),
+             "unblocked": ("whole products without blocking", "#6a4ce2", "P"),
+             "read": ("plain reads", "#00b894", "D")}
+    for test, (label, color, mark) in parts.items():
+        s = [(float(r["mib"]) * int(r["copies"]), *(float(r[k]) for k in ("median", "min", "max")))
+             for r in d if r["test"] == test]
+        x, y, lo, hi = zip(*sorted(s))
+        ax = axes[1 if test == "read" else 0]
+        ax.errorbar(x, y, [[a - b for a, b in zip(y, lo)], [b - a for a, b in zip(y, hi)]], color=color,
+                    marker=mark, label=label, linestyle="-" if test in ("size", "read") else "none",
+                    elinewidth=1.2, capsize=2.5)
+    for ax, title, y in zip(axes, ("matrix product", "reads without the product"), ("GFLOP/s", "GB/s")):
+        ax.set_xscale("log", base=2), log_axis(ax.xaxis, [1, 2, 4, 8, 16, 32], lambda v, _=None: f"{v:g}")
+        ax.set_xlabel("MiB read in turn"), ax.set_ylabel(y), ax.set_ylim(0)
+        ax.set_title(title, loc="left", fontsize=10, color=INK)
+    axes[0].legend(frameon=False, loc="lower left")
+    save(fig, "jetson-prefetch")
+
+
 def network():
     # The 64 KiB rows come from the connection sweep. It times separate sender threads from
     # their common start to the last join, so they do not belong on the message-size curve.
@@ -287,5 +309,5 @@ def network():
 
 
 if __name__ == "__main__":
-    for draw in (latency, bandwidth, roofline, blocking, storage, network):
+    for draw in (latency, bandwidth, roofline, blocking, prefetch, storage, network):
         draw()

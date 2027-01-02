@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The blocking study explains why the Jetson is fast without blocking: its reads are in order, and most likely
+  the prefetcher hides the latency of main memory. With the same reads of a 24 MiB copy shuffled, the product is 5.5 times slower. It also shows an
+  unexplained dip for copies of 5 to 10 MiB, which makes the earlier result at *n* = 1008 the slow end of a range.
+  The experiment is `docs/studies/jetson_prefetch.cpp`.
 - `app_blocking_study --kernel packed` runs the sweep with the vectorized matrix product of
   `app_roofline`, 2.4 to 4.2 times as fast as the plain loop.
 - The cache blocking study is repeated with it on all six machines, at matrix sizes that are not powers
